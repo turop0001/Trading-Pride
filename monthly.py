@@ -12,6 +12,7 @@ try:
     items = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'state', 'history.json'), encoding='utf-8'))
 except Exception:
     items = []
+items = ri.all_items(items)
 if ri.maybe_send_monthly(state, riga, items, send='--no-send' not in sys.argv, force='--force' in sys.argv):
     lc.save_state(state)
     print('monthly: отправлено')

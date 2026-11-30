@@ -313,7 +313,7 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
         <div class="field"><label>Период</label><select id="hPer"><option value="today">Сегодня</option><option value="all">Всё время</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="custom">Свой период</option></select></div>
         <div class="field" id="hFromW" hidden><label>С</label><input id="hFrom" type="date"></div>
         <div class="field" id="hToW" hidden><label>По</label><input id="hTo" type="date"></div>
-        <div class="field"><label>Тип</label><select id="hType"><option value="">A и C</option><option>A</option><option>C</option></select></div>
+        <div class="field"><label>Тип</label><select id="hType"><option value="">Все типы</option><option>A</option><option>C</option><option>RNG</option><option>GOLD</option></select></div>
         <div class="field"><label>Инструмент</label><select id="hSym"><option value="">Все</option><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>US500</option><option>NAS100</option><option>US30</option><option>GER40</option><option>AUDUSD</option><option>USDJPY</option><option>UK100</option><option>EURGBP</option></select></div>
         <div class="field"><label>Вход</label><select id="hEnt"><option value="">Все</option><option value="yes">Был мой вход</option><option value="no">Не входил</option></select></div>
       </div>
@@ -336,7 +336,7 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
         <div class="field"><label>Период</label><select id="fPer"><option value="all">Всё время</option><option value="today">Сегодня</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="custom">Свой период</option></select></div>
         <div class="field" id="fFromW" hidden><label>С</label><input id="fFrom" type="date"></div>
         <div class="field" id="fToW" hidden><label>По</label><input id="fTo" type="date"></div>
-        <div class="field"><label>Тип</label><select id="fType"><option value="">A и C</option><option>A</option><option>C</option></select></div>
+        <div class="field"><label>Тип</label><select id="fType"><option value="">Все типы</option><option>A</option><option>C</option><option>RNG</option><option>GOLD</option></select></div>
         <div class="field"><label>Инструмент</label><select id="fSym"><option value="">Все</option><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>US500</option><option>NAS100</option><option>US30</option><option>GER40</option><option>AUDUSD</option><option>USDJPY</option><option>UK100</option><option>EURGBP</option></select></div>
         <div class="field"><label>Итог</label><select id="fOut"><option value="">Все</option><option value="TP">TP</option><option value="SL">SL</option><option value="BE">БУ</option></select></div>
         <div class="field"><label>Вид</label><div class="seg" id="fView"><button type="button" data-w="pie" class="on">Круг</button><button type="button" data-w="line">График</button></div></div>
@@ -356,7 +356,7 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
       <h2>Новая сделка · только где вошёл</h2>
       <div class="jform">
         <div class="field"><label for="jSym">Инструмент</label><select id="jSym"><option>EURUSD</option><option>GBPUSD</option><option>US500</option><option>NAS100</option><option>US30</option><option>GER40</option><option>AUDUSD</option><option>USDJPY</option><option>UK100</option></select></div>
-        <div class="field"><label for="jType">Тип</label><select id="jType"><option>A</option><option>C</option></select></div>
+        <div class="field"><label for="jType">Тип</label><select id="jType"><option>A</option><option>C</option><option>RNG</option><option>GOLD</option></select></div>
         <div class="field"><label for="jSide">Сторона</label><select id="jSide"><option value="long">Long</option><option value="short">Short</option></select></div>
         <div class="field"><label for="jDate">Дата</label><input id="jDate" type="date"></div>
         <div class="field"><label>Итог</label><div class="seg" id="jOut"><button type="button" data-v="TP" class="on">TP</button><button type="button" data-v="SL">SL</button><button type="button" data-v="BE">БУ</button></div></div>
@@ -1214,7 +1214,7 @@ function liveCard(x){
       ord_=x.order_cancel?ob('cx','&#10005;','Ордер отменён','',escA(rs_)):ob('no','&#8212;','Ордер не ставим','',escA(rs_));}
     if(ord_)rows.push(['Ордер',ord_]);}
   /* структура: Swing (главная) и Sub (внутренняя) + рекомендация; только контекст, не правило входа */
-  if(x.struct){var s3=x.struct.s3||'БОКОВИК · тренд не подтверждён',s3c=/ЛОНГ/.test(s3)?'long':/ШОРТ/.test(s3)?'short':'side';
+  if(x.struct){var s3=x.struct.s3||'БОКОВИК · тренд не подтверждён',s3c=/LONG/.test(s3)?'long':/SHORT/.test(s3)?'short':'side';
     rows.push(['Структура','<div class="pxp st3"><span class="pl tr '+s3c+'"><i>H1</i> '+(s3c==='long'?'▲':s3c==='short'?'▼':'◆')+' '+escA(s3)+'</span></div>']);
     if(x.struct.line){var nh=narrHTML(x.struct.line);rows.push(['Где цена',nh||String(x.struct.line)]);}}
   if(x.window==='C'){if(x.boxH!=null&&x.boxL!=null)rows.push(['Бокс Лондона','хай '+x.boxH+' · лой '+x.boxL]);}
@@ -1333,7 +1333,7 @@ function rgBuild(s){var a=[];if(!s||s.empty||!s.gold)return a;a.push(rgGoldCard(
 function rgPoll(){fetch('/api/rg',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){var sig=JSON.stringify([j&&j.upd,j&&j.checked]);if(sig===RGSIG)return;RGSIG=sig;RGREP=rgBuild(j);renderRep();}).catch(function(){});}
 function renderRep(){
   var rg=$('rep');rg.innerHTML='';var TS=tstate();
-  REP.forEach(function(c){
+  REP.filter(function(c){return !c._nd;}).forEach(function(c){
     var key=c.s+'_'+c.t,my=TS[key],card=el('div','rep');
     var top=el('div','rtop');top.appendChild(el('span','sym',c.s));
     if(c.eside){top.appendChild(el('span','tag '+c.eside,c.eside==='long'?'LONG':'SHORT'));}
@@ -1378,6 +1378,8 @@ function renderRep(){
         if(!ok){m.textContent=err;return;}var o=tstate();o[key]={closed:true,out:OUT,t:tSel.value,jid:jid||null,half:(my&&my.half)||[]};tsave(o);renderRep();});
     });
     rg.appendChild(card);});
+  var NDL=REP.filter(function(c){return c._nd;});
+  if(NDL.length){var ns=el('div','empty','Нет данных у источника (карточки скрыты): '+NDL.map(function(c){return c.s+' · '+c.t;}).join(' · '));ns.style.cssText='padding:10px 14px;margin:8px 0;font-size:.9rem';rg.appendChild(ns);}
   if(RGREP.length){var hd=el('div',null,'RNG и GOLD · расчёт по ленте MT5, обновляется каждую минуту');hd.style.cssText='grid-column:1/-1;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:6px 2px -4px';rg.appendChild(hd);
     RGREP.forEach(function(c){var card=el('div','rep'),top=el('div','rtop');top.appendChild(el('span','sym',c.s));
       if(c.eside)top.appendChild(el('span','tag '+c.eside,c.eside==='long'?'LONG':'SHORT'));
@@ -1445,10 +1447,10 @@ $('fPer').addEventListener('change',function(){var c=this.value==='custom';$('fF
 ['fFrom','fTo','fType','fSym','fOut'].forEach(function(k){$(k).addEventListener('change',renderStats);});
 var SRC='robot';
 function repSum(){var el=$('repSum');if(!el)return;var day=(typeof DAY!=='undefined'&&DAY)||REPDAY;
-  var L=(typeof HIST==='undefined'?[]:(HIST||[])).filter(function(h){return h.date===day&&/→ (TP|SL|БУ)|закрыта в 22:00/.test(h.result||'');});
+  var L=(typeof HIST==='undefined'?[]:(HIST||[])).filter(function(h){return h.date===day&&(h.rg||/→ (TP|SL|БУ)|закрыта в 22:00/.test(h.result||''));});
   if(!L.length){el.style.display='none';return;}
   var tp=0,sl=0,be=0,sum=0;L.forEach(function(h){var res=h.result||'',m=res.match(/([+\-−]\d+(?:[.,]\d+)?)R/),rv=m?parseFloat(m[1].replace('−','-').replace(',','.')):null,r;
-    if(/→ БУ/.test(res))r=0;else if(/закрыта в 22:00/.test(res))r=rv===null?0:rv;else if(/→ TP/.test(res))r=rv>0?rv:2;else r=-1;
+    if(h.rg)r=+h.r||0;else if(/→ БУ/.test(res))r=0;else if(/закрыта в 22:00/.test(res))r=rv===null?0:rv;else if(/→ TP/.test(res))r=rv>0?rv:2;else r=-1;
     if(r>0.05)tp++;else if(r<-0.05)sl++;else be++;sum+=r;});
   var n=L.length,rn=(typeof riskNow==='function')?riskNow():null,pct=rn?sum*rn.pct:null;
   function chip(t,c){return '<span style="padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(0,0,0,.06);color:'+(c||'var(--text)')+'">'+t+'</span>';}
@@ -1458,7 +1460,7 @@ function repSum(){var el=$('repSum');if(!el)return;var day=(typeof DAY!=='undefi
   el.style.display='flex';}
 function srcDocs(){
   if(SRC==='mine')return DOCS.map(function(x){return Object.assign({},x.d,{id:x.id});});
-  return (typeof HIST==='undefined'?[]:(HIST||[])).filter(function(h){return /→ (TP|SL|БУ)|закрыта в 22:00/.test(h.result||'');}).map(function(h){var res=h.result||'',tp=/→ TP/.test(res),t22=/закрыта в 22:00/.test(res),be=/→ БУ/.test(res),m=res.match(/([+\-−]\d+(?:[.,]\d+)?)R/),rv=m?parseFloat(m[1].replace('−','-').replace(',','.')):null,r=be?0:t22?(rv===null?0:rv):(tp?(rv>0?rv:2):-1);
+  return (typeof HIST==='undefined'?[]:(HIST||[])).filter(function(h){return h.rg||/→ (TP|SL|БУ)|закрыта в 22:00/.test(h.result||'');}).map(function(h){var res=h.result||'',tp=/→ TP/.test(res),t22=/закрыта в 22:00/.test(res),be=/→ БУ/.test(res),m=res.match(/([+\-−]\d+(?:[.,]\d+)?)R/),rv=m?parseFloat(m[1].replace('−','-').replace(',','.')):null,r=h.rg?(+h.r||0):be?0:t22?(rv===null?0:rv):(tp?(rv>0?rv:2):-1);
     return {id:h.id,symbol:h.symbol,type:h.type,side:h.side,date:h.date,out:r>0.05?'TP':(r<-0.05?'SL':'BE'),r:r,note:res,why:h.autopsy||'',ts:0};});
 }
 document.querySelectorAll('#jsSrc button').forEach(function(b){b.addEventListener('click',function(){SRC=b.dataset.w;document.querySelectorAll('#jsSrc button').forEach(function(x){x.classList.toggle('on',x===b);});
@@ -1585,7 +1587,7 @@ renderHist();
     var shotsHtml=null;if(r.shots&&(r.shots.m5||r.shots.h1)){shotsHtml='<a class="shots">'+['m5','h1'].filter(function(k){return r.shots[k];}).map(function(k){var u=RAWB+r.shots[k];return '<span class="shotw" data-u="'+u+'"><img src="'+u+'" alt="'+k+'"><small>'+(k==='m5'?'M5 · день входа':'H1 · 5 дней')+'</small></span>';}).join('')+'</a>';}
     if(window.acShot&&(r.signal||isTP||isSL||isBE||shotsHtml)){shotsHtml=window.acShot(x.date,x.sym,x.window,shotsHtml?shotsHtml.replace('<a class="shots">','<span class="shots">').replace(/<\/a>$/,'</span>'):'','row');}
     if(shotsHtml)c.rows.push(['Графики сделки',shotsHtml]);
-    c._w=x.window;c._s=x.sym;return c;
+    c._nd=/нет данных у источника/.test(x.note||'')&&!x.signal;c._w=x.window;c._s=x.sym;return c;
   }
   function renderNews(N){var el=$('repNews');if(!el)return;if(!N||N.err&&!(N.items||[]).length){el.style.display='none';return;}
     var it=N.items||[];el.style.display='flex';
@@ -1712,10 +1714,20 @@ renderHist();
 
   /* история сигналов: state/history.json в репозитории (если есть) */
   function loadH(){fetch('/api/history',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
-    HIST=(j&&j.items)||[];HIST.forEach(function(h){if(h.shots&&h.id&&!SHOTS[h.id])SHOTS[h.id]=h.shots;});redraw();$('hMsg').textContent='Загружено записей: '+HIST.length+'.'+(HIST.length?'':' В архив попадают все сигналы Пульта со статусом «Вход».');renderHist();
+    HIST=(j&&j.items)||[];mergeRG();HIST.forEach(function(h){if(h.shots&&h.id&&!SHOTS[h.id])SHOTS[h.id]=h.shots;});redraw();$('hMsg').textContent='Загружено записей: '+HIST.length+'.'+(HIST.length?'':' В архив попадают все сигналы Пульта со статусом «Вход».');renderHist();
     repSum();renderStats();
   }).catch(function(){$('hMsg').textContent='История недоступна.';});}
+  /* RNG и GOLD (30.11.2026): закрытые сделки из журнала ветки rg (/api/rg → hist) — те же записи, что у A/C, во всех разделах результатов */
+  var RGH=[];
+  function mergeRG(){HIST=(HIST||[]).filter(function(h){return !h.rg;}).concat(RGH);}
+  function rgSgn(r){return (r>0.05?'+':r<-0.05?'\u2212':'')+Math.abs(Math.round(r*10)/10);}
+  function loadRG(){fetch('/api/rg',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+    RGH=((j&&j.hist)||[]).map(function(x){var r=+x.r||0,nm=x.type==='G'?'GOLD':'RNG';
+      return {id:'rg_'+x.k,rg:true,date:x.date,symbol:x.symbol,type:nm,side:x.side,r:r,entry:x.entry,stop:x.sl,target:x.tp,
+        result:'ВХОД \u2192 '+(r>0.05?'TP '+rgSgn(r)+'R':r<-0.05?'SL '+rgSgn(r)+'R':'БУ 0R')+(x.res&&x.res!=='TP'&&x.res!=='SL'?' · '+x.res:'')};});
+    mergeRG();redraw();repSum();renderStats();}).catch(function(){});}
   loadH();setInterval(loadH,60000);
+  loadRG();setInterval(loadRG,60000);
 })();
 pcalc();
 })();

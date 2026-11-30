@@ -365,28 +365,36 @@ def _dir_ctx(h1w, m5):
     return out
 
 
-def struct3(lab):
-    """Правило трейдера (30.11.2026): ЛОНГ подтверждён = 3 HH подряд, ШОРТ = 3 LL подряд; после слома и первой точки —
-    «зарождается n/3»; иначе БОКОВИК (откаты внутри последних HH/HL или LH/LL). Возвращает (текст, side, n)."""
-    hh = ll = conf = emg = 0
-    for l in lab:
+def struct3(lab, pv=None):
+    """Правило трейдера (30.11.2026): ЛОНГ = 3 HH подряд, ШОРТ = 3 LL подряд. Подтверждённый тренд НЕ сбивается одиночным LL/LH:
+    только полный слом — точка закрепилась за самым низким HL серии (ЛОНГ) / самым высоким LH (ШОРТ).
+    Этапы после слома: 1/3 «зарождается» (CHoCH + первая точка), 2/3 «подтверждение», 3/3 «смена тренда» — дальше уже новый тренд.
+    Новый HH (LL) отменяет зарождение противоположной стороны. Иначе БОКОВИК. Возвращает (текст, side, n)."""
+    hh = ll = conf = emg = chg = 0
+    runLo = runHi = None
+    for j, l in enumerate(lab):
+        px = pv[j][1] if pv and j < len(pv) else None
+        if l == 'HL' and px is not None: runLo = px if runLo is None else min(runLo, px)
+        if l == 'LH' and px is not None: runHi = px if runHi is None else max(runHi, px)
         if l == 'HH':
+            if conf == 0 and emg == -1: emg = 0 if ll <= 1 else 1; hh = 0
             hh += 1; ll = 0
-            if conf == 0 and emg == -1: emg = 0
-            if hh >= 3: conf = 1; emg = 0
+            if conf == -1 and px is not None and (runHi is None or px > runHi):
+                conf = 0; emg = 1; ll = 0; hh = 1; runHi = None; chg = 0
+            if hh >= 3 and conf != 1:
+                chg = 1 if emg == 1 else 0; conf = 1; emg = 0; runHi = None
         elif l == 'LL':
+            if conf == 0 and emg == 1: emg = 0 if hh <= 1 else -1; ll = 0
             ll += 1; hh = 0
-            if conf == 0 and emg == 1: emg = 0
-            if ll >= 3: conf = -1; emg = 0
-        elif l == 'LH' and conf == 1:
-            conf = 0; emg = -1; hh = 0
-        elif l == 'HL' and conf == -1:
-            conf = 0; emg = 1; ll = 0
-    if conf == 1: return 'ЛОНГ · 3 HH подряд', 1, 3
-    if conf == -1: return 'ШОРТ · 3 LL подряд', -1, 3
-    if emg == 1: return 'ЛОНГ зарождается %d/3' % max(hh, 1), 1, max(hh, 1)
-    if emg == -1: return 'ШОРТ зарождается %d/3' % max(ll, 1), -1, max(ll, 1)
-    return 'БОКОВИК · тренд не подтверждён', 0, 0
+            if conf == 1 and px is not None and (runLo is None or px < runLo):
+                conf = 0; emg = -1; hh = 0; ll = 1; runLo = None; chg = 0
+            if ll >= 3 and conf != -1:
+                chg = -1 if emg == -1 else 0; conf = -1; emg = 0; runLo = None
+    if conf == 1: return ('LONG · смена тренда 3/3' if chg == 1 else 'LONG'), 1, 3
+    if conf == -1: return ('SHORT · смена тренда 3/3' if chg == -1 else 'SHORT'), -1, 3
+    if emg == 1 and hh >= 1: return ('подтверждение' if hh >= 2 else 'зарождается') + ' LONG %d/3' % hh, 1, hh
+    if emg == -1 and ll >= 1: return ('подтверждение' if ll >= 2 else 'зарождается') + ' SHORT %d/3' % ll, -1, ll
+    return 'БОКОВИК', 0, 0
 
 
 def _arrow(t):

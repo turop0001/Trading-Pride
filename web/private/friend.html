@@ -316,7 +316,7 @@ function liveCard(x){
   if(x.status==='prep'&&x.pend&&x.pend.entry!=null&&!x.signal&&/^ВЫНОС/.test(stn))stn='ВЫНОС — выставляем '+(x.pend.side==='short'?'SELL':'BUY')+' STOP ордер '+x.pend.entry+' (ждём откат 50%)';
   rows.push(['Статус',stn]);
   /* структура: Swing (главная) и Sub (внутренняя) + рекомендация; только контекст, не правило входа */
-  if(x.struct){var s3=x.struct.s3||'БОКОВИК · тренд не подтверждён',s3c=/ЛОНГ/.test(s3)?'long':/ШОРТ/.test(s3)?'short':'side';
+  if(x.struct){var s3=x.struct.s3||'БОКОВИК · тренд не подтверждён',s3c=/LONG/.test(s3)?'long':/SHORT/.test(s3)?'short':'side';
     rows.push(['Структура','<div class="pxp st3"><span class="pl tr '+s3c+'"><i>H1</i> '+(s3c==='long'?'▲':s3c==='short'?'▼':'◆')+' '+escA(s3)+'</span></div>']);
     if(x.struct.line){var nh=narrHTML(x.struct.line);rows.push(['Где цена',nh||String(x.struct.line)]);}}
   if(x.window==='C'){if(x.boxH!=null&&x.boxL!=null)rows.push(['Бокс Лондона','хай '+x.boxH+' · лой '+x.boxL]);}
@@ -371,7 +371,7 @@ function renderLive(m){
 var DW={long:'LONG',short:'SHORT',side:'БОКОВИК'};
 function renderRep(){
   var rg=$('rep');rg.innerHTML='';var TS={};
-  REP.forEach(function(c){
+  REP.filter(function(c){return !c._nd;}).forEach(function(c){
     var key=c.s+'_'+c.t,my=TS[key],card=el('div','rep');
     var top=el('div','rtop');top.appendChild(el('span','sym',c.s));
     if(c.eside){top.appendChild(el('span','tag '+c.eside,c.eside==='long'?'LONG':'SHORT'));}
@@ -387,6 +387,8 @@ function renderRep(){
       g.appendChild(bEl);});card.appendChild(g);
     if(c.c){var nx=el('div','next');nx.innerHTML='Следующий шанс — <b>тип C</b>, окно '+WC+'.';card.appendChild(nx);}
     rg.appendChild(card);});
+  var NDL=REP.filter(function(c){return c._nd;});
+  if(NDL.length){var ns=el('div','empty','Нет данных у источника (карточки скрыты): '+NDL.map(function(c){return c.s+' · '+c.t;}).join(' · '));ns.style.cssText='padding:10px 14px;margin:8px 0;font-size:.9rem';rg.appendChild(ns);}
 }
   function stripBias(s){return String(s||'').replace(/bias\s*/gi,'').replace(/\s+/g,' ').trim();}
   function trTxt(t){if(!t)return null;if(typeof t==='string')return t;var tr=t.tr||t.trend||t.dir;if(!tr||tr==='нет данных')return null;var p=t.pct!=null?' ('+(t.pct>=0?'+':'')+t.pct+'%)':'';return tr+p;}
@@ -413,7 +415,7 @@ function renderRep(){
     var shotsHtml=null;if(r.shots&&(r.shots.m5||r.shots.h1)){shotsHtml='<a class="shots">'+['m5','h1'].filter(function(k){return r.shots[k];}).map(function(k){var u=RAWB+r.shots[k];return '<span class="shotw" data-u="'+u+'"><img src="'+u+'" alt="'+k+'"><small>'+(k==='m5'?'M5 · день входа':'H1 · 5 дней')+'</small></span>';}).join('')+'</a>';}
     if(window.acShot&&(r.signal||isTP||isSL||isBE||shotsHtml)){shotsHtml=window.acShot(x.date,x.sym,x.window,shotsHtml?shotsHtml.replace('<a class="shots">','<span class="shots">').replace(/<\/a>$/,'</span>'):'','row');}
     if(shotsHtml)c.rows.push(['Графики сделки',shotsHtml]);
-    c._w=x.window;c._s=x.sym;return c;
+    c._nd=/нет данных у источника/.test(x.note||'')&&!x.signal;c._w=x.window;c._s=x.sym;return c;
   }
   function renderNews(N){var el=$('repNews');if(!el)return;if(!N||N.err&&!(N.items||[]).length){el.style.display='none';return;}
     var it=N.items||[];el.style.display='flex';

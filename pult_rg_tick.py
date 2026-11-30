@@ -112,6 +112,31 @@ def events(res, prev_seen, silent):
     return out
 
 
+def _riga_date(ts):
+    import zoneinfo
+    return dt.datetime.fromtimestamp(int(ts), zoneinfo.ZoneInfo('Europe/Riga')).strftime('%Y-%m-%d')
+
+
+def _hist(old, res):
+    """Журнал закрытых сделок GOLD и RNG для отчётов/статистики (30.11.2026): без дублей по ключу, хранится всё."""
+    h = [dict(x) for x in (old or [])]
+    have = {x.get('k') for x in h}
+    def add(k, typ, sym, c):
+        if k in have: return
+        have.add(k)
+        h.append(dict(k=k, type=typ, symbol=sym, side=c.get('side') or ('long' if typ == 'R' else ''), t=int(c['t']), t_exit=int(c['t_exit']),
+                      date=_riga_date(c['t']), date_exit=_riga_date(c['t_exit']), res=str(c.get('res') or ''), r=round(float(c.get('r') or 0), 2),
+                      entry=c.get('entry'), sl=c.get('sl0', c.get('sl')), tp=c.get('tp'), exit=c.get('exit')))
+    g = res.get('gold') or {}
+    for c in (g.get('closed') or []):
+        add(f"G:{c['t']}:{c['t_exit']}", 'G', 'XAUUSD', c)
+    for sym, r in (res.get('rng') or {}).items():
+        for c in (r.get('closed') or []):
+            add(f"R:{sym}:{c['t']}:{c['t_exit']}", 'R', sym, c)
+    h.sort(key=lambda x: x['t_exit'])
+    return h
+
+
 def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     if feed is None:
         import live_check as lc
@@ -144,6 +169,7 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
             else:
                 continue          # не доставлено — попробуем в следующий тик
         seen.append(key)
+    st['hist'] = _hist(prev.get('hist'), res)
     st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], seen=seen[-KEEP_SEEN:],
                    mt5={'online': True, 'ok_at': int(time.time())}))
     print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")

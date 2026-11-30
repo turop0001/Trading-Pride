@@ -190,6 +190,9 @@ import re as _re
 
 def _weekly_parse(item):
     """Закрытая сделка из state/history.json → (out, r) или None. out: TP / SL / BE; r — результат в R (1R = 1% депозита)."""
+    if item.get('type') in ('R', 'G'):          # RNG / GOLD из журнала ветки rg: r уже в R
+        v = float(item.get('r') or 0)
+        return ('TP' if v > 0.05 else 'SL' if v < -0.05 else 'BE'), v
     res = str(item.get('result') or '')
     if 'ВХОД' not in res and 'ЗАКРЫТА' not in res: return None
     m = _re.search(r'([+\u2212\-]\d+(?:[.,]\d+)?)\s*R', res)
@@ -202,18 +205,32 @@ def _weekly_parse(item):
     return None
 
 
+
+def _rg_closed_by(it, cut_ts):
+    """RNG/GOLD: в отчёт идут только сделки, закрытые к моменту отсечки (пятница 22:00 Рига)."""
+    return not (it.get('type') in ('R', 'G') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
+
+
+def _cut_ts(d, hour=22, minute=0):
+    import zoneinfo, datetime as __dt
+    return int(__dt.datetime(d.year, d.month, d.day, hour, minute, tzinfo=zoneinfo.ZoneInfo('Europe/Riga')).timestamp())
+
+_TYPE_NM = {'A': 'Тип A', 'C': 'Тип C', 'R': 'RNG', 'G': 'GOLD'}
+
+
 def _fmt_r(x):
     return ('+' if x > 0 else '\u2212' if x < 0 else '') + f"{abs(x):.1f}"
 
 
 def build_weekly(mon, fri, items):
     """mon/fri — datetime.date (понедельник и пятница недели); items — записи state/history.json."""
-    rows = {'A': [], 'C': []}
+    rows = {'A': [], 'C': [], 'R': [], 'G': []}
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not (str(mon) <= d <= str(fri)): continue
         t = it.get('type')
         if t not in rows: continue
+        if not _rg_closed_by(it, _cut_ts(fri)): continue
         p = _weekly_parse(it)
         if not p: continue
         rows[t].append((d, it.get('symbol'), it.get('side'), p[0], p[1]))
@@ -221,12 +238,13 @@ def build_weekly(mon, fri, items):
            f"(пятница, 22:00 {_tz()} · риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'C'):
+    for t in ('A', 'C', 'R', 'G'):
         r = rows[t]
-        out.append(f"Тип {t}:")
+        nm = _TYPE_NM[t]
+        out.append(f"{nm}:")
         if not r:
             out.append("Сделок не было")
-            out.append(f"{E_TARGET} Тип {t}: 0.0R · 0.0% депозита")
+            out.append(f"{E_TARGET} {nm}: 0.0R · 0.0% депозита")
             out.append("")
             continue
         for d, sym, side, o, x in r:
@@ -238,7 +256,7 @@ def build_weekly(mon, fri, items):
         rr = sum(x[4] for x in r)
         out.append("")
         out.append(f"\u0421\u0434\u0435\u043b\u043e\u043a {n} \u00b7 {E_ENTRY} TP {tp} \u00b7 {E_STOP} SL {sl}" + (f" \u00b7 {E_BE} \u0411\u0423 {be}" if be else "") + f" \u00b7 WR {round(tp / n * 100)}%")
-        out.append(f"{E_TARGET} \u0422\u0438\u043f {t}: {_fmt_r(rr)}R \u00b7 {_fmt_r(rr)}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
+        out.append(f"{E_TARGET} {nm}: {_fmt_r(rr)}R \u00b7 {_fmt_r(rr)}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
         out.append("")
         tot_n += n; tot_tp += tp; tot_sl += sl; tot_be += be; tot_r += rr
     wr = round(tot_tp / tot_n * 100) if tot_n else 0
@@ -325,24 +343,27 @@ def build_monthly(year, month, items):
     """Итоги месяца (1-го числа за прошлый месяц). Формат — как недельный, плюс итоги по неделям."""
     import datetime as _dt
     p0 = f"{year:04d}-{month:02d}-"
-    rows = {'A': [], 'C': []}
+    rows = {'A': [], 'C': [], 'R': [], 'G': []}
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not d.startswith(p0) or it.get('type') not in rows: continue
+        import calendar as _cal
+        if not _rg_closed_by(it, _cut_ts(_dt.date(year, month, _cal.monthrange(year, month)[1]), 23, 59)): continue
         p = _weekly_parse(it)
         if p: rows[it['type']].append((d, p[0], p[1]))
     out = [f"{E_CHART} Итоги месяца · {_MONTHS_RU[month - 1]} {year}", "(риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'C'):
+    for t in ('A', 'C', 'R', 'G'):
         r = rows[t]
+        nm = _TYPE_NM[t]
         if not r:
-            out += [f"Тип {t}: сделок не было", f"{E_TARGET} Тип {t}: 0.0R · 0.0% депозита", ""]
+            out += [f"{nm}: сделок не было", f"{E_TARGET} {nm}: 0.0R · 0.0% депозита", ""]
             continue
         n = len(r); tp = sum(1 for x in r if x[1] == 'TP'); sl = sum(1 for x in r if x[1] == 'SL'); be = n - tp - sl
         rr = sum(x[2] for x in r)
-        out.append(f"Тип {t}: сделок {n} · {E_ENTRY} TP {tp} · {E_STOP} SL {sl}" + (f" · {E_BE} БУ {be}" if be else "") + f" · WR {round(tp / n * 100)}%")
-        out += [f"{E_TARGET} Тип {t}: {_fmt_r(rr)}R · {_fmt_r(rr)}% депозита", ""]
+        out.append(f"{nm}: сделок {n} · {E_ENTRY} TP {tp} · {E_STOP} SL {sl}" + (f" · {E_BE} БУ {be}" if be else "") + f" · WR {round(tp / n * 100)}%")
+        out += [f"{E_TARGET} {nm}: {_fmt_r(rr)}R · {_fmt_r(rr)}% депозита", ""]
         tot_n += n; tot_tp += tp; tot_sl += sl; tot_be += be; tot_r += rr
     wk = {}
     for t in rows:

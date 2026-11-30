@@ -644,7 +644,7 @@ def _hdr(res, d, h1, now_utc, off, today, price, boxH, boxL, fm, end_m):
     res['struct'] = dict(swing=_swt, sub=_sbt, rec=ctx['rec'], conf=ctx['conf'], score=ctx['score'],
                          line=X.struct_line(ctx, price, liq, fm))
     try:
-        _t3 = X.struct3((_ds or {}).get('A', {}).get('lab', []) if _ds else [])
+        _t3 = X.struct3(((_ds or {}).get('A') or {}).get('lab', []), ((_ds or {}).get('A') or {}).get('pv'))
         res['struct']['s3'] = _t3[0]; res['struct']['s3side'] = _t3[1]; res['struct']['s3n'] = _t3[2]
     except Exception:
         pass

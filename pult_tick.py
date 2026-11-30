@@ -878,6 +878,11 @@ def main(send=True):
                 hp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'state', 'history.json')
                 try: items_ = json.load(open(hp, encoding='utf-8'))
                 except Exception: items_ = []
+                try:
+                    import report_image as _ri0
+                    items_ = _ri0.all_items(items_)   # 30.11.2026: + закрытые сделки RNG/GOLD
+                except Exception as _e0:
+                    print('rg items skipped:', _e0)
                 if send:   # 08.10.2026: картинка + текст ОДНИМ сообщением (при сбое картинки — обычный текст, как раньше)
                     import report_image as _ri
                     _wtxt = build_weekly(mon_, fri_, items_)   # 10.10.2026: в подписи только заголовок (две строки), остальное — на картинке; при сбое картинки уйдёт полный текст
@@ -897,6 +902,8 @@ def main(send=True):
             hp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'state', 'history.json')
             try: items_m = json.load(open(hp, encoding='utf-8'))
             except Exception: items_m = []
+            try: items_m = _ri.all_items(items_m)
+            except Exception as _e1: print('rg items skipped:', _e1)
             if _ri.maybe_send_monthly(state, riga, items_m, send=send):
                 did.append('monthly'); text = text or 'итоги месяца отправлены'
     except Exception as e:

@@ -16,18 +16,48 @@ WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 
 
-def _trades(items, d0, d1):
+def _cutoff_ts(d1, hour=22, minute=0):
+    """Граница учёта: d1 (для недели — пятница) в 22:00 по Риге. Что не закрыто к этому моменту — не считаем."""
+    import zoneinfo
+    d = dt.date.fromisoformat(d1)
+    return int(dt.datetime(d.year, d.month, d.day, hour, minute, tzinfo=zoneinfo.ZoneInfo('Europe/Riga')).timestamp())
+
+
+def rg_items():
+    """Закрытые сделки RNG/GOLD из ветки rg (state/rg_state.json, ключ hist); при недоступности ветки — локальный файл."""
+    st = {}
+    try:
+        import pult_rg_tick as T
+        st = T.pull() or {}
+    except Exception as e:
+        print('report_image: ветка rg недоступна:', str(e)[:100])
+    if not st.get('hist'):
+        try:
+            st = json.load(open(os.path.join(HERE, 'state', 'rg_state.json'), encoding='utf-8'))
+        except Exception:
+            st = {}
+    return [dict(x) for x in (st.get('hist') or [])]
+
+
+def all_items(items):
+    """history.json (A/C) + журнал RNG/GOLD."""
+    return list(items) + rg_items()
+
+
+def _trades(items, d0, d1, cut=None):
     """{'YYYY-MM-DD': {'A': [(out, r)], 'C': [...]}} за период d0..d1 (включительно, строки дат)."""
     res = {}
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         t = it.get('type')
-        if not (d0 <= d <= d1) or t not in ('A', 'C'):
+        if not (d0 <= d <= d1) or t not in ('A', 'C', 'R', 'G'):
             continue
+        if t in ('R', 'G') and it.get('t_exit') and int(it['t_exit']) > (cut or _cutoff_ts(d1)):
+            continue                      # только закрытые к пятнице 22:00 (Рига) — открытые не считаем
         p = notify._weekly_parse(it)
         if not p:
             continue
-        res.setdefault(d, {'A': [], 'C': []})[t].append((p[0], p[1]))
+        res.setdefault(d, {'A': [], 'C': [], 'R': [], 'G': []})[t].append((p[0], p[1]))
     return res
 
 
@@ -38,16 +68,18 @@ def _stat(lst):
 
 
 def _row(l, s, days, tr):
-    A = [x for d in days for x in tr.get(d, {}).get('A', [])]
-    C = [x for d in days for x in tr.get(d, {}).get('C', [])]
-    return {'l': l, 's': s, 'A': [list(x) for x in A], 'C': [list(x) for x in C],
-            'tot': round(sum(r for _, r in A + C), 2)}
+    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in 'ACRG'}
+    out = {'l': l, 's': s, 'tot': round(sum(r for k in 'ACRG' for _, r in L[k]), 2)}
+    for k in 'ACRG':
+        out[k] = [list(x) for x in L[k]]
+    return out
 
 
 def _finish(data, tr):
-    allA = [x for d in tr.values() for x in d['A']]
-    allC = [x for d in tr.values() for x in d['C']]
-    data['A'], data['C'], data['total'] = _stat(allA), _stat(allC), _stat(allA + allC)
+    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in 'ACRG'}
+    for k in 'ACRG':
+        data[k] = _stat(al[k])
+    data['total'] = _stat([x for k in 'ACRG' for x in al[k]])
     return data
 
 
@@ -66,7 +98,7 @@ def week_data(mon, fri, items):
 def month_data(year, month, items):
     first = dt.date(year, month, 1)
     last = (dt.date(year + (month == 12), month % 12 + 1, 1) - dt.timedelta(days=1))
-    tr = _trades(items, str(first), str(last))
+    tr = _trades(items, str(first), str(last), _cutoff_ts(str(last), 23, 59))
     rows, d, k = [], first, 1
     while d <= last:
         wk_end = min(d + dt.timedelta(days=6 - d.weekday()), last)
@@ -136,6 +168,8 @@ def send_report(text, data, name='report', caption=None):
     try:
         png = os.path.join(tempfile.gettempdir(), f'{name}.png')
         if render(data, png) and notify.send_telegram_photo(png, fit_caption(caption or text)):
+            if name in ('weekly', 'monthly') and caption:     # 30.11.2026: картинка + отдельное письменное сообщение с полным отчётом
+                notify.send_telegram(text)
             return True
     except Exception as e:
         print('report_image: фото не ушло:', e)
@@ -166,7 +200,7 @@ def maybe_send_monthly(state, riga, items, send=True, force=False):
             return False
     text = notify.build_monthly(prev.year, prev.month, items)
     if send:
-        send_report(text, month_data(prev.year, prev.month, items), name='monthly')
+        send_report(text, month_data(prev.year, prev.month, items), name='monthly', caption='\n'.join(text.split('\n')[:2]))
     else:
         print('[no-send]', text)
     state['_monthly'] = {'month': key, 'sent': riga.strftime('%Y-%m-%d %H:%M')}
