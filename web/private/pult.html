@@ -209,15 +209,15 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
   </div>
 
   <div class="tabs" role="tablist">
-    <div class="tab active" data-tab="pult" tabindex="0">Чек-лист</div>
-    <div class="tab" data-tab="rg" tabindex="0">Золото и RNG</div>
+    <div class="tab active" data-tab="pult" tabindex="0">Чек-лист A/C</div>
+    <div class="tab" data-tab="rgck" tabindex="0">Чек-лист RNG/GOLD</div>
     <div class="tab" data-tab="report" tabindex="0">Отчёт дня</div>
     <div class="tab" data-tab="history" tabindex="0">История</div>
     <div class="tab" data-tab="jstats" tabindex="0">Статистика сделок</div>
-    <div class="tab" data-tab="prop" tabindex="0">Проп статистика</div>
     <div class="tab" data-tab="journal" tabindex="0">Журнал</div>
     <div class="tab" data-tab="stats" tabindex="0">Аналитика</div>
     <div class="tab" data-tab="acad" tabindex="0">Аналитика сделок</div>
+    <div class="tab" data-tab="prop" tabindex="0">Проп статистика</div>
   </div>
 
   <!-- PULT -->
@@ -280,9 +280,13 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
     </div>
   </section>
 
-  <!-- GOLD + RNG: карточки собирает gen_html.js из private/_rg_widget.html -->
-  <section id="tab-rg" hidden>
-    <!--RG_WIDGET-->
+  <!-- RNG + GOLD: чек-листы в том же стиле, что A/C -->
+  <section id="tab-rgck" hidden>
+    <div class="g3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+      <div class="card" id="ckR"></div>
+      <div class="card" id="ckG"></div>
+    </div>
+    <p class="note" style="margin:12px 4px 0">Сетка — автоматическая система без ручных правил: ведёт советник. Карточки RNG и GOLD с живыми данными — во вкладке «Отчёт дня».</p>
   </section>
 
   <!-- REPORT -->
@@ -987,7 +991,25 @@ var CK={
   ['plus','По Swing H1 (7 дней)','']],
   mng:'<b>После входа:</b> лесенка 1/1 без тейка (+1R → БУ, +2R → +1R…), выход в 22:00. <b>Слот без входов C: 17:00–17:29 по Риге</b> (10:00–10:29 Нью-Йорк, выход данных США). <b>Риск C: 1% на челлендже (v1_21) и 0,7% на фандед-счёте (v1_19f)</b>. После 3 SL подряд (A+C) риск ×0,5, при просадке ≥5% от пика ×0,6.'}
 };
-(function(){var o={base:0,skip:1,plus:2,minus:3,half:4};['A','C'].forEach(function(t){
+CK.R={title:'RNG',when:'US500, US30, NAS100 · вне 21:00–00:00 UTC',pct:0.7875,items:[
+  ['base','US500, US30, NAS100 · только лонг · вне блока 21:00–00:00 UTC','короткие позиции и другие инструменты не торгуем'],
+  ['base','Проторговка H1: 8 свечей шириной не больше 1,8 ATR(H1)',''],
+  ['base','Пробой вверх: закрытие H1 выше хая проторговки, тело ≥ 0,4 ATR, выше EMA100(H1)',''],
+  ['base','Зона ретеста: хай проторговки ± 0,2 ATR, действует 48 часов',''],
+  ['base','M5: касание верха зоны','закрытие ниже низа зоны — зона отменена'],
+  ['base','В течение 48 свечей M5 после касания: инверсия FVG и слом структуры','слом: закрытие выше фрактального хая 5 свечей'],
+  ['base','Вход по рынку, стоп = min(низ, экстремум) − 0,5 ATR(M5)',''],
+  ['skip','Стоп (R) в пределах 0,4–8 ATR(M5)','иначе скип входа']],
+  mng:'<b>После входа:</b> лесенка 2/2 без тейка (+2R → БУ, +4R → +2R…), выход через 18 часов. <b>Риск RNG: 0,7875% на челлендже и 0,5906% на фандеде.</b> Сигналы приходят из Пульта, чек-лист — для ручной сверки.'};
+CK.G={title:'GOLD',when:'XAUUSD · H3',pct:0.375,items:[
+  ['base','Только XAUUSD · ордера на баре H3','в пятницу после 19:00 серверного времени ордера не ставим'],
+  ['base','Уровни: хай и лой 120 последних закрытых баров H3',''],
+  ['base','Ордера пересчитываются только на открытии нового H3-бара и только если нет позиции',''],
+  ['base','BUY STOP на хай, SELL STOP на лой · стоп 20 $, тейк 60 $ (3R)','OCO нет: сработавший ордер ведёт сделку'],
+  ['base','Ордер живёт 18 часов','уровень не изменился — ордер не переставляется'],
+  ['skip','Не пятница после 19:00 серверного времени','иначе ордера снимаются']],
+  mng:'<b>После входа:</b> тейк фиксированный 3R (60 $), стоп 20 $. <b>Риск золота: 0,375% депозита</b>, лот = риск ÷ (стоп $ × 100), не меньше 0,01. Ордера выставляет советник, чек-лист — для ручной сверки.'};
+(function(){var o={base:0,skip:1,plus:2,minus:3,half:4};['A','C','R','G'].forEach(function(t){
   var it=CK[t].items.map(function(x,i){return {x:x,i:i};});
   it.sort(function(a,b){return o[a.x[0]]-o[b.x[0]]||a.i-b.i;});
   CK[t].items=it.map(function(z){return z.x;});});})();
@@ -1046,7 +1068,7 @@ function verdict(t){
   var sc=np-nw,prob=sc>=2?'высокая':sc>=0?'средняя':'низкая',pp=sc>=2?.9:sc>=0?.5:.1;
   $('bn'+t).innerHTML='<span class="pl req"><i>Обязательные</i> <b>'+nq+'/'+NQ+'</b></span><span class="pl cond"><i>Условия входа</i> <b>'+nc+'/'+NC+'</b></span><span class="pl plus"><i>Усилители</i> <b>'+np+'/'+PP+'</b></span>'+(MM?'<span class="pl warn"><i>Ухудшители</i> <b>'+nw+'</b></span>':'')+'<span class="pl prob-'+(sc>=2?'high':sc>=0?'mid':'low')+'">Вероятность · '+prob+'</span>';
   $('bf'+t).style.width=(p*100)+'%';$('bf'+t).style.background=pcol(p);
-  var v=$('v'+t),r=riskNow(),c,bg,hd,sb;
+  var v=$('v'+t),r=riskNow(),c,bg,hd,sb;if(g.pct)r={pct:g.pct,st:r.st};
   if(!n){v.style.borderColor='var(--border)';v.style.background='var(--surface-2)';v.innerHTML='<div class="vh" style="color:var(--muted)">Отмечай условия по мере выполнения: галочка = условие благоприятно</div>';return;}
   if(base.length){c='var(--off)';bg='var(--off-bg)';hd='НЕТ СЕТАПА';sb='Не отмечено: '+base.join(', ');}
   else if(skip.length){c='var(--short)';bg='var(--short-bg)';hd='СКИП';sb='Не выполнено: '+skip.join(', ');}
@@ -1054,8 +1076,8 @@ function verdict(t){
   else{c='var(--long)';bg='var(--long-bg)';hd='ВХОД · вероятность '+prob;sb=r.pct+'% = $'+fm(r.st*r.pct/100);}
   v.style.borderColor=c;v.style.background=bg;v.innerHTML='<div class="vr" style="color:'+c+'">'+hd+'</div><div class="vh">'+sb+'</div>';
 }
-function upd(){verdict('A');verdict('C');var s={};document.querySelectorAll('.rule input').forEach(function(x){s[x.id]=x.checked;});store('p_rules5',JSON.stringify(s));}
-buildCK('A');buildCK('C');
+function upd(){verdict('A');verdict('C');verdict('R');verdict('G');var s={};document.querySelectorAll('.rule input').forEach(function(x){s[x.id]=x.checked;});store('p_rules5',JSON.stringify(s));}
+buildCK('A');buildCK('C');buildCK('R');buildCK('G');
 try{var sv=JSON.parse(store('p_rules5')||'{}');Object.keys(sv).forEach(function(k){var e=$(k);if(e)e.checked=sv[k];});}catch(e){}
 
 /* calculator */
@@ -1245,6 +1267,65 @@ var DW={long:'LONG',short:'SHORT',side:'БОКОВИК'};
 function tstate(){try{return JSON.parse(store('p_trades_'+REPDAY)||'{}');}catch(e){return {};}}
 function tsave(o){store('p_trades_'+REPDAY,JSON.stringify(o));}
 function histMark(c,type,label){try{var sg=c._sig||{};fetch('/api/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'upsert',item:{id:REPDAY+'_'+c.s+'_'+type,date:REPDAY,symbol:c.s,type:type,side:c.eside||c.dir,entry:sg.entry,stop:sg.stop,target:sg.tp,mine:label}})}).then(function(r){return r.json();}).then(function(j){if(j&&j.items){HIST=j.items;renderHist();}}).catch(function(){});}catch(e){}}
+/* RNG и GOLD в «Отчёте дня»: карточки в том же стиле, данные из /api/rg (расчёт по MT5-ленте, обновляется каждую минуту) */
+var RGREP=[],RGSIG='';
+function rgf(x,d){return (x==null||!isFinite(x))?'—':Number(x).toFixed(d==null?2:d);}
+function rgsg(x,d){return (x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(d==null?2:d);}
+function rgtm(t){return t?new Date(t*1000).toLocaleTimeString('ru-RU',{timeZone:'Europe/Riga',hour:'2-digit',minute:'2-digit'}):'—';}
+function rgdt(t){return t?new Date(t*1000).toLocaleString('ru-RU',{timeZone:'Europe/Riga',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'—';}
+function rgChips(l){if(!l)return '—';var D=[['10000','10k'],['25000','25k'],['50000','50k'],['100000','100k']];
+  return '<div class="pxp">'+D.filter(function(d){return l[d[0]]!=null;}).map(function(d){return '<span class="pl base" style="font-size:14px;padding:5px 12px;gap:7px;border-width:2px"><i style="font-weight:800;font-size:13px;opacity:1">'+d[1]+'</i> <b style="font-size:18px">'+Number(l[d[0]]).toFixed(2)+'</b></span>';}).join('')+'</div>';}
+function rgCk(t,nums){var cgi=CK[t].items,out=[];
+  out.push(['Обязательные',ckBlock('req','Обязательные',nums,cgi,function(it){return it[0]==='base';})]);
+  if(cgi.some(function(it){return it[0]==='skip';}))out.push(['Условия входа',ckBlock('cond','Условия входа',nums,cgi,function(it){return it[0]==='skip';})]);
+  return out;}
+function rgChecked(s){return rgtm(s.checked||s.upd)+' · данные MT5 '+rgtm(s.upd);}
+function rgGoldCard(s){var g=s.gold;
+  if(!g||!g.ok)return {s:'XAUUSD',t:'GD',dir:'side',st:'watch',stT:'Нет данных',rows:[['Статус',(g&&g.why)||'Данные ещё не пришли']],c:false,noact:true};
+  var o=g.orders||{},lv=g.levels||{},p=g.pos,rows=[],st,stT,es=null;
+  if(p){st='trade';stT='В сделке';es=p.side==='long'?'long':'short';}
+  else if(g.friday_block){st='skip';stT='Пятница: ордеров нет';}
+  else{st='prep';stT='Ордера стоят';}
+  rows.push(['Направление',p?(p.side==='long'?'LONG':'SHORT'):'BUY STOP и SELL STOP от уровней H3']);
+  rows.push(['Статус',p?('В СДЕЛКЕ '+(p.side==='long'?'BUY':'SELL')+' '+rgsg(p.r_now,1)+'R'):g.friday_block?'ПЯТНИЦА — ордера не ставим':'ОРДЕРА СТОЯТ — ждём пробой уровня']);
+  rows.push(['Цена',rgf(g.price)+' · '+rgtm(g.price_t)]);
+  rows.push(['Уровни 120 баров H3','хай '+rgf(lv.hi)+' · лой '+rgf(lv.lo)]);
+  rows.push(['До уровней','вверх '+rgf(lv.dist_hi,0)+' $ · вниз '+rgf(lv.dist_lo,0)+' $']);
+  if(p){rows.push(['Вход',rgf(p.entry)+' · '+rgdt(p.t)]);rows.push(['Стоп',rgf(p.sl)]);rows.push(['Тейк 3R',rgf(p.tp)]);}
+  else{rows.push(['BUY STOP',o.buy?rgf(o.buy.p)+' · стоп '+rgf(o.buy.sl)+' · тейк '+rgf(o.buy.tp):'—']);
+       rows.push(['SELL STOP',o.sell?rgf(o.sell.p)+' · стоп '+rgf(o.sell.sl)+' · тейк '+rgf(o.sell.tp):'—']);}
+  rows.push(['Уровни пересчитаются',lv.next_t?rgtm(lv.next_t):'—']);
+  rows.push(['Лот, риск 0,375%',rgChips(g.lots)]);
+  var armed=!!(p||o.buy||o.sell),nums=[];
+  if(!g.friday_block)nums.push(1);if(lv.hi!=null)nums.push(2);if(armed)nums.push(3,4,5);if(!g.friday_block)nums.push(6);
+  rgCk('G',nums).forEach(function(r){rows.push(r);});
+  var cl=(g.closed||[]).slice(-3).reverse();if(cl.length)rows.push(['Закрытые',cl.map(function(c){return rgdt(c.t_exit)+' '+(c.side==='long'?'BUY':'SELL')+' '+c.res+' '+rgsg(c.r,0)+'R';}).join('; ')]);
+  rows.push(['Проверено',rgChecked(s)]);
+  return {s:'XAUUSD',t:'GD',dir:es||'side',eside:es,st:st,stT:stT,rows:rows,c:false,noact:true};}
+function rgRngCard(sym,x,s){
+  if(!x||!x.ok)return {s:sym,t:'RNG',dir:'long',eside:'long',st:'watch',stT:'Нет данных',rows:[['Статус',(x&&x.why)||'Данные ещё не пришли']],c:false,noact:true};
+  var z=x.zones||[],p=x.pos,g=x.range,rows=[],st,stT,tz=null;
+  z.forEach(function(q){if(!tz||q.state>tz.state)tz=q;});
+  if(p){st='trade';stT='В сделке';}else if(z.length){st=tz.state===1?'prep':'watch';stT=tz.state===1?'Ждём подтверждение':'Ждём касание зоны';}else{st='watch';stT='Нет зоны';}
+  rows.push(['Направление','LONG (только лонг)']);
+  rows.push(['Статус',p?('В СДЕЛКЕ LONG '+rgsg(p.r_now,2)+'R'):z.length?(tz.state===1?'КАСАНИЕ ЗОНЫ — ждём инверсию FVG и слом структуры на M5':'ЗОНА РЕТЕСТА — ждём касание'):'НЕТ ЗОНЫ — ждём пробой проторговки H1']);
+  rows.push(['Цена',rgf(x.price)+' · '+rgtm(x.price_t)]);
+  if(g&&!p){rows.push(['Проторговка H1 (8 свечей)',(g.ok?'подходит ':'шире нормы ')+rgf(g.lo)+' – '+rgf(g.hi)+' · '+rgf(g.width_atr)+' ATR из 1,8']);
+    rows.push(['Пробой вверх','закрытие H1 выше '+rgf(g.hi)+', тело от '+rgf(g.need_body)+' пт, выше EMA100 '+rgf(g.ema)+(g.above_ema?' (сейчас выше)':' (сейчас ниже)')]);}
+  z.forEach(function(q,i){rows.push(['Зона'+(z.length>1?' '+(i+1):''),rgf(q.bot)+' – '+rgf(q.top)+' · до '+rgdt(q.t_end)]);
+    rows.push(['Подтверждение'+(z.length>1?' '+(i+1):''),q.state===1?('FVG '+(q.inv?'есть':'нет')+' · слом '+(q.mss?'есть':'нет')):'касания ещё не было']);});
+  if(p){rows.push(['Вход',rgf(p.entry)+' · '+rgdt(p.t)]);rows.push(['Стоп сейчас',rgf(p.sl)+(p.steps?' (лесенка, шаг '+p.steps+')':' (начальный)')]);
+    rows.push(['Риск 1R',rgf(p.R)+' пт']);rows.push(['Выход по времени',rgtm(p.hold_until)]);
+    rows.push(['Лот, челлендж 0,7875%',rgChips(p.lots)]);rows.push(['Лот, фандед 0,5906%',rgChips(p.lots_funded)]);}
+  var nums=[1],touched=p||z.some(function(q){return q.state===1;});
+  if(p||z.length||(g&&g.ok))nums.push(2);if(p||z.length)nums.push(3,4);if(touched)nums.push(5);
+  if(p||z.some(function(q){return q.state===1&&q.inv&&q.mss;}))nums.push(6);if(p)nums.push(7,8);
+  rgCk('R',nums).forEach(function(r){rows.push(r);});
+  var cl=(x.closed||[]).slice(-3).reverse();if(cl.length)rows.push(['Закрытые',cl.map(function(c){return rgdt(c.t_exit)+' '+c.res+' '+rgsg(c.r,2)+'R';}).join('; ')]);
+  rows.push(['Проверено',rgChecked(s)]);
+  return {s:sym,t:'RNG',dir:'long',eside:'long',st:st,stT:stT,rows:rows,c:false,noact:true};}
+function rgBuild(s){var a=[];if(!s||s.empty||!s.gold)return a;a.push(rgGoldCard(s));['US500','US30','NAS100'].forEach(function(k){a.push(rgRngCard(k,(s.rng||{})[k],s));});return a;}
+function rgPoll(){fetch('/api/rg',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){var sig=JSON.stringify([j&&j.upd,j&&j.checked]);if(sig===RGSIG)return;RGSIG=sig;RGREP=rgBuild(j);renderRep();}).catch(function(){});}
 function renderRep(){
   var rg=$('rep');rg.innerHTML='';var TS=tstate();
   REP.forEach(function(c){
@@ -1292,8 +1373,16 @@ function renderRep(){
         if(!ok){m.textContent=err;return;}var o=tstate();o[key]={closed:true,out:OUT,t:tSel.value,jid:jid||null,half:(my&&my.half)||[]};tsave(o);renderRep();});
     });
     rg.appendChild(card);});
+  if(RGREP.length){var hd=el('div',null,'RNG и GOLD · расчёт по ленте MT5, обновляется каждую минуту');hd.style.cssText='grid-column:1/-1;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:6px 2px -4px';rg.appendChild(hd);
+    RGREP.forEach(function(c){var card=el('div','rep'),top=el('div','rtop');top.appendChild(el('span','sym',c.s));
+      if(c.eside)top.appendChild(el('span','tag '+c.eside,c.eside==='long'?'LONG':'SHORT'));
+      top.appendChild(el('span','tag typ','тип '+c.t));top.appendChild(el('span','st '+c.st,c.stT));card.appendChild(top);
+      var g=el('div','rgrid');c.rows.forEach(function(r){g.appendChild(el('span',null,r[0]));var b=el('b',null,null);
+        if(typeof r[1]==='string'&&r[1].indexOf('<div class="px')===0)b.innerHTML=r[1];else b.textContent=r[1];g.appendChild(b);});card.appendChild(g);
+      var tn=el('div',null,'Время указано в '+TZL());tn.style.cssText='font-size:11px;color:var(--muted);margin-top:8px';card.appendChild(tn);
+      rg.appendChild(card);});}
 }
-renderRep();
+renderRep();rgPoll();setInterval(rgPoll,20000);
 
 /* analytics v4 table */
 var ST=[["Январь", 22, 8, 3, 11, 36, 565, -292, 4], ["Февраль", 27, 8, 2, 17, 30, 152, -315, 5], ["Март", 36, 15, 6, 15, 42, 1372, -315, 5], ["Апрель", 27, 7, 4, 16, 26, -200, -450, 4], ["Май", 26, 15, 4, 7, 58, 1405, -282, 3], ["Июнь", 39, 18, 3, 18, 46, 1610, -318, 5], ["Июль", 36, 19, 1, 16, 53, 1758, -338, 3], ["Август", 31, 16, 2, 13, 52, 1618, -372, 4], ["1–21 сентября", 26, 14, 1, 11, 54, 1442, -420, 6], ["Итого", 270, 120, 26, 124, 44, 9722, -555, 6]];
