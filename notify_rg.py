@@ -39,9 +39,9 @@ def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375):
     kind = 'BUY' if side == 'buy' else 'SELL'
     return (f"{E_BELL} ЗОЛОТО · цена у уровня · {_dm(ts)} ({_tz()})\n\n"
             f"{E_WATCH} XAUUSD — {kind} STOP {_p(level)} (до уровня {_p(dist)} $, цена {_p(price)})\n\n"
-            f"Стоп: {_p(sl)} (фикс {_p(abs(level - sl))} $)\n"
-            f"{E_TARGET} Тейк 3R: {_p(tp)} ({_p(abs(tp - level))} $)\n"
-            f"Лот: {lots_line(lots)} (не меньше 0.01)\n"
+            f"Стоп: {_p(sl)}\n"
+            f"{E_TARGET} Тейк 3R: {_p(tp)}\n"
+            f"Лот: {lots_line(lots)}\n"
             f"{E_NEWS} Риск: {risk_pct:g}% депозита. Ордера выставляет советник.")
 
 
@@ -50,9 +50,9 @@ def gold_entry(pos, lots, risk_pct=0.375):
     return (f"{E_BELL} ЗОЛОТО · ВХОД · {_dm(pos['t'])} ({_tz()})\n\n"
             f"{E_ENTRY} XAUUSD ({DIR_LONG if long else DIR_SHORT}) — сработал {'BUY' if long else 'SELL'} STOP\n\n"
             f"Вход {_p(pos['entry'])}\n"
-            f"Стоп: {_p(pos['sl'])} (фикс {_p(abs(pos['entry'] - pos['sl']))} $)\n"
-            f"{E_TARGET} Тейк 3R: {_p(pos['tp'])} ({_p(abs(pos['tp'] - pos['entry']))} $)\n"
-            f"Лот: {lots_line(lots)} (не меньше 0.01)\n"
+            f"Стоп: {_p(pos['sl'])}\n"
+            f"{E_TARGET} Тейк 3R: {_p(pos['tp'])}\n"
+            f"Лот: {lots_line(lots)}\n"
             f"{E_NEWS} Риск: {risk_pct:g}% депозита")
 
 
