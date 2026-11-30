@@ -3,6 +3,7 @@
     "deploymentEnabled": {
       "feed": false,
       "state": false,
+      "rg": false,
       "channel": false
     }
   },

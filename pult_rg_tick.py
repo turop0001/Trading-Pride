@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Тик золота (GD) и RNG для Пульта. Не зависит от окон A/C: считает по фиду MT5 (feed/hist.json + live.json),
+сравнивает с прошлым состоянием, шлёт события в Telegram и кладёт состояние в отдельную ветку `rg`
+(state/rg_state.json) — её читает сайт через /api/rg. Основной цикл Пульта и ветка `state` не затрагиваются.
+
+Запуск:  python pult_rg_tick.py             один тик
+         python pult_rg_tick.py --loop 1700 один тик в минуту в течение 1700 секунд
+         python pult_rg_tick.py --no-send   без Telegram
+         python pult_rg_tick.py --feed hist.json --now 1796019380 --no-push   проверка на готовом файле
+Уведомления по умолчанию: золото — «цена у уровня» (до уровня не дальше 40 $), вход, TP/SL;
+RNG — новая зона, вход, шаг лесенки, закрытие. Первый запуск и возврат после простоя > 20 минут события не шлёт."""
+import os, sys, json, time, subprocess, datetime as dt
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+import pult_rg as R
+import notify_rg as N
+
+BR = 'rg'
+ST_DIR = os.path.join(ROOT, 'state')
+ST_FILE = os.path.join(ST_DIR, 'rg_state.json')
+WT = os.path.join(ROOT, '_rg')
+NEAR_USD = 40.0
+GAP_SILENT_S = 20 * 60
+KEEP_SEEN = 300
+
+
+def sh(*a, cwd=ROOT):
+    return subprocess.run(list(a), cwd=cwd, capture_output=True, text=True)
+
+
+def pull():
+    """Подтянуть прошлое состояние из ветки rg."""
+    r = sh('git', 'fetch', '-q', '--depth=1', 'origin', BR)
+    if r.returncode:
+        return {}
+    p = sh('git', 'show', 'FETCH_HEAD:state/rg_state.json')
+    try:
+        return json.loads(p.stdout)
+    except Exception:
+        return {}
+
+
+def push(state):
+    os.makedirs(ST_DIR, exist_ok=True)
+    json.dump(state, open(ST_FILE, 'w', encoding='utf-8'), ensure_ascii=False)
+    if not os.path.isdir(os.path.join(WT, '.git')):
+        os.makedirs(WT, exist_ok=True)
+        sh('git', 'init', '-q', cwd=WT)
+        sh('git', 'remote', 'add', 'origin', sh('git', 'remote', 'get-url', 'origin').stdout.strip(), cwd=WT)
+        for h in [x for x in sh('git', 'config', '--get-all', 'http.https://github.com/.extraheader').stdout.split('\n') if x.strip()]:
+            sh('git', 'config', '--add', 'http.https://github.com/.extraheader', h, cwd=WT)
+        sh('git', 'config', 'user.name', 'pult-bot', cwd=WT)
+        sh('git', 'config', 'user.email', 'pult-bot@users.noreply.github.com', cwd=WT)
+    os.makedirs(os.path.join(WT, 'state'), exist_ok=True)
+    json.dump(state, open(os.path.join(WT, 'state', 'rg_state.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    v = os.path.join(ROOT, 'web', 'vercel.json')      # сборка сайта для этой ветки отключена, как для state и feed
+    if os.path.exists(v):
+        os.makedirs(os.path.join(WT, 'web'), exist_ok=True)
+        open(os.path.join(WT, 'web', 'vercel.json'), 'w').write(open(v).read())
+    sh('git', 'add', '-A', cwd=WT)
+    tree = sh('git', 'write-tree', cwd=WT).stdout.strip()
+    c = sh('git', 'commit-tree', tree, '-m', 'rg ' + dt.datetime.utcnow().strftime('%d.%m %H:%M UTC'), cwd=WT).stdout.strip()
+    for _ in range(3):
+        if sh('git', 'push', '-q', '-f', 'origin', f'{c}:refs/heads/{BR}', cwd=WT).returncode == 0:
+            return True
+        time.sleep(3)
+    return False
+
+
+def events(res, prev_seen, silent):
+    """Список (ключ, текст). Ключи уже отправленных событий хранятся в seen — повторов нет."""
+    ev = []
+    g = res.get('gold') or {}
+    if g.get('ok'):
+        lots = g.get('lots') or {}
+        o = g.get('orders') or {}
+        lv = g.get('levels') or {}
+        for side in ('buy', 'sell'):
+            od = o.get(side)
+            if not od:
+                continue
+            dist = lv.get('dist_hi' if side == 'buy' else 'dist_lo')
+            if dist is not None and 0 <= dist <= NEAR_USD:
+                ev.append((f"G:near:{lv.get('bar_t')}:{side}",
+                           N.gold_near(res['upd'], side, od['p'], g['price'], od['sl'], od['tp'], dist, lots)))
+        for c in g.get('closed') or []:
+            ev.append((f"G:entry:{c['t']}", N.gold_entry(c, lots)))
+            ev.append((f"G:exit:{c['t']}:{c['t_exit']}", N.gold_exit(c)))
+        if g.get('pos'):
+            ev.append((f"G:entry:{g['pos']['t']}", N.gold_entry(g['pos'], lots)))
+    for sym, r in (res.get('rng') or {}).items():
+        if not r.get('ok'):
+            continue
+        for z in r.get('zones') or []:
+            ev.append((f"R:zone:{sym}:{z['t_new']}", N.rng_zone(sym, z)))
+        for c in r.get('closed') or []:
+            lots = {str(d): R.rng_lots(d, c['entry'], c['sl0']) for d in R.DEPOSITS}
+            lf = {str(d): R.rng_lots(d, c['entry'], c['sl0'], R.RNG['RISK_PCT_FUNDED']) for d in R.DEPOSITS}
+            ev.append((f"R:entry:{sym}:{c['t']}", N.rng_entry(sym, dict(c, lots=lots, lots_funded=lf))))
+            ev.append((f"R:exit:{sym}:{c['t']}:{c['t_exit']}", N.rng_exit(sym, c)))
+        p = r.get('pos')
+        if p:
+            ev.append((f"R:entry:{sym}:{p['t']}", N.rng_entry(sym, p)))
+            for k in range(1, int(p.get('steps') or 0) + 1):
+                ev.append((f"R:lad:{sym}:{p['t']}:{k}", N.rng_ladder(sym, dict(p, t_now=res['upd']), p['entry'] + (2 * k - 2) * p['R'], k)))
+    out = []
+    for key, txt in ev:
+        if key in prev_seen:
+            continue
+        out.append((key, txt, silent))
+    return out
+
+
+def tick(send=True, feed=None, now=None, do_push=True, prev=None):
+    if feed is None:
+        import live_check as lc
+        feed = lc._feed()
+        online = lc.mt5_online()
+        now = int(lc.mt5_feed_ts() or time.time())
+    else:
+        online = True
+        now = int(now or feed.get('upd') or time.time())
+    prev = prev if prev is not None else pull()
+    st = dict(prev or {})
+    st['checked'] = int(time.time())
+    if not feed or not online:
+        st['mt5'] = {'online': False, 'since': (prev.get('mt5') or {}).get('since') or int(time.time())}
+        if do_push:
+            push(st)
+        print('RG: MT5 не отвечает, расчёт пропущен')
+        return st
+    res = R.run(feed, now)
+    seen = list(prev.get('seen') or [])
+    first = 'seen' not in prev
+    gap = (not first) and (int(time.time()) - int((prev.get('mt5') or {}).get('ok_at') or prev.get('upd') or 0) > GAP_SILENT_S)
+    silent = first or gap
+    evs = events(res, set(seen), silent)
+    sent = 0
+    for key, txt, sil in evs:
+        if not sil and send:
+            if N_send(txt):
+                sent += 1
+            else:
+                continue          # не доставлено — попробуем в следующий тик
+        seen.append(key)
+    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], seen=seen[-KEEP_SEEN:],
+                   mt5={'online': True, 'ok_at': int(time.time())}))
+    print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")
+    if do_push:
+        push(st)
+    return st
+
+
+def N_send(txt):
+    from notify import send_telegram
+    return send_telegram(txt)
+
+
+if __name__ == '__main__':
+    a = sys.argv
+    send = '--no-send' not in a
+    do_push = '--no-push' not in a
+    if '--feed' in a:
+        feed = json.load(open(a[a.index('--feed') + 1]))
+        now = int(a[a.index('--now') + 1]) if '--now' in a else None
+        prev = json.load(open(a[a.index('--prev') + 1])) if '--prev' in a else {}
+        st = tick(send, feed, now, do_push, prev)
+        if '--out' in a:
+            json.dump(st, open(a[a.index('--out') + 1], 'w', encoding='utf-8'), ensure_ascii=False)
+        sys.exit(0)
+    loop = int(a[a.index('--loop') + 1]) if '--loop' in a else 0
+    t0 = time.time()
+    while True:
+        try:
+            tick(send, do_push=do_push)
+        except Exception as e:
+            print('RG tick error:', str(e)[:200])
+        if not loop or time.time() - t0 >= loop:
+            break
+        time.sleep(max(5, 60 - (time.time() - t0) % 60))

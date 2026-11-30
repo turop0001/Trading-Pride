@@ -210,6 +210,7 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
 
   <div class="tabs" role="tablist">
     <div class="tab active" data-tab="pult" tabindex="0">Чек-лист</div>
+    <div class="tab" data-tab="rg" tabindex="0">Золото и RNG</div>
     <div class="tab" data-tab="report" tabindex="0">Отчёт дня</div>
     <div class="tab" data-tab="history" tabindex="0">История</div>
     <div class="tab" data-tab="jstats" tabindex="0">Статистика сделок</div>
@@ -276,6 +277,11 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- GOLD + RNG: карточки собирает gen_html.js из private/_rg_widget.html -->
+  <section id="tab-rg" hidden>
+    <!--RG_WIDGET-->
   </section>
 
   <!-- REPORT -->
