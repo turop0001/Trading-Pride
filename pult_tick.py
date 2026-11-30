@@ -833,9 +833,39 @@ def main(send=True):
                 # сделки сворачиваем в СКИП (closed=True), отдельного раздела "Наблюдаем"
                 # в итоговом отчёте дня больше нет (по просьбе пользователя).
                 main_l = lines_for(w, res, closed=True)
+                # 01.12.2026: в строку сделки добавляем результат в R
+                for s_, r_ in res.items():
+                    if r_.get('signal'):
+                        _n, _p = result_of({s_: r_})
+                        _tag = ' · ' + ('+' if _p > 0 else ('\u2212' if _p < 0 else '')) + format(abs(_p), '.1f') + 'R' if (_p != 0 or 'БУ' in str(r_.get('note', ''))) else ''
+                        main_l = [(l + _tag) if (f' {s_} (' in l and 'СКИП' not in l.upper()) else l for l in main_l]
                 sections.append((w, main_l, []))
-            sections_n = [x for x in sections if x[0] in NOTIFY_WIN]
-            total_n = sum(result_of({s: state.get(f'{s}_{x[0]}', {}) for s in syms_of(x[0]) if state.get(f'{s}_{x[0]}', {}).get('date') == today})[1] for x in sections_n)
+            # 01.12.2026: RNG / GOLD в отчёт дня (закрытые сделки сегодняшнего дня + открытые)
+            _rg_sum = 0.0
+            try:
+                import pult_rg_tick as _rgt
+                _rg = _rgt.pull() or {}
+                _td = riga.strftime('%Y-%m-%d')
+                for _typ, _nm in (('R', 'RNG'), ('G', 'GOLD')):
+                    _ls = []
+                    for _x in _rg.get('hist') or []:
+                        if _x.get('type') == _typ and _x.get('date_exit') == _td:
+                            _r = float(_x.get('r') or 0); _rg_sum += _r
+                            _sg = '+' if _r > 0 else ('\u2212' if _r < 0 else '')
+                            _em = '🟢' if _r > 0.05 else ('🔴' if _r < -0.05 else '🟤')
+                            _sd = 'лонг' if _x.get('side') in ('long', 'buy') else 'шорт'
+                            _ls.append(_em + ' ' + str(_x.get('symbol')) + ' (' + _sd + ') — ' + str(_x.get('res') or '') + ' · ' + _sg + format(abs(_r), '.1f') + 'R')
+                    if _typ == 'G':
+                        _p = (_rg.get('gold') or {}).get('pos')
+                        if _p: _ls.append('🟡 XAUUSD — в сделке')
+                    else:
+                        for _sy, _rr in (_rg.get('rng') or {}).items():
+                            if (_rr or {}).get('pos'): _ls.append(f'🟡 {_sy} — в сделке')
+                    sections.append((_nm, _ls, []))
+            except Exception as e:
+                print('rg summary failed:', e)
+            sections_n = [x for x in sections if x[0] in NOTIFY_WIN or x[0] in ('RNG', 'GOLD')]
+            total_n = sum(result_of({s: state.get(f'{s}_{x[0]}', {}) for s in syms_of(x[0]) if state.get(f'{s}_{x[0]}', {}).get('date') == today})[1] for x in sections_n if x[0] in ('A', 'C')) + _rg_sum
             tg(build_daily_summary(dstr, sections_n, total_n).replace('Отчёт дня · ' + dstr, 'Отчёт дня · ' + dstr + ' (тип A + C)', 1))
             flags['summary'] = True; did.append('summary'); text = text or 'отчёт дня отправлен'
             # ДОБАВЛЕНО 29.09.2026: сохраняем отчёт дня в state (коммитится в репозиторий вместе

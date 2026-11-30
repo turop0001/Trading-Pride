@@ -170,8 +170,14 @@ def build_daily_summary(date, sections, total_pct):
     """sections: список (window_label, [entry/skip-строки], [наблюдаем-строки на watch])."""
     out = [f"{E_CHART} Отчёт дня · {date}\n"]
     for label, lines, watch in sections:
-        out.append(f"Тип {label}:")
-        out.extend(lines)
+        # 01.12.2026: кратко — если сделок не было, одна строка без списка инструментов; при сделках — только они
+        _nm = label if label in ('RNG', 'GOLD') else f'Тип {label}'
+        _tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
+        if _tr:
+            out.append(f"{_nm}:")
+            out.extend(_tr)
+        else:
+            out.append(f"{_nm}: сделок сегодня не было")
         if watch:
             out.append(f"\n{E_EYES} Наблюдаем (без выноса):")
             out.append(", ".join(watch))
@@ -180,9 +186,9 @@ def build_daily_summary(date, sections, total_pct):
     if round(total_pct, 1) == 0:
         # 31.10.2026: нулевой итог — «Безубыток», если сделки были; если входов не было вообще — «сделок не было»
         _traded = any(('ЗАКРЫТА' in l or 'ВХОД' in l or 'В СДЕЛКЕ' in l or 'БУ' in l) for _l, ls, _w in sections for l in ls)
-        out.append(f"{E_TARGET} Итог дня: " + ("безубыток (0,0% депозита)" if _traded else "сделок не было (0,0%)"))
+        out.append(f"{E_TARGET} Итог дня: " + ("безубыток (0,0R)" if _traded else "сделок не было (0,0R)"))
     else:
-        out.append(f"{E_TARGET} Итог дня: {sign}{abs(total_pct):.1f}% депозита")
+        out.append(f"{E_TARGET} Итог дня: {sign}{abs(total_pct):.1f}R")
     return "\n".join(out)
 
 # --- Недельный отчёт (утверждён пользователем 06.10.2026): пятница 22:00 Рига, риск 1% на сделку, отдельно Тип A и C ---
