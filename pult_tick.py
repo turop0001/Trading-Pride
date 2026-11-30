@@ -26,7 +26,7 @@ def mins(t): return t.hour * 60 + t.minute
 
 
 # 18.10.2026 (решение владельца): уведомления (Telegram, push) — только Тип C; Тип A считается и рисуется как раньше (карточки, state, аналитика), но не шлётся.
-NOTIFY_WIN = ('A', 'C')   # 28.10.2026: уведомления и по Типу A (v2.03), и по Типу C (v1.11)
+NOTIFY_WIN = ('A',)   # 01.12.2026: Тип C из Telegram и отчётов убран по просьбе пользователя (было ('A', 'C'))
 
 
 def push(title, body, tag=None, sticky=False):
@@ -764,7 +764,7 @@ def main(send=True):
         if first:
             _k = lc.c_k(riga.date())
             _h = lambda x: '%02d:%02d' % divmod(x, 60)
-            nxt = ('C', _h(990 + _k)) if (win == 'A' and lc.C_ENABLED) else (None, None)
+            nxt = ('C', _h(990 + _k)) if (win == 'A' and lc.C_ENABLED and 'C' in NOTIFY_WIN) else (None, None)
             txt = build_window_open(dstr, win, '10:00–13:00' if win == 'A' else _h(990 + _k) + '–' + _h(1110 + _k), lines_for(win, res), *nxt)
             if win == 'C': txt = txt + "\n\n⏰ Следующее — отчёт дня, 19:00."
             (_tgw_open if _silent else tgw)(win, txt); did.append('open' + win); text = 'отчёт открытия окна отправлен'
@@ -807,7 +807,7 @@ def main(send=True):
     if wd < 5:
         _k = lc.c_k(riga.date()); _h = lambda x: '%02d:%02d' % divmod(x, 60)
         _cr = _h(990 + _k) + '–' + _h(1110 + _k)
-        for w, close_m, rng, nxt in (('A', 780, '10:00–13:00', ('C', _h(990 + _k)) if lc.C_ENABLED else (None, None)), ('C', 1110 + _k, _cr, (None, None))):
+        for w, close_m, rng, nxt in (('A', 780, '10:00–13:00', ('C', _h(990 + _k)) if (lc.C_ENABLED and 'C' in NOTIFY_WIN) else (None, None)), ('C', 1110 + _k, _cr, (None, None))):
             if m >= close_m and flags.get('open' + w) and not flags.get('close' + w):
                 # окно закрыто: НАБЛЮДАЕМ/ВЫНОС без сделки → СКИП (в state, чтобы карточки на сайте не висели)
                 for s_ in syms_of(w):

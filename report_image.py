@@ -50,7 +50,7 @@ def _trades(items, d0, d1, cut=None):
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         t = it.get('type')
-        if not (d0 <= d <= d1) or t not in ('A', 'C', 'R', 'G'):
+        if not (d0 <= d <= d1) or t not in ('A', 'R', 'G'):  # 01.12.2026: Тип C убран из отчётов
             continue
         if t in ('R', 'G') and it.get('t_exit') and int(it['t_exit']) > (cut or _cutoff_ts(d1)):
             continue                      # только закрытые к пятнице 22:00 (Рига) — открытые не считаем

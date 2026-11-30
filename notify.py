@@ -230,7 +230,7 @@ def _fmt_r(x):
 
 def build_weekly(mon, fri, items):
     """mon/fri — datetime.date (понедельник и пятница недели); items — записи state/history.json."""
-    rows = {'A': [], 'C': [], 'R': [], 'G': []}
+    rows = {'A': [], 'R': [], 'G': []}  # 01.12.2026: Тип C убран из отчётов
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not (str(mon) <= d <= str(fri)): continue
@@ -244,7 +244,7 @@ def build_weekly(mon, fri, items):
            f"(пятница, 22:00 {_tz()} · риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'C', 'R', 'G'):
+    for t in ('A', 'R', 'G'):
         r = rows[t]
         nm = _TYPE_NM[t]
         out.append(f"{nm}:")
@@ -349,7 +349,7 @@ def build_monthly(year, month, items):
     """Итоги месяца (1-го числа за прошлый месяц). Формат — как недельный, плюс итоги по неделям."""
     import datetime as _dt
     p0 = f"{year:04d}-{month:02d}-"
-    rows = {'A': [], 'C': [], 'R': [], 'G': []}
+    rows = {'A': [], 'R': [], 'G': []}  # 01.12.2026: Тип C убран из отчётов
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not d.startswith(p0) or it.get('type') not in rows: continue
@@ -360,7 +360,7 @@ def build_monthly(year, month, items):
     out = [f"{E_CHART} Итоги месяца · {_MONTHS_RU[month - 1]} {year}", "(риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'C', 'R', 'G'):
+    for t in ('A', 'R', 'G'):
         r = rows[t]
         nm = _TYPE_NM[t]
         if not r:
