@@ -1066,14 +1066,14 @@ function verdict(t){
     if(c)n++;else(r[0]==='base'?base:r[0]==='skip'?skip:half).push(r[1]);});
   var NN=g.items.filter(function(r){return r[0]!=='plus'&&r[0]!=='minus';}).length,p=n/NN;
   var sc=np-nw,prob=sc>=2?'высокая':sc>=0?'средняя':'низкая',pp=sc>=2?.9:sc>=0?.5:.1;
-  $('bn'+t).innerHTML='<span class="pl req"><i>Обязательные</i> <b>'+nq+'/'+NQ+'</b></span><span class="pl cond"><i>Условия входа</i> <b>'+nc+'/'+NC+'</b></span><span class="pl plus"><i>Усилители</i> <b>'+np+'/'+PP+'</b></span>'+(MM?'<span class="pl warn"><i>Ухудшители</i> <b>'+nw+'</b></span>':'')+'<span class="pl prob-'+(sc>=2?'high':sc>=0?'mid':'low')+'">Вероятность · '+prob+'</span>';
+  $('bn'+t).innerHTML='<span class="pl req"><i>Обязательные</i> <b>'+nq+'/'+NQ+'</b></span><span class="pl cond"><i>Условия входа</i> <b>'+nc+'/'+NC+'</b></span>'+(PP?'<span class="pl plus"><i>Усилители</i> <b>'+np+'/'+PP+'</b></span>':'')+(MM?'<span class="pl warn"><i>Ухудшители</i> <b>'+nw+'</b></span>':'')+((PP||MM)?'<span class="pl prob-'+(sc>=2?'high':sc>=0?'mid':'low')+'">Вероятность · '+prob+'</span>':'');
   $('bf'+t).style.width=(p*100)+'%';$('bf'+t).style.background=pcol(p);
   var v=$('v'+t),r=riskNow(),c,bg,hd,sb;if(g.pct)r={pct:g.pct,st:r.st};
   if(!n){v.style.borderColor='var(--border)';v.style.background='var(--surface-2)';v.innerHTML='<div class="vh" style="color:var(--muted)">Отмечай условия по мере выполнения: галочка = условие благоприятно</div>';return;}
   if(base.length){c='var(--off)';bg='var(--off-bg)';hd='НЕТ СЕТАПА';sb='Не отмечено: '+base.join(', ');}
   else if(skip.length){c='var(--short)';bg='var(--short-bg)';hd='СКИП';sb='Не выполнено: '+skip.join(', ');}
   else if(half.length){var q=r.pct/2;c='var(--side)';bg='var(--side-bg)';hd='ВХОД · ½ риска';sb=q+'% = $'+fm(r.st*q/100);}
-  else{c='var(--long)';bg='var(--long-bg)';hd='ВХОД · вероятность '+prob;sb=r.pct+'% = $'+fm(r.st*r.pct/100);}
+  else{c='var(--long)';bg='var(--long-bg)';hd=(PP||MM)?'ВХОД · вероятность '+prob:'ВХОД';sb=r.pct+'% = $'+fm(r.st*r.pct/100);}
   v.style.borderColor=c;v.style.background=bg;v.innerHTML='<div class="vr" style="color:'+c+'">'+hd+'</div><div class="vh">'+sb+'</div>';
 }
 function upd(){verdict('A');verdict('C');verdict('R');verdict('G');var s={};document.querySelectorAll('.rule input').forEach(function(x){s[x.id]=x.checked;});store('p_rules5',JSON.stringify(s));}
@@ -1595,7 +1595,7 @@ renderHist();
     $('repTitle').textContent='Отчёт дня · '+String(DAY||REPDAY).split('-').reverse().join('.')+(DAY&&DAY!==REPDAY?' (последний торговый день; сегодня проверок ещё не было)':'');
     var nS=0;all.forEach(function(k){var q=S[k];if(q.shots){var id=q.date+'_'+(q.sym||k.split('_')[0])+'_'+(q.window||k.split('_')[1]);if(!SHOTS[id]){SHOTS[id]=q.shots;nS++;}}});if(nS)redraw();
     REP=keys.map(function(k){return toLive(k,S[k]);}).sort(function(a,b){var ra=winRank(a._w),rb=winRank(b._w);if(ra!==rb)return ra-rb;if(a._e!==b._e)return a._e-b._e;return a._s<b._s?-1:1;});
-    repSum();if(!REP.length)$('rep').innerHTML='<div class="empty">Сегодня проверок ещё не было — карточки появятся с открытием окна A (10:00).</div>';else if(!repBusy())renderRep();
+    repSum();if(!REP.length&&RGREP.length)renderRep();else if(!REP.length)$('rep').innerHTML='<div class="empty">Сегодня проверок ещё не было — карточки появятся с открытием окна A (10:00).</div>';else if(!repBusy())renderRep();
     window.__mt5=S._mt5||{};var log=(S._log||[]).map(function(r){return {date:r.date,time:r.time,window:(r.window&&r.window!=='—')?r.window:'закрыто',text:stripBias(r.text),lines:r.lines||[]};});
     var last=log[log.length-1];
     if(last){renderLive({date:last.date,time:last.time,window:last.window,text:last.text,log:log.filter(function(r){return r.date===last.date;})});}
