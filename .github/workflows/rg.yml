@@ -1,0 +1,35 @@
+name: Золото и RNG (расчёт и уведомления)
+
+on:
+  schedule:
+    - cron: '*/30 * * * 1-5'     # каждые 30 минут в будни; внутри запуска — тик раз в минуту (29 минут)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pult-rg
+  cancel-in-progress: false
+
+jobs:
+  rg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Тик золота и RNG
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RG_SEND: ${{ vars.RG_SEND }}
+        run: |
+          git config user.name "pult-bot"; git config user.email "pult-bot@users.noreply.github.com"
+          if [ "$RG_SEND" = "0" ]; then python pult_rg_tick.py --loop 1700 --no-send; else python pult_rg_tick.py --loop 1700; fi
