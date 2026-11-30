@@ -246,8 +246,13 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
         <div class="card">
           <h2>Калькулятор лота</h2>
           <div class="row2">
-            <div class="field"><label for="cProp">Проп-компания</label><select id="cProp"><option value="fp">FundingPips</option><option value="ftmo">FTMO</option><option value="tm">Tickmill</option></select></div>
-            <div class="field"><label for="cDep">Депозит, $</label><select id="cDep"><option>10000</option><option>25000</option><option selected>50000</option><option>100000</option></select></div>
+            <div class="field"><label for="cAcc">1. Счёт</label><select id="cAcc"><option value="chl">Челлендж</option><option value="fnd">Фандед</option><option value="own">Личный</option></select></div>
+            <div class="field" id="cPropW"><label for="cProp">2. Проп-компания</label><select id="cProp"><option value="fp">FundingPips</option><option value="ftmo">FTMO</option><option value="5ers">The 5ers</option><option value="next">Next</option></select></div>
+            <div class="field" id="cBrkW" hidden><label for="cBrk">2. Личный брокер</label><select id="cBrk"><option value="tm">Tickmill</option><option value="fxpro">FxPRO</option></select></div>
+          </div>
+          <div class="row2">
+            <div class="field" id="cDepW"><label for="cDep">3. Депозит проп-счёта, $</label><select id="cDep"><option>10000</option><option>25000</option><option selected>50000</option><option>100000</option></select></div>
+            <div class="field" id="cDepMyW" hidden><label for="cDepMy">3. Личный депозит, $</label><input id="cDepMy" type="number" step="500" min="100" value="25000"></div>
           </div>
           <div class="row2">
             <div class="field"><label for="cRisk">Риск от депозита</label><select id="cRisk"><option value="sys">Челлендж · советник v1_21 (A 2% · C 1%)</option><option value="fnd">Фандед · советник v1_19f (A 1,5% · C 0,7%)</option><option value="auto">Авто (стандарт 0.5%, по счёту выше)</option><option value="1">1%</option><option value="0.5">0.5%</option><option value="0.25">0.25%</option><option value="0.125">0.125%</option><option value="custom">Свой %…</option></select></div>
@@ -1091,19 +1096,19 @@ try{var sv=JSON.parse(store('p_rules5')||'{}');Object.keys(sv).forEach(function(
    «лотов на $10 000» меняется автоматически при смене компании и при смене текущей цены. */
 function calc(){
   $('cRiskMyW').hidden=($('cRisk').value!=='custom');
-  var rs=$('cRisk').value,prop=$('cProp').value,dep=(rs==='auto'?(+$('pNow').value||+$('pStart').value||50000):+$('cDep').value),pct=riskPctSel()*(+$('cHalf').value),risk=dep*pct/100,so=$('cSym').options[$('cSym').selectedIndex]||$('cSym').options[0],cs=+so.dataset[prop==='tm'?'csTm':prop==='ftmo'?'csFtmo':'csFp'],px=+$('cPx').value||+so.dataset.px,q=so.dataset.q==='inv'?1/px:(+(prop==='tm'&&so.dataset.qTm?so.dataset.qTm:so.dataset.q)||1),k=10000/(cs*px*q),sp=+$('cStopP').value;
-  $('cK').textContent='Контракт '+cs+' ('+(prop==='tm'?'Tickmill':prop==='ftmo'?'FTMO':'FundingPips')+') · цена '+px+(q!==1?' · пересчёт в $ ×'+q.toFixed(4):'')+' → коэффициент '+k.toFixed(4)+' лота на $10 000';
-  store('p_calc',JSON.stringify({d:$('cDep').value,r:rs,m:$('cRiskMy').value,s:$('cSym').selectedIndex,p:prop}));
+  var own=($('cAcc').value==='own');$('cPropW').hidden=own;$('cDepW').hidden=own;$('cBrkW').hidden=!own;$('cDepMyW').hidden=!own;var rs=$('cRisk').value,prop=(own?$('cBrk').value:$('cProp').value),dep=(own?(+$('cDepMy').value||25000):(rs==='auto'?(+$('pNow').value||+$('pStart').value||50000):+$('cDep').value)),pct=riskPctSel()*(+$('cHalf').value),risk=dep*pct/100,so=$('cSym').options[$('cSym').selectedIndex]||$('cSym').options[0],cs=+so.dataset[(prop==='tm'||prop==='fxpro')?'csTm':(prop==='fp'||prop==='next')?'csFp':'csFtmo'],px=+$('cPx').value||+so.dataset.px,q=so.dataset.q==='inv'?1/px:(+(((prop==='tm'||prop==='fxpro'))&&so.dataset.qTm?so.dataset.qTm:so.dataset.q)||1),k=10000/(cs*px*q),sp=+$('cStopP').value;
+  $('cK').textContent='Контракт '+cs+' ('+({fp:'FundingPips',ftmo:'FTMO','5ers':'The 5ers',next:'Next (как FundingPips)',tm:'Tickmill',fxpro:'FxPRO'}[prop]||prop)+') · цена '+px+(q!==1?' · пересчёт в $ ×'+q.toFixed(4):'')+' → коэффициент '+k.toFixed(4)+' лота на $10 000';
+  store('p_calc',JSON.stringify({d:$('cDep').value,r:rs,m:$('cRiskMy').value,s:$('cSym').selectedIndex,p:$('cProp').value,a:$('cAcc').value,b:$('cBrk').value,y:$('cDepMy').value}));
   $('oRisk').innerHTML='<b>$'+fm(risk)+'</b><small>'+(+pct.toFixed(3))+'%</small>';$('oWin').innerHTML='<b class="pos">+$'+fm(risk*2)+'</b><small>+'+(+(pct*2).toFixed(3))+'%</small>';
   var cur=sp?Math.round(sp*1000)/10:null,tb=$('cTab');tb.innerHTML='';
   [5,10,15,20,30,40,50].forEach(function(c){var tr=el('tr',c===cur?'cur':null);tr.appendChild(el('td',null,(c/100).toFixed(3)+'%'));tr.appendChild(el('td',null,(risk/c).toFixed(2)));tr.appendChild(el('td',null,(Math.floor(risk/c*k*100)/100).toFixed(2)));tb.appendChild(tr);});
   if(!sp){$('oVol').textContent='—';$('oLot').textContent='—';$('oMrg').textContent='—';return;}
   $('oVol').innerHTML='<b>'+(risk/cur).toFixed(2)+'</b><small>стоп '+cur+'</small>';var lot=Math.floor(risk/cur*k*100)/100;$('oLot').innerHTML='<b style="font-size:22px;color:var(--accent)">'+lot.toFixed(2)+'</b><small>$'+fm(lot*cs*px*q)+'</small>';$('oMrg').innerHTML='<b>$'+fm(lot*cs*px*q/100)+'</b>';
 }
-try{var cs=JSON.parse(store('p_calc')||'null');if(cs){$('cDep').value=cs.d;$('cRisk').value=cs.r;if(cs.m)$('cRiskMy').value=cs.m;if(cs.s>=0&&cs.s<$('cSym').options.length)$('cSym').selectedIndex=cs.s;if(cs.p)$('cProp').value=cs.p;}}catch(e){}
+try{var cs=JSON.parse(store('p_calc')||'null');if(cs){$('cDep').value=cs.d;$('cRisk').value=cs.r;if(cs.m)$('cRiskMy').value=cs.m;if(cs.s>=0&&cs.s<$('cSym').options.length)$('cSym').selectedIndex=cs.s;if(cs.p&&$('cProp').querySelector('option[value="'+cs.p+'"]'))$('cProp').value=cs.p;if(cs.a)$('cAcc').value=cs.a;if(cs.b&&$('cBrk').querySelector('option[value="'+cs.b+'"]'))$('cBrk').value=cs.b;if(cs.y)$('cDepMy').value=cs.y;}}catch(e){}
 /* цены калькулятора: еженедельно обновляются Vercel Cron (/api/prices) */
 try{fetch('/api/prices').then(function(r){return r.json();}).then(function(j){if(!j||!j.px)return;Array.prototype.forEach.call($('cSym').options,function(o){var v=j.px[o.dataset.sym];if(v>0)o.dataset.px=v;});calc();}).catch(function(){});}catch(e){}
-$('cSym').addEventListener('change',function(){$('cPx').value='';});['cProp','cDep','cRisk','cRiskMy','cSym','cHalf','cStopP','cPx'].forEach(function(k){$(k).addEventListener('input',calc);$(k).addEventListener('change',calc);});
+$('cSym').addEventListener('change',function(){$('cPx').value='';});['cAcc','cBrk','cDepMy','cProp','cDep','cRisk','cRiskMy','cSym','cHalf','cStopP','cPx'].forEach(function(k){$(k).addEventListener('input',calc);$(k).addEventListener('change',calc);});
 
 function pcalc(){
   var s=+$('pStart').value||0,now=+$('pNow').value||0,tg=+$('pTarget').value||0;if(!s)return;
@@ -1182,7 +1187,7 @@ var LOTCS={XAUUSD:[100,100],EURUSD:[100000,100000],GBPUSD:[100000,100000],US500:
 function cStreakSL(){try{var a=(DOCS||[]).filter(function(x){return x.d&&(x.d.type==='C'||x.d.type==='A');}).sort(function(p,q){return (p.d.ts||0)-(q.d.ts||0);}),n=0;a.forEach(function(x){var o=outOf(x.d);if(o==='SL')n++;else if(o==='TP')n=0;});return n;}catch(e){return 0;}}
 function lotFor(sym,entry,stop,prop,win){
   try{var cs=LOTCS[sym];if(!cs)return null;cs=cs[prop==='ftmo'?1:0];
-    var rs=$('cRisk').value,dep=(rs==='auto'?(+$('pNow').value||+$('pStart').value||50000):+$('cDep').value),pct=riskPctSel(win,sym)*(+$('cHalf').value)*((+$('cHalf').value===1&&cStreakSL()>=3)?0.5:1),risk=dep*pct/100,d=Math.abs(entry-stop);
+    var rs=$('cRisk').value,dep=($('cAcc').value==='own'?(+$('cDepMy').value||25000):(rs==='auto'?(+$('pNow').value||+$('pStart').value||50000):+$('cDep').value)),pct=riskPctSel(win,sym)*(+$('cHalf').value)*((+$('cHalf').value===1&&cStreakSL()>=3)?0.5:1),risk=dep*pct/100,d=Math.abs(entry-stop);
     if(!(d>0)||!(risk>0))return {lot:0,risk:risk,pct:pct};
     var qj=sym==='USDJPY'?1/entry:((sym==='UK100'||sym==='EURGBP')?1.3225:1);return {lot:Math.floor(risk/(d*cs*qj)*100)/100,risk:risk,pct:pct};}catch(e){return null;}
 }
