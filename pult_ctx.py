@@ -365,6 +365,30 @@ def _dir_ctx(h1w, m5):
     return out
 
 
+def struct3(lab):
+    """Правило трейдера (30.11.2026): ЛОНГ подтверждён = 3 HH подряд, ШОРТ = 3 LL подряд; после слома и первой точки —
+    «зарождается n/3»; иначе БОКОВИК (откаты внутри последних HH/HL или LH/LL). Возвращает (текст, side, n)."""
+    hh = ll = conf = emg = 0
+    for l in lab:
+        if l == 'HH':
+            hh += 1; ll = 0
+            if conf == 0 and emg == -1: emg = 0
+            if hh >= 3: conf = 1; emg = 0
+        elif l == 'LL':
+            ll += 1; hh = 0
+            if conf == 0 and emg == 1: emg = 0
+            if ll >= 3: conf = -1; emg = 0
+        elif l == 'LH' and conf == 1:
+            conf = 0; emg = -1; hh = 0
+        elif l == 'HL' and conf == -1:
+            conf = 0; emg = 1; ll = 0
+    if conf == 1: return 'ЛОНГ · 3 HH подряд', 1, 3
+    if conf == -1: return 'ШОРТ · 3 LL подряд', -1, 3
+    if emg == 1: return 'ЛОНГ зарождается %d/3' % max(hh, 1), 1, max(hh, 1)
+    if emg == -1: return 'ШОРТ зарождается %d/3' % max(ll, 1), -1, max(ll, 1)
+    return 'БОКОВИК · тренд не подтверждён', 0, 0
+
+
 def _arrow(t):
     return '▲' if t == 1 else '▼' if t == -1 else '◆'
 
@@ -477,14 +501,14 @@ def struct_line(ctx, price, liq, fm):
         parts.append('Swing: чёткого тренда нет, боковик — ' + '; '.join(ds['why'][:2]))
     else:
         parts.append('Swing: чёткого тренда нет, мало данных')
-    if db is not None:
+    if False and db is not None:
         B = db['A']; pb = _live_retr(B, price); a = B['side']
         if db['v'] == 'SIDE':
             parts.append('Sub M5: боковик внутри ноги Swing')
         else:
             st = ('откат %d%% (%s)' % (round(pb * 100), _retr_state(pb))) if pb is not None and pb >= 0.10 else 'у экстремума'
             parts.append('Sub M5 %s: %s — %s' % (arrow(a), st, db['rel']))
-    for nm, t in (('Swing', sw), ('Sub M5', sb)):
+    for nm, t in (('Swing', sw),):
         if t.get('brk'):
             a = arrow(t['tr'])
             parts.append('CHoCH %s%s: %s' % (nm, (' ' + a) if a else '', t['brk'].replace('закрытие телом за', 'телом за')))

@@ -643,6 +643,11 @@ def _hdr(res, d, h1, now_utc, off, today, price, boxH, boxL, fm, end_m):
     _sbt = '◆ боковик' if (_db is not None and _db['v'] == 'SIDE') else f"{X._arrow(sb['tr'])} {sb['txt']}"
     res['struct'] = dict(swing=_swt, sub=_sbt, rec=ctx['rec'], conf=ctx['conf'], score=ctx['score'],
                          line=X.struct_line(ctx, price, liq, fm))
+    try:
+        _t3 = X.struct3((_ds or {}).get('A', {}).get('lab', []) if _ds else [])
+        res['struct']['s3'] = _t3[0]; res['struct']['s3side'] = _t3[1]; res['struct']['s3n'] = _t3[2]
+    except Exception:
+        pass
     res['pos'] = X.box_pos(d, today, price, boxH, boxL, end_m)
     return ctx, liq
 
