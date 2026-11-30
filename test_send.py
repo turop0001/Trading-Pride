@@ -1,37 +1,14 @@
 #!/usr/bin/env python3
-"""Разовый тест доставки Telegram через GitHub Actions (не трогает production pult_tick.py).
-ВАЖНО: считает статусы ЗАНОВО текущим кодом (live_check.check_instrument -> pult_rules.analyze)
-по свежим данным — не берёт старые закэшированные строки из state/pult_state.json, которые
-могли быть посчитаны ДО последних правок (например когда ещё было слово "bias" в тексте).
-Шлёт с явной пометкой ТЕСТ."""
-import sys, os, datetime as dt
+"""Разовый тест: образцы Telegram-сообщений (Тип A, RNG, GOLD) без лотов и без $ — уровни, R и % риска.
+Не трогает production pult_tick.py."""
+import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import live_check as lc
-from notify import send_telegram, fmt_line
+from notify import send_telegram
 
-riga, off = lc.riga_now()
-today_str = riga.strftime('%d.%m.%Y')
-
-sections = []
-for w in ('A', 'C'):
-    lines = []
-    for sym in lc.WINDOW_SYMBOLS[w]:
-        r = lc.check_instrument(sym, lc.ticker_for(sym, w), w, prev={})
-        if r.get('error'):
-            lines.append(f"⚪ {sym} — ошибка данных ({r['error']})")
-            continue
-        ls = r.get('line_status')
-        note = r.get('tg_note') or r.get('note', '')
-        lines.append(fmt_line(ls, sym, r.get('direction'), note))
-    sections.append((w, lines))
-
-out = [f"🧪 ТЕСТ ДОСТАВКИ (проверка GitHub Actions → Telegram, статусы посчитаны заново текущим кодом, без bias/лишних комментариев)\n"]
-out.append(f"📊 Живой срез · {today_str} ({riga.strftime('%H:%M')} Рига)\n")
-for w, lines in sections:
-    out.append(f"Тип {w}:")
-    out.extend(lines)
-    out.append("")
-txt = "\n".join(out)
-
-ok = send_telegram(txt)
-print('SENT:', ok)
+msgs = [
+"🧪 ТЕСТ (образец)\n\n🅰️ ТИП A · ВХОД\n🟢 EURUSD · ▲ LONG\n\n📍 Вход  1.08950\n🛑 Стоп  1.08790\n🎯 Тейк  нет · лесенка: на +2R стоп в БУ, дальше каждые +2R подтяжка\n\n⚠️ Риск 1R",
+"🧪 ТЕСТ (образец)\n\n📏 RNG · ВХОД\n🟢 US500 · ▲ LONG\n\n📍 Вход  7250.50\n🛑 Стоп  7230.00\n🎯 Тейк  нет · лесенка 2/2: на +2R стоп в БУ, дальше каждые +2R\n\n⚠️ Риск 1R",
+"🧪 ТЕСТ (образец)\n\n🥇 GOLD · ОРДЕРА НА H3\n🟢 BUY STOP   4148.71\n🔴 SELL STOP  3426.81\n\n🛑 Стоп 20 · 🎯 Тейк 60 (цена золота)\n📐 +3R / −1R\n\n⚠️ Риск 1R · второй ордер отменяется при срабатывании первого",
+]
+for m in msgs:
+    print('SENT:', send_telegram(m))
