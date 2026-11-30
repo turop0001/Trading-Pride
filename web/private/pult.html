@@ -1239,7 +1239,7 @@ function renderLive(m){
   var mt=el('small',null,'MT5: проверяю…');mt.id='mt5St';ln.appendChild(mt);mt5Check();
   $('repNote').textContent=''; /* дубль строки liveLine сверху убран 12.10.2026 */
   var lg=$('liveLog');lg.innerHTML='';
-  (m.log||[]).slice().reverse().forEach(function(r){var d=el('div');d.appendChild(el('b',null,r.time));var sp=el('span',r.text==='без изменений'?null:'chg','окно '+r.window+' — '+r.text);d.appendChild(sp);lg.appendChild(d);});
+  (m.log||[]).slice().reverse().forEach(function(r){var d=el('div');d.appendChild(el('b',null,r.time));var sp=el('span',r.text==='без изменений'?null:'chg','окно '+r.window+' — '+r.text);d.appendChild(sp);if(r.lines&&r.lines.length){var ul=el('div',null,'');ul.style.cssText='margin:4px 0 6px 52px;font-size:13px;line-height:1.5;white-space:pre-wrap';ul.textContent=r.lines.join('\n');d.appendChild(ul);}lg.appendChild(d);});
 }
 var DW={long:'LONG',short:'SHORT',side:'БОКОВИК'};
 function tstate(){try{return JSON.parse(store('p_trades_'+REPDAY)||'{}');}catch(e){return {};}}
@@ -1507,7 +1507,7 @@ renderHist();
     var nS=0;all.forEach(function(k){var q=S[k];if(q.shots){var id=q.date+'_'+(q.sym||k.split('_')[0])+'_'+(q.window||k.split('_')[1]);if(!SHOTS[id]){SHOTS[id]=q.shots;nS++;}}});if(nS)redraw();
     REP=keys.map(function(k){return toLive(k,S[k]);}).sort(function(a,b){var ra=winRank(a._w),rb=winRank(b._w);if(ra!==rb)return ra-rb;if(a._e!==b._e)return a._e-b._e;return a._s<b._s?-1:1;});
     repSum();if(!REP.length)$('rep').innerHTML='<div class="empty">Сегодня проверок ещё не было — карточки появятся с открытием окна A (10:00).</div>';else if(!repBusy())renderRep();
-    window.__mt5=S._mt5||{};var log=(S._log||[]).map(function(r){return {date:r.date,time:r.time,window:(r.window&&r.window!=='—')?r.window:'закрыто',text:stripBias(r.text)};});
+    window.__mt5=S._mt5||{};var log=(S._log||[]).map(function(r){return {date:r.date,time:r.time,window:(r.window&&r.window!=='—')?r.window:'закрыто',text:stripBias(r.text),lines:r.lines||[]};});
     var last=log[log.length-1];
     if(last){renderLive({date:last.date,time:last.time,window:last.window,text:last.text,log:log.filter(function(r){return r.date===last.date;})});}
     else $('liveLine').textContent='Проверок пока не было.';

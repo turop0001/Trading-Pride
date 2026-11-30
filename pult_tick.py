@@ -910,7 +910,10 @@ def main(send=True):
     if text:
         log = state.get('_log', [])
         if log and log[-1].get('date') != today: log = []
-        log.append({'date': today, 'time': t, 'window': window or '—', 'text': text, 'lines': changed_lines})
+        if text == 'без изменений' and log and log[-1].get('text') == 'без изменений' and log[-1].get('window') == (window or '—'):
+            log[-1]['time'] = t        # 30.11.2026: тики «без изменений» не вытесняют отчёт открытия окна и другие события из журнала
+        else:
+            log.append({'date': today, 'time': t, 'window': window or '—', 'text': text, 'lines': changed_lines})
         state['_log'] = log[-80:]
     lc.save_state(state)
     docs = []
