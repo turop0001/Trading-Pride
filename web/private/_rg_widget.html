@@ -69,6 +69,9 @@ function rngCard(sym,x){
     r+=row('Лот, челлендж 0,7875%',chips(p.lots));
     r+=row('Лот, фандед 0,5906%',chips(p.lots_funded));
   }
+  var g=x.range;
+  if(g&&!p){r+=row('Проторговка H1 (8 свечей)',(g.ok?'<b>подходит</b> ':'шире нормы ')+f(g.lo)+' – '+f(g.hi)+' <small>('+f(g.width_atr)+' ATR из 1,8 · с '+tm(g.t0)+')</small>');
+    r+=row('Пробой вверх','закрытие H1 выше '+f(g.hi)+', тело от '+f(g.need_body)+' пт, выше EMA100 '+f(g.ema)+(g.above_ema?' (сейчас выше)':' (сейчас ниже)'));}
   z.forEach(function(q,i){
     r+=row('Зона'+(z.length>1?' '+(i+1):''),f(q.bot)+' – '+f(q.top)+' <small>до '+dtm(q.t_end)+'</small>');
     r+=row('Подтверждение'+(z.length>1?' '+(i+1):''),q.state===1?('FVG '+(q.inv?'есть':'нет')+' · слом '+(q.mss?'есть':'нет')):'касания ещё не было');

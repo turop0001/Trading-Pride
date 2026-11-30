@@ -328,6 +328,18 @@ def rng_symbol(sym, h1, m5, now_ts, replay_h=110):
                     for z in zones if z['on']]
     out['zones_done'] = [dict(top=z['top'], bot=z['bot'], t_new=z['t_new'], why=z.get('why', 'вход' if z.get('entered') else ''), entered=bool(z.get('entered')))
                          for z in zones if not z['on']][-4:]
+    # кандидат проторговки: последние 8 закрытых H1 — то, что должно быть пробито закрытием следующей H1
+    try:
+        j = bisect.bisect_left(h1t, (now_ts // 3600) * 3600) - 1
+        atrh = _avg_range(h1, j, 14)
+        rb = h1[j - P['RANGE_BARS'] + 1:j + 1]
+        rh, rl = max(b[2] for b in rb), min(b[3] for b in rb)
+        w = (rh - rl) / atrh if atrh > 0 else 0
+        out['range'] = dict(hi=rh, lo=rl, atr=atrh, width_atr=round(w, 2), ok=bool(atrh > 0 and w <= P['RANGE_MAX_ATR']),
+                            ema=ema[j], above_ema=bool(h1[j][4] > ema[j]), need_body=round(P['BREAK_BODY_ATR'] * atrh, 2),
+                            t0=rb[0][0], t1=rb[-1][0] + 3600, close=h1[j][4])
+    except Exception:
+        out['range'] = None
     out['pos'] = None
     if pos is not None:
         out['pos'] = dict(pos, r_now=round((price - pos['entry']) / pos['R'], 2), hold_until=pos['t'] + RNG['HOLD_H'] * 3600,
