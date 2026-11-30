@@ -255,7 +255,7 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
             <div class="field" id="cDepMyW" hidden><label for="cDepMy">3. Личный депозит, $</label><input id="cDepMy" type="number" step="500" min="100" value="25000"></div>
           </div>
           <div class="row2">
-            <div class="field"><label for="cRisk">Риск от депозита</label><select id="cRisk"><option value="sys">Челлендж · советник v1_21 (A 2% · C 1%)</option><option value="fnd">Фандед · советник v1_19f (A 1,5% · C 0,7%)</option><option value="auto">Авто (стандарт 0.5%, по счёту выше)</option><option value="1">1%</option><option value="0.5">0.5%</option><option value="0.25">0.25%</option><option value="0.125">0.125%</option><option value="custom">Свой %…</option></select></div>
+            <div class="field"><label for="cRisk">Риск от депозита</label><select id="cRisk"><option value="sys">По счёту (S17): Челлендж 2,1% · Фандед 1,575% · Личный 7,875%</option><option value="auto">Авто (стандарт 0.5%, по счёту выше)</option><option value="1">1%</option><option value="0.5">0.5%</option><option value="0.25">0.25%</option><option value="0.125">0.125%</option><option value="custom">Свой %…</option></select></div>
             <div class="field" id="cRiskMyW" hidden><label for="cRiskMy">Свой риск, % депозита</label><input id="cRiskMy" type="number" step="0.05" min="0.05" max="5" value="0.5"></div>
             <div class="field"><label for="cHalf">Сигнал</label><select id="cHalf"><option value="1">Обычный</option><option value="0.5">½ риска</option></select></div>
           </div>
@@ -955,7 +955,7 @@ tick();setInterval(tick,1000);
    с правилом из проекта («02_РИСК_челлендж.md»): риск = (баланс − пол) ÷ 6, но не больше 1% от
    баланса, с фиксацией на 0.25% ниже пол+500 до восстановления выше пол+1000. Плюс pRisk/pDay
    считались от СТАРТА (s), а не от ТЕКУЩЕГО баланса (now) — риск не отражал реальный текущий счёт. */
-function riskPctSel(win,sym){var rs=$('cRisk').value;if(rs==='sys')return win==='C'?1:(sym==='USDJPY'?3:2);if(rs==='fnd')return win==='C'?0.7:(sym==='USDJPY'?2.25:1.5);if(rs==='auto')return riskNow().pct;if(rs==='custom')return Math.max(0,+$('cRiskMy').value||0);return +rs;}
+function riskPctSel(win,sym){var rs=$('cRisk').value;if(rs==='sys'||rs==='fnd'||rs===''){var ac=$('cAcc').value,jp=(sym==='USDJPY'&&win!=='C');return ac==='own'?(jp?11.8125:7.875):ac==='fnd'?(jp?2.3625:1.575):(jp?3.15:2.1);}if(rs==='auto')return riskNow().pct;if(rs==='custom')return Math.max(0,+$('cRiskMy').value||0);return +rs;}
 function riskNow(){
   var s=+$('pStart').value||50000, now=+$('pNow').value||s, floor=s*0.9;
   if(now<=floor) return {pct:0, st:s, now:now, floor:floor, dead:true};
@@ -980,7 +980,7 @@ var CK={
   ['skip','FB: хай/лой двух прошлых дней дальше 3 ATR за экстремумом',''],
   ['skip','FAa: нет инвертированного H1 FVG по сделке (≥0,5 ATR) в 00:00–10:00',''],
   ['skip','Первый вход по инструменту за день','']],
-  mng:'<b>После входа:</b> лесенка 2/2 без тейка (+2R → БУ, +4R → +2R…), выход в 22:00. <b>Риск A: 2% на челлендже (v1_21) и 1,5% на фандед-счёте (v1_19f)</b>, USDJPY ×1,5. После 3 SL подряд (A+C) риск ×0,5, при просадке ≥5% от пика ×0,6.'},
+  mng:'<b>После входа:</b> лесенка 2/2 без тейка (+2R → БУ, +4R → +2R…), выход в 22:00. <b>Риск A и C (система S17): 2,1% на челлендже, 1,575% на фандеде, 7,875% на личном счёте</b>, USDJPY в A ×1,5. После 3 SL подряд (A+C) риск ×0,5, при просадке ≥5% от пика ×0,6.'},
  C:{title:'Тип C',when:WC+' '+TZL(),items:[
   ['base','US500, GER40, UK100 · сторона по D1-тренду','D1: закрытие вчера выше SMA — только лонг, ниже — только шорт (GER40 50 дн., US500 и UK100 10 дн.)'],
   ['base','Бокс Лондона 11:00–16:25',''],
@@ -1378,8 +1378,6 @@ function renderRep(){
         if(!ok){m.textContent=err;return;}var o=tstate();o[key]={closed:true,out:OUT,t:tSel.value,jid:jid||null,half:(my&&my.half)||[]};tsave(o);renderRep();});
     });
     rg.appendChild(card);});
-  var NDL=REP.filter(function(c){return c._nd;});
-  if(NDL.length){var ns=el('div','empty','Нет данных у источника (карточки скрыты): '+NDL.map(function(c){return c.s+' · '+c.t;}).join(' · '));ns.style.cssText='padding:10px 14px;margin:8px 0;font-size:.9rem';rg.appendChild(ns);}
   if(RGREP.length){var hd=el('div',null,'RNG и GOLD · расчёт по ленте MT5, обновляется каждую минуту');hd.style.cssText='grid-column:1/-1;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:6px 2px -4px';rg.appendChild(hd);
     RGREP.forEach(function(c){var card=el('div','rep'),top=el('div','rtop');top.appendChild(el('span','sym',c.s));
       if(c.eside)top.appendChild(el('span','tag '+c.eside,c.eside==='long'?'LONG':'SHORT'));
