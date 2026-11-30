@@ -18,17 +18,20 @@
 //|   против FundingPips, старый потолок 5 резал риск); потолок брокера SYMBOL_VOLUME_MAX |
 //| v1.26 (21.10.2026): StartStreakSL — стартовая серия SL для нового счёта: 2 = риск ×0,5 до |
 //|   первого TP (на новом демо Tickmill истории сделок нет, серия считалась 0)               |
+//| v1.28 (05.11.2026): лимит CPU сайта (Vercel Hobby был исчерпан) — окно A: свечи и опрос раз в 5 с (FastFeedSecA/PollSecA), окно C: свечи и опрос раз в 3 с (FastFeedSecC), вне окон как раньше |
 //+------------------------------------------------------------------+
 #property copyright "Trading Pride"
-#property version   "1.27"
+#property version   "1.29"
 #include <Trade/Trade.mqh>
 
 input string SignalsURL      = "https://trading-pride-three.vercel.app/api/signals";
 input string FeedURL         = "https://trading-pride-three.vercel.app/api/feed";
 input string FeedKey         = "";      // ключ личного пульта (последняя часть адреса /p/...)
 input bool   FeedEnabled     = true;    // слать свечи брокера в Пульт
+input int    ErrLogMin       = 30;      // v1.29: одну и ту же ошибку связи с сайтом пишем в журнал не чаще, чем раз в N минут (0 = каждый раз)
 input int    FeedSec         = 60;
-input int    FastFeedSec     = 3;      // в окнах A/C (UTC 06:30–11:30 и 13:00–16:00) свечи шлём чаще
+input int    FastFeedSecA    = 5;      // v1.28: окно A (UTC 06:30–11:30) — свечи шлём раз в N с
+input int    FastFeedSecC    = 3;      // v1.28: окно C (UTC 13:00–16:00) — свечи шлём раз в N с
 input bool   PendEnabled     = true;    // Тип C: stop-ордер на уровне 20% после выноса (нужен TradeEnabled=true)
 input bool   LimitOnMissA    = false;   // Тип A: НЕ входить на откате (по решению 08.10.2026 пропущенный вход отменяется); оставлено выключенным
 input bool   MoveToBE        = true;    // стоп в безубыток: Тип A на 80% пути к цели, Тип C на 50%
@@ -38,7 +41,8 @@ input bool   DemoOnly        = true;    // не торговать на реал
 input double RiskPercent     = 0.5;     // риск на сделку, % баланса (стандарт 0,5%; после 2 SL подряд Типа C — ×0,5 = 0,25%)
 input bool   HalfRiskAfter2SL = true;    // v1.24: Тип C — после 2 SL подряд риск ×0,5 до первого TP (БУ серию не меняет)
 input int    StartStreakSL     = 0;       // v1.26: стартовая серия SL Типа C для нового счёта (2 = ×0,5 до первого TP; 0 = считать только по сделкам счёта)
-input int    PollSec         = 3;
+input int    PollSec         = 3;       // опрос сигналов: окно C и вне окон
+input int    PollSecA        = 5;       // v1.28: опрос сигналов в окне A (мост Тип A не торгует, TradeTypeA=false)
 input int    MaxSignalAgeMin = 10;      // сигнал старше — пропуск
 input double MaxDriftOfStop  = 0.50;    // цена ушла от входа больше доли стопа — пропуск
 input int    MaxEntriesDay   = 0;       // 0 = без лимита входов в день
@@ -62,6 +66,21 @@ input string MapEURGBP = "EURGBP";
 
 CTrade trade;
 datetime lastFeed=0, lastFull=0, lastPoll=0, lastBar=0;
+// v1.29: ошибки связи с сайтом не засоряют журнал — сообщение раз в ErrLogMin минут (с числом пропущенных) и одна строка при восстановлении
+datetime errLast[2]={0,0}; int errSkip[2]={0,0}; bool errOn[2]={false,false};
+void NetErr(const int k, const string msg)
+{
+   errOn[k]=true;
+   if(ErrLogMin>0 && errLast[k]>0 && TimeLocal()-errLast[k]<ErrLogMin*60) { errSkip[k]++; return; }
+   Print(msg, errSkip[k]>0 ? " [такие же сообщения за это время скрыты: "+(string)errSkip[k]+"]" : "");
+   errLast[k]=TimeLocal(); errSkip[k]=0;
+}
+void NetOk(const int k, const string what)
+{
+   if(!errOn[k]) return;
+   errOn[k]=false; errLast[k]=0; errSkip[k]=0;
+   Print("Пульт: связь восстановлена (", what, ")");
+}
 string NAMES[11] = {"EURUSD","GBPUSD","XAUUSD","US500","NAS100","US30","GER40","AUDUSD","USDJPY","UK100","EURGBP"};
 
 string BrokerSym(const string s)
@@ -118,13 +137,10 @@ bool GroupBusy(const int grp, const bool isBuy)
    return false;
 }
 
-bool InFastWindow()
-{
-   MqlDateTime g; TimeToStruct(TimeGMT(), g);
-   int m=g.hour*60+g.min;
-   return (m>=390 && m<=690) || (m>=780 && m<=960);
-}
-int FeedNow() { return InFastWindow() ? MathMin(FastFeedSec,FeedSec) : FeedSec; }
+bool InWindowA() { MqlDateTime g; TimeToStruct(TimeGMT(), g); int m=g.hour*60+g.min; return (m>=390 && m<=690); }
+bool InWindowC() { MqlDateTime g; TimeToStruct(TimeGMT(), g); int m=g.hour*60+g.min; return (m>=780 && m<=960); }
+int FeedNow() { if(InWindowC()) return MathMin(FastFeedSecC,FeedSec); if(InWindowA()) return MathMin(FastFeedSecA,FeedSec); return FeedSec; }
+int PollNow() { return InWindowA() ? PollSecA : PollSec; }
 
 // v1.27 (31.10.2026): выходные — рынок закрыт (пт 22:00 UTC … вс 22:00 UTC): свечи не шлём и сигналы не опрашиваем.
 // Экономит лимит CPU сайта; на торговлю не влияет (окон A/C в это время нет). Управление открытыми позициями продолжается.
@@ -269,8 +285,8 @@ void SendFeed()
    ResetLastError();
    int code=WebRequest("POST",FeedURL,hdr,15000,data,res,rh);
    lastFeed=now;
-   if(code==200) { if(full) { lastFull=now; Print("Пульт: полная история свечей отправлена"); } }
-   else Print("Пульт: свечи не приняты (",code,", ошибка ",GetLastError(),") ",CharArrayToString(res,0,80));
+   if(code==200) { NetOk(0,"свечи"); if(full) { lastFull=now; Print("Пульт: полная история свечей отправлена"); } }
+   else NetErr(0,"Пульт: свечи не приняты ("+(string)code+", ошибка "+(string)GetLastError()+") "+CharArrayToString(res,0,80));
 }
 
 void OnTimer()
@@ -280,13 +296,14 @@ void OnTimer()
    if(TradeEnabled) ManageTrades();
    if(wkClosed) return;   // v1.27: выходные — сигналы не опрашиваем
    datetime nowT=TimeLocal();
-   if(nowT-lastPoll<PollSec) return;
+   if(nowT-lastPoll<PollNow()) return;
    lastPoll=nowT;
    char post[], res[]; string rh;
    ResetLastError();
    int code=WebRequest("GET", SignalsURL, "", 8000, post, res, rh);
    if(code!=200)
-   { Print("Сайт Пульта не ответил (", code, ", ошибка ", GetLastError(), "). Добавьте URL в Сервис → Настройки → Советники → WebRequest."); return; }
+   { NetErr(1,"Сайт Пульта не ответил ("+(string)code+", ошибка "+(string)GetLastError()+"). Добавьте URL в Сервис → Настройки → Советники → WebRequest."); return; }
+   NetOk(1,"сигналы");
    string lines[];
    string seen="|";
    int n=StringSplit(CharArrayToString(res,0,WHOLE_ARRAY,CP_UTF8),'\n',lines);
