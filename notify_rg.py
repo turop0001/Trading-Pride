@@ -56,13 +56,19 @@ def gold_entry(pos, lots, risk_pct=0.375):
             f"{E_NEWS} Риск: {risk_pct:g}% депозита")
 
 
+def _r(v, n=0):
+    t = f"{v:+.{n}f}"
+    return t.replace('-', '−')
+
+
 def gold_exit(c, risk_pct=0.375):
     tp = c.get('res') == 'TP'
-    emo = E_ENTRY if tp else E_STOP
     r = c.get('r', 0)
     long = c['side'] == 'long'
-    return (f"{emo} XAUUSD ({DIR_LONG if long else DIR_SHORT}) — {'TP' if tp else 'SL'} {E_TARGET if tp else ''} по {_p(c['exit'])} ({_hm(c['t_exit'])} {_tz()})\n"
-            f"{E_MONEY} Итог: {r:+.0f}R ({r * risk_pct:+.2f}% депозита)").replace('  ', ' ')
+    d = DIR_LONG if long else DIR_SHORT
+    head = f"{E_BELL} ЗОЛОТО · {'ТЕЙК' if tp else 'СТОП'} · {_dm(c['t_exit'])} ({_tz()})"
+    return (f"{head}\n\n{'🟢' if tp else '🔴'} XAUUSD ({d}) — {'TP 🎯' if tp else 'SL'} по {_p(c['exit'])}\n"
+            f"{'💰' if tp else '💸'} Итог: {_r(r)}R ({_r(r * risk_pct, 2)}% депозита)")
 
 
 # ------------------------------------------------------------------ RNG
@@ -115,14 +121,21 @@ def rng_entry(sym, pos, risk_pct=0.7875, funded_pct=0.590625):
 
 def rng_ladder(sym, pos, new_sl, steps):
     k = (new_sl - pos['entry']) / pos['R']
-    word = 'в БУ' if abs(k) < 1e-6 else f"на +{k:g}R"
-    return f"{E_TARGET} {sym} — лесенка: стоп {word} ({_p(new_sl)}), шаг {steps} ({_hm(pos.get('t_now', pos['t']))} {_tz()})"
+    word = f"стоп перенесён на {_p(new_sl)}"
+    title = 'стоп в БУ' if abs(k) < 1e-6 else f'стоп на +{k:g}R'
+    lvl = pos['entry'] + pos['R'] * (2 * steps)
+    return (f"{E_BELL} RNG · {title} · {_dm(pos.get('t_now', pos['t']))} ({_tz()})\n\n"
+            f"🟢 {sym} ({DIR_LONG}) — цена +{2 * steps:g}R ({_p(lvl)}), {word}\n"
+            f"🛡 {'Риск снят' if abs(k) < 1e-6 else 'Прибыль зафиксирована'}")
 
 
 def rng_exit(sym, c, risk_pct=0.7875):
     res = c.get('res')
     r = c.get('r', 0)
-    emo = E_STOP if res == 'SL' else (E_BE if res in ('БУ', '18ч') and abs(r) < 0.05 else E_ENTRY if r > 0 else E_STOP)
-    word = {'SL': 'SL', 'БУ': 'БУ', 'ЛЕСЕНКА': 'закрыта по стопу лесенки', '18ч': 'закрыта через 18 часов'}.get(res, str(res))
-    return (f"{emo} {sym} ({DIR_LONG}) — {word} по {_p(c['exit'])} ({_hm(c['t_exit'])} {_tz()})\n"
-            f"{E_MONEY} Итог: {r:+.2f}R ({r * risk_pct:+.2f}% депозита при риске {risk_pct:g}%)")
+    sl = res == 'SL'
+    title = 'СТОП' if sl else 'ИТОГ'
+    how = f"SL по {_p(c['exit'])}" if sl else {'БУ': 'закрыто в БУ', 'ЛЕСЕНКА': 'закрыто по стопу', '18ч': 'закрыто через 18 часов'}.get(res, str(res)) + f" {_p(c['exit'])}"
+    emo = '🔴' if (sl or r < -0.05) else '🟢'
+    return (f"{E_BELL} RNG · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
+            f"{emo} {sym} ({DIR_LONG}) — {how}\n"
+            f"{'💸' if r < 0 else '💰'} Итог: {_r(r)}R ({_r(r * risk_pct, 2)}% депозита)")

@@ -1207,6 +1207,14 @@ def _analyze_C2_core(sym, d, now_utc, off, prev, h1, form=False):
             return _out(res, 'skip', '—', 'СКИП (вынос не случился до 18:30)')
         return _out(res, 'watch', '—', 'НАБЛЮДАЕМ')
     dirc = '▲ LONG' if sd == 1 else '🔻 SHORT'
+    # 01.12.2026: D1-фильтр Типа C (как в советнике C_D1Filter и в индикаторе): знак (закрытие вчера − среднее N закрытий D1) должен совпасть с направлением; проверяется ДО ширины стопа
+    _n1 = D1F.get(sym)
+    if _n1 and not ((prev or {}).get('signal') and (prev['signal'] or {}).get('date') == str(today)):
+        _tr = d1_trend(sym, _n1)
+        if _tr is not None and _tr * sd <= 0:
+            res['ckf'] = [1]
+            _why(res, f'Скип: D1-тренд {_n1} дн. против направления выноса (закрытие вчера {"ниже" if sd == 1 else "выше"} средней)', [1])
+            return _out(res, 'skip', dirc, f'СКИП (D1-тренд {_n1} дн. против)')
     O0, H0, L0, C0 = [d[c].values.astype(float) for c in ('Open', 'High', 'Low', 'Close')]
     if sd == 1: O, H, L, C = O0, H0, L0, C0; lowB = boxL
     else: O, H, L, C = -O0, -L0, -H0, -C0; lowB = -boxH
