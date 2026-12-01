@@ -139,7 +139,7 @@ code{font-family:"Geist Mono",monospace;font-size:12px;background:var(--bg2);pad
   <div class="brand"><i></i><div><b>Trading Prime</b><small>Кабинет</small></div></div>
   <div class="kpis">
    <div class="kpi"><small>Челленджи</small><b class="num" id="kCh">-</b></div>
-   <div class="kpi"><small>Фандед капитал</small><b class="num" id="kFu">-</b></div>
+   <div class="kpi"><small>Фандед</small><b class="num" id="kFu">-</b></div>
    <div class="kpi"><small>Личный</small><b class="num" id="kPe">-</b></div>
    <div class="kpi"><small>Выплачено</small><b class="num" id="kPa">-</b></div>
    <div class="kpi"><small>Затраты</small><b class="num" id="kCo">-</b></div>
@@ -364,7 +364,7 @@ function todoList(T){
 }
 function vOv(T){
  const A=S.accounts;
- const p=[["Запланировано",A.filter(a=>a.status==="planned").length,"pp0"],["Этап 1",A.filter(a=>a.status==="active"&&a.kind==="challenge"&&a.phase!==2).length,"pp1"],["Этап 2",A.filter(a=>a.status==="active"&&a.kind==="challenge"&&a.phase===2).length,"pp2"],["Фандед",A.filter(a=>a.status==="active"&&a.kind==="funded").length,"pp3"],["Выплат",S.payouts.filter(x=>x.status==="paid").length,"pp4"]];
+ const p=[["План",A.filter(a=>a.status==="planned").length,"pp0"],["Этап 1",A.filter(a=>a.status==="active"&&a.kind==="challenge"&&a.phase!==2).length,"pp1"],["Этап 2",A.filter(a=>a.status==="active"&&a.kind==="challenge"&&a.phase===2).length,"pp2"],["Фандед",A.filter(a=>a.status==="active"&&a.kind==="funded").length,"pp3"],["Выплат",S.payouts.filter(x=>x.status==="paid").length,"pp4"]];
  const act=A.filter(a=>a.status==="active"||a.status==="planned");
  const order={funded:0,challenge:1,personal:2};act.sort((x,y)=>(x.status==="planned")-(y.status==="planned")||order[x.kind]-order[y.kind]);
  return `<div class="grid2"><div class="col">
