@@ -168,12 +168,20 @@ def build_tp_hit(symbol, direction, target_price, time_str, pct):
             f"{E_MONEY} Итог: {pct:+.1f}% депозита")
 
 
+MODEL_ICON = {'A': '🌏 ', 'C': '⚡ ', 'RNG': '📦 ', 'GOLD': '🥇 '}   # 02.12.2026: иконки моделей в отчёте дня
+
+
+def daily_title_models(sections):
+    """Подпись к заголовку отчёта дня по фактически вошедшим моделям: «Тип A · RNG · GOLD»."""
+    return ' · '.join((l if l in ('RNG', 'GOLD') else f'Тип {l}') for l, _ls, _w in sections)
+
+
 def build_daily_summary(date, sections, total_pct):
     """sections: список (window_label, [entry/skip-строки], [наблюдаем-строки на watch])."""
     out = [f"{E_CHART} Отчёт дня · {date}\n"]
     for label, lines, watch in sections:
         # 01.12.2026: кратко — если сделок не было, одна строка без списка инструментов; при сделках — только они
-        _nm = label if label in ('RNG', 'GOLD') else f'Тип {label}'
+        _nm = MODEL_ICON.get(label, '') + (label if label in ('RNG', 'GOLD') else f'Тип {label}')
         _tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
         if _tr:
             out.append(f"{_nm}:")

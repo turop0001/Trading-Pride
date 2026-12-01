@@ -15,5 +15,10 @@ export default function handler(req, res) {
     res.status(200).send(html.ladder);
     return;
   }
+  if (req.query.p === 'cabinet') {
+    if (!keyOk(req)) { res.status(404).send(html.friend); return; }
+    res.status(200).send(html.cabinet);
+    return;
+  }
   res.status(200).send(html.friend);
 }

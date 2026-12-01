@@ -16,7 +16,7 @@ import sys, os, json, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import live_check as lc
 from notify import (send_telegram, fmt_line, build_window_open, build_window_closed,
-                    build_update, build_signal, build_daily_summary, build_weekly, build_order, build_order_cancel)
+                    build_update, build_signal, build_daily_summary, build_weekly, build_order, build_order_cancel, daily_title_models)
 
 EVENTS = [(600, 'openA'), (780, 'closeA'), (990, 'openC'), (1110, 'closeC'), (1140, 'summary'), (1320, 'final')]
 ALL_A = ['XAUUSD', 'EURUSD', 'GBPUSD', 'US500', 'NAS100', 'US30', 'GER40', 'AUDUSD', 'USDJPY', 'UK100', 'EURGBP']
@@ -867,7 +867,7 @@ def main(send=True):
                 print('rg summary failed:', e)
             sections_n = [x for x in sections if x[0] in NOTIFY_WIN or x[0] in ('RNG', 'GOLD')]
             total_n = sum(result_of({s: state.get(f'{s}_{x[0]}', {}) for s in syms_of(x[0]) if state.get(f'{s}_{x[0]}', {}).get('date') == today})[1] for x in sections_n if x[0] in ('A', 'C')) + _rg_sum
-            tg(build_daily_summary(dstr, sections_n, total_n).replace('Отчёт дня · ' + dstr, 'Отчёт дня · ' + dstr + ' (тип A + C)', 1))
+            tg(build_daily_summary(dstr, sections_n, total_n).replace('Отчёт дня · ' + dstr, 'Отчёт дня · ' + dstr + ' (' + daily_title_models(sections_n) + ')', 1))
             flags['summary'] = True; did.append('summary'); text = text or 'отчёт дня отправлен'
             # ДОБАВЛЕНО 29.09.2026: сохраняем отчёт дня в state (коммитится в репозиторий вместе
             # с остальным state) — нужно странице Vercel, чтобы показывать тот же итог дня, что
