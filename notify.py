@@ -94,8 +94,10 @@ def build_window_closed(date, window_label, window_range, lines, next_label=None
     if end_time:
         head += f"{E_CLOCK} Окно {window_label} закрыто в {end_time}.\n"
     if trades == 0:
-        head += f"{E_DOT} Сделок по типу {window_label} сегодня не было\n"
-        head += f"{E_DOT} все {len(lines)} инструментов закрылись скипом:\n\n"
+        head += f"{E_DOT} Сделок по типу {window_label} сегодня не было"
+        lines = []   # 01.12.2026: без списка инструментов — короче
+    elif lines:
+        head += f"{E_DOT} Сделки:\n\n"
     body = "\n".join(lines)
     tail = ""
     if next_label and next_time:

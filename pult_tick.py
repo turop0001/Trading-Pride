@@ -181,7 +181,7 @@ def _tg(r, closed=False):
 def lines_for(window, res, with_ger=True, closed=False):
     out = []
     for s in syms(window):
-        r = res.get(s) or (GER_PLACEHOLDER if s == 'GER40' else None)
+        r = res.get(s) or (GER_PLACEHOLDER if (s == 'GER40' and with_ger) else None)
         if r:
             ls, note = _tg(r, closed)
             out.append(fmt_line(ls, s, r['direction'], note))
@@ -817,7 +817,8 @@ def main(send=True):
                         c_['tg_note'] = 'СКИП'; c_['ckf'] = []
                 res = {s: state.get(f'{s}_{w}', {}) for s in syms_of(w) if state.get(f'{s}_{w}', {}).get('date') == today}
                 n, pct = result_of(res)
-                lines = lines_for(w, res, closed=True) if res else []
+                # 01.12.2026: в отчёте закрытия окна — только инструменты со сделками (полный список был в обновлениях)
+                lines = lines_for(w, {k: v for k, v in res.items() if v.get('signal')}, with_ger=False, closed=True) if res else []
                 txt = build_window_closed(dstr, w, rng, lines, nxt[0], nxt[1], trades=n, pct=pct, end_time=rng[-5:])
                 if w == 'C': txt += "\n\n⏰ Следующее — отчёт дня, 19:00."
                 if n and pct == 0: txt += "\n(результат сделки не закрыт на момент отчёта)"
