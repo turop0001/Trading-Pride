@@ -268,8 +268,8 @@ def _analyze_C(sym, d, now_utc, off, prev):
         _tr = d1_trend(sym, _n1)
         if _tr is not None and _tr * sd <= 0:
             res['ckf'] = [1]
-            _why(res, f'D1-тренд {_n1} дн. против направления выноса (закрытие вчера {"ниже" if sd == 1 else "выше"} средней)')
-            return _out(res, 'skip', dirc, f'СКИП (D1-тренд {_n1} дн. против)')
+            _why(res, f'цена D1 против SMA D{_n1} (вынос против средней) (закрытие вчера {"ниже" if sd == 1 else "выше"} средней)')
+            return _out(res, 'skip', dirc, f'СКИП (против SMA D{_n1})')
     res['ck'] = [1, 2] + ([3] if (up and dn) else [])
 
     extreme = float(AL[ext] if sd == 1 else AH[ext])
@@ -1213,8 +1213,8 @@ def _analyze_C2_core(sym, d, now_utc, off, prev, h1, form=False):
         _tr = d1_trend(sym, _n1)
         if _tr is not None and _tr * sd <= 0:
             res['ckf'] = [1]
-            _why(res, f'Скип: D1-тренд {_n1} дн. против направления выноса (закрытие вчера {"ниже" if sd == 1 else "выше"} средней)', [1])
-            return _out(res, 'skip', dirc, f'СКИП (D1-тренд {_n1} дн. против)')
+            _why(res, f'Скип: цена D1 против SMA D{_n1} (вынос против средней) (закрытие вчера {"ниже" if sd == 1 else "выше"} средней)', [1])
+            return _out(res, 'skip', dirc, f'СКИП (против SMA D{_n1})')
     O0, H0, L0, C0 = [d[c].values.astype(float) for c in ('Open', 'High', 'Low', 'Close')]
     if sd == 1: O, H, L, C = O0, H0, L0, C0; lowB = boxL
     else: O, H, L, C = -O0, -L0, -H0, -C0; lowB = -boxH
