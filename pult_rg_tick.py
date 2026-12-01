@@ -92,13 +92,16 @@ def events(res, prev_seen, silent):
     for sym, r in (res.get('rng') or {}).items():
         if not r.get('ok'):
             continue
+        _now = int(res.get('upd') or time.time())
         for z in r.get('zones') or []:
+            if z['t_new'] < _now - 86400:      # зона из начала окна данных (артефакт) — не шлём
+                continue
             ev.append((f"R:zone:{sym}:{z['t_new']}", N.rng_zone(sym, z)))
             # только ① (зона) и последний этап — ждём инверсию FVG; дальше вход как обычно
             if z.get('state') == 1 and z.get('mss') and z.get('fvg') is not None and not z.get('inv'):
                 ev.append((f"R:wait:{sym}:{z['t_new']}", N.rng_wait(sym, z)))
         for z in r.get('zones_done') or []:
-            if not z.get('entered') and z.get('why') and z.get('state') == 1:
+            if not z.get('entered') and z.get('why') and z.get('state') == 1 and z['t_new'] >= _now - 86400:
                 ev.append((f"R:cancel:{sym}:{z['t_new']}", N.rng_cancel(sym, z)))
         for c in r.get('closed') or []:
             lots = {str(d): R.rng_lots(d, c['entry'], c['sl0']) for d in R.DEPOSITS}
