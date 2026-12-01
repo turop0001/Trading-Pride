@@ -183,8 +183,45 @@ td{border-bottom-color:var(--line)}
 input,select,textarea{background:var(--bg2);border-color:var(--line2);color:var(--fg)}
 label{color:var(--mut);font-weight:500}
 .note{color:var(--mut)}
+
+/* ===== пульт: 3 слоя фона, стекло, интерактив ===== */
+:root{--glowA:rgba(47,211,126,.16);--glowB:rgba(111,176,255,.13);--glowC:rgba(240,182,74,.07);--gl:rgba(255,255,255,.045);--gl2:rgba(255,255,255,.09);--glass:.72}
+:root[data-theme="light"]{--glowA:rgba(8,135,77,.14);--glowB:rgba(31,95,191,.12);--glowC:rgba(167,106,0,.07);--gl:rgba(10,25,40,.06);--gl2:rgba(10,25,40,.11);--glass:.78}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--glowA:rgba(8,135,77,.14);--glowB:rgba(31,95,191,.12);--glowC:rgba(167,106,0,.07);--gl:rgba(10,25,40,.06);--gl2:rgba(10,25,40,.11);--glass:.78}}
+html{background:var(--bg)}
+body{background:transparent!important;position:relative}
+.bgl{position:fixed;inset:-40px;z-index:-1;pointer-events:none;transition:transform .25s ease-out;will-change:transform}
+.bg1{background:radial-gradient(900px 600px at 8% -5%,var(--glowA),transparent 60%),radial-gradient(800px 560px at 100% 25%,var(--glowB),transparent 62%),radial-gradient(700px 500px at 40% 110%,var(--glowC),transparent 60%)}
+.bg2{background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px),linear-gradient(var(--gl2) 1px,transparent 1px),linear-gradient(90deg,var(--gl2) 1px,transparent 1px);background-size:32px 32px,32px 32px,160px 160px,160px 160px;-webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,#000 30%,transparent 100%)}
+canvas.bg3{width:calc(100% + 80px);height:calc(100% + 80px);opacity:.9}
+header{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.card{position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--card2) calc(var(--glass)*100%),transparent),color-mix(in srgb,var(--card) calc(var(--glass)*100%),transparent));backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:var(--sh),0 0 0 1px color-mix(in srgb,var(--fg) 4%,transparent);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,border-color .25s;animation:none}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(360px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--acc) 16%,transparent),transparent 62%);opacity:0;transition:opacity .25s}
+.card:hover::before,.acc:hover::before,.co:hover::before{opacity:1}
+.card:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line2))}
+.card::after{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 70%,transparent),transparent);opacity:.55;pointer-events:none}
+.acc,.co{position:relative;transition:transform .18s ease-out,box-shadow .25s,border-color .25s;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;animation:none}
+.acc::before,.co::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 15%,transparent),transparent 65%);opacity:0;transition:opacity .2s}
+.acc:hover,.co:hover{box-shadow:0 18px 40px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent),inset 3px 0 0 var(--sc,var(--acc));border-color:color-mix(in srgb,var(--acc) 50%,var(--line2))}
+.acc>*,.co>*{position:relative}
+.kpis{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:linear-gradient(180deg,color-mix(in srgb,var(--card2) 80%,transparent),color-mix(in srgb,var(--card) 80%,transparent))}
+.kpi{transition:background .2s}.kpi:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.pipe .p{cursor:pointer;transition:background .2s,transform .2s}
+.pipe .p:hover{background:color-mix(in srgb,var(--acc) 10%,transparent);transform:translateY(-2px)}
+.btn{transition:transform .15s,box-shadow .2s,border-color .2s,filter .2s}
+.btn:hover{transform:translateY(-1px);border-color:var(--acc)}
+.live{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 var(--acc);animation:pl 2s infinite;display:inline-block;margin-right:7px}
+@keyframes pl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.keys{font:500 10.5px "Geist Mono",monospace;color:var(--dim);margin-left:6px;border:1px solid var(--line2);border-radius:4px;padding:0 4px}
+nav button .keys{display:none}
+@media (hover:hover) and (min-width:1100px){nav button .keys{display:inline-block}}
+main>*,.col>*{animation:rise .5s cubic-bezier(.16,1,.3,1) backwards}
+.col>*:nth-child(2){animation-delay:.06s}.col>*:nth-child(3){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.bgl,.acc,.co,.card{transition:none}.live,main>*,.col>*{animation:none}}
 </style></head>
 <body>
+<div class="bgl bg1"></div><div class="bgl bg2"></div><canvas class="bgl bg3" id="bg3"></canvas>
 <header>
  <div class="hrow">
   <div class="brand"><img src="/icon-192.png" alt="Trading Pride" width="34" height="34"><div><b>Trading Pride</b><small>Кабинет</small></div></div>
@@ -196,7 +233,7 @@ label{color:var(--mut);font-weight:500}
    <div class="kpi"><small>Затраты</small><b class="num" id="kCo">-</b></div>
    <div class="kpi main"><small>Итог</small><b class="num" id="kNe">-</b></div>
   </div>
-  <div class="tools"><span class="sync" id="sync">...</span><button class="btn sm" id="thBtn" title="Тема">Тема</button></div>
+  <div class="tools"><span class="sync"><i class="live"></i><span id="sync">...</span></span><button class="btn sm" id="thBtn" title="Тема">Тема</button></div>
  </div>
  <nav id="nav"></nav>
 </header>
@@ -705,5 +742,37 @@ $("#thBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.th
 (function(){const t=LS.get("cab_theme",null);document.documentElement.dataset.theme=t||"dark"})();
 addEventListener("resize",()=>{if(UI.tab==="st")drawCharts(allTrades())});
 (async()=>{await pull();render();setInterval(async()=>{await pull();if(!dirty&&!busy&&$("#modal").hidden)render()},60000)})();
+/* ---- пульт: слои фона, интерактив ---- */
+(function(){
+ const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const L=[...document.querySelectorAll(".bg1,.bg2,.bg3")];
+ if(!rm)addEventListener("pointermove",e=>{const x=(e.clientX/innerWidth-.5),y=(e.clientY/innerHeight-.5);L.forEach((el,i)=>{const k=[6,14,26][i];el.style.transform=`translate(${-x*k}px,${-y*k}px)`})},{passive:true});
+ /* слой 3: свечи */
+ const cv=document.getElementById("bg3");if(cv){const g=cv.getContext("2d");let W,H,C=[],off=0,step=16,price=0;
+  const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function size(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);seed()}
+  function mk(p){const o=p,c=p+(Math.random()-.5)*26+(Math.sin(C.length/9)*4),h=Math.max(o,c)+Math.random()*10,l=Math.min(o,c)-Math.random()*10;return{o,c,h,l}}
+  function seed(){C=[];price=H*.62;const n=Math.ceil(W/step)+4;for(let i=0;i<n;i++){const k=mk(price);price=k.c;if(price<H*.35)price+=20;if(price>H*.85)price-=20;C.push(k)}}
+  function draw(){g.clearRect(0,0,W,H);const up=col("--up")||"#2fd37e",dn=col("--dn")||"#ff5d73";
+   g.globalAlpha=.16;C.forEach((k,i)=>{const x=i*step-off+4,bull=k.c>=k.o;g.strokeStyle=g.fillStyle=bull?up:dn;g.lineWidth=1;g.beginPath();g.moveTo(x+4,k.h);g.lineTo(x+4,k.l);g.stroke();const t=Math.min(k.o,k.c),hh=Math.max(3,Math.abs(k.c-k.o));g.fillRect(x,t,8,hh)});
+   g.globalAlpha=.32;g.strokeStyle=col("--acc")||"#2fd37e";g.lineWidth=1.5;g.beginPath();C.forEach((k,i)=>{const x=i*step-off+8;i?g.lineTo(x,k.c):g.moveTo(x,k.c)});g.stroke();g.globalAlpha=1}
+  function tick(){off+=.18;if(off>=step){off-=step;C.shift();const k=mk(C[C.length-1].c);if(k.c<H*.35)k.c+=24;if(k.c>H*.85)k.c-=24;C.push(k)}draw();raf=requestAnimationFrame(tick)}
+  let raf;size();addEventListener("resize",size);
+  if(rm)draw();else{tick();document.addEventListener("visibilitychange",()=>{cancelAnimationFrame(raf);if(!document.hidden)tick()})}
+  new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ }
+ /* подсветка и наклон по курсору */
+ document.addEventListener("pointermove",e=>{const el=e.target.closest&&e.target.closest(".card,.acc,.co");if(!el)return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;el.style.setProperty("--mx",x+"px");el.style.setProperty("--my",y+"px");
+  if(!rm&&(el.classList.contains("acc")||el.classList.contains("co"))){el.style.setProperty("--ry",((x/r.width-.5)*3).toFixed(2)+"deg");el.style.setProperty("--rx",((.5-y/r.height)*3).toFixed(2)+"deg")}},{passive:true});
+ document.addEventListener("pointerout",e=>{const el=e.target.closest&&e.target.closest(".acc,.co");if(el&&!el.contains(e.relatedTarget)){el.style.setProperty("--rx","0deg");el.style.setProperty("--ry","0deg")}});
+ /* воронка: клик ведёт в раздел, счётчики */
+ const TB=["ch","ch","ch","fu","pl"];
+ function post(){document.querySelectorAll(".pipe .p").forEach((p,i)=>{if(p.dataset.done)return;p.dataset.done=1;p.dataset.tab=TB[i]||"ov";p.title="Открыть раздел";
+   const b=p.querySelector("b");if(!b||rm)return;const n=parseInt(b.textContent,10);if(!n)return;let t0=null;const f=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/600);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
+  document.querySelectorAll("nav button").forEach((b,i)=>{if(!b.querySelector(".keys")){const s=document.createElement("span");s.className="keys";s.textContent=i+1;b.appendChild(s)}})}
+ new MutationObserver(post).observe(document.body,{childList:true,subtree:true});post();
+ /* клавиши 1-8: разделы */
+ addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||"")))return;if(!document.getElementById("modal").hidden)return;const n=parseInt(e.key,10);if(n>=1&&n<=8){const b=document.querySelectorAll("nav button")[n-1];if(b)b.click()}});
+})();
 </script>
 </body></html>
