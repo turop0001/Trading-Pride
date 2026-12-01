@@ -73,39 +73,23 @@ def gold_exit(c, risk_pct=0.375):
 
 # ------------------------------------------------------------------ RNG
 def rng_zone(sym, z):
-    return (f"{E_BELL} RNG · ① пробой · {_dm(z['t_new'])} ({_tz()})\n\n"
-            f"{E_WATCH} {sym} ({DIR_LONG}) — пробой проторговки H1 вверх\n"
-            f"Зона ретеста {_p(z['bot'])} – {_p(z['top'])}, действует до {_dm(z['t_end'])}\n\n"
-            f"Дальше: ② ретест (касание зоны) → ③ слом структуры M5 → ④ медвежья FVG M5 → ⑤ инверсия FVG → вход на следующей свече.")
+    return (f"{E_BELL} RNG · зона ретеста · {_dm(z['t_new'])} ({_tz()})\n\n"
+            f"{E_WATCH} {sym} ({DIR_LONG}) — пробой проторговки вверх, ждём откат в зону {_p(z['bot'])} – {_p(z['top'])}\n\n"
+            f"Вход после касания зоны: инверсия FVG и слом структуры на M5.\n"
+            f"Зона действует до {_dm(z['t_end'])}.")
 
 
-def _rng_steps(z):
-    ok = lambda f: '✔' if f else '…'
-    return (f"① пробой ✔ · ② ретест {ok(z.get('state') == 1)} · ③ слом {ok(z.get('mss'))} · "
-            f"④ FVG {ok(z.get('fvg') is not None)} · ⑤ инверсия {ok(z.get('inv'))}")
-
-
-def rng_stage(sym, z, stage):
-    """01.12.2026: этапы RNG после пробоя (②–⑤) отдельными сообщениями."""
-    if stage == 'touch':
-        head, t = '② ретест', z.get('t_k')
-        what = f"цена вернулась в зону {_p(z['bot'])} – {_p(z['top'])}. На подтверждение 4 часа (до {_hm((z.get('t_k') or 0) + 48 * 300)})"
-    elif stage == 'mss':
-        head, t = '③ слом структуры', z.get('t_mss')
-        what = f"закрытие M5 выше локального хая {_p(z.get('mss_ref'))}"
-    elif stage == 'fvg':
-        head, t = '④ медвежья FVG M5', z.get('t_fvg')
-        what = f"на откате появился разрыв вниз. ⑤ = закрытие M5 выше {_p(z.get('fvg'))}"
-    else:
-        head, t = '⑤ инверсия FVG', z.get('t_inv')
-        what = f"закрытие M5 выше FVG {_p(z.get('fvg'))}"
-    nxt = 'вход на следующей свече' if (z.get('mss') and z.get('inv')) else 'ждём ' + ('③ слом' if not z.get('mss') else ('④ FVG' if z.get('fvg') is None else '⑤ инверсию'))
-    return (f"{E_WATCH} RNG · {sym} · {head} ✔ ({_hm(t or z['t_new'])} {_tz()})\n"
-            f"{what}\n{_rng_steps(z)}\n→ {nxt}. Отмена: закрытие ниже {_p(z['bot'])}")
+def rng_wait(sym, z, t=None):
+    """Единственное промежуточное сообщение после пробоя: ретест ✔, слом ✔, FVG есть — ждём инверсию."""
+    return (f"{E_BELL} RNG · ждём инверсию FVG · {_dm(t or z.get('t_fvg') or z['t_new'])} ({_tz()})\n\n"
+            f"{E_WATCH} {sym} ({DIR_LONG}) — ретест ✔, слом структуры ✔, медвежья FVG M5 есть\n\n"
+            f"Вход на следующей свече после закрытия M5 выше {_p(z.get('fvg'))}.\n"
+            f"Отмена: закрытие ниже {_p(z['bot'])}.")
 
 
 def rng_cancel(sym, z):
-    return f"{E_WATCH} RNG · {sym} · зона {_p(z['bot'])} – {_p(z['top'])} снята без входа: {z.get('why') or 'условия не выполнены'}"
+    return (f"{E_BELL} RNG · зона снята · {_dm(z.get('t_done') or z['t_new'])} ({_tz()})\n\n"
+            f"⚪ {sym} ({DIR_LONG}) — зона {_p(z['bot'])} – {_p(z['top'])} снята без входа: {z.get('why') or 'условия не выполнены'}")
 
 
 def rng_entry(sym, pos, risk_pct=0.7875, funded_pct=0.590625):
