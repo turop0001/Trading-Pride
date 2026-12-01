@@ -52,6 +52,25 @@ async function watchdog() {
   return 'dispatch' + d.status + (r2.status === 204 ? '+repo-ok' : '+repo' + r2.status);
 }
 
+// Сторожок RNG/золота (01.12.2026): rg.yml по расписанию GitHub запускается редко (01.12 — один раз за день), поэтому этапы RNG
+// не доходили в Telegram. По будням круглосуточно: если rg.yml не идёт и не в очереди — запускаем (цикл внутри ~29 мин).
+async function watchdogRg() {
+  const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(new Date());
+  const wd = (t.find((x) => x.type === 'weekday') || {}).value;
+  if (wd === 'Sun' || (wd === 'Sat')) return 'off';
+  const repo = process.env.GH_REPO || 'turop0001/Trading-Pride';
+  const h = { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  for (const st of ['in_progress', 'queued']) {
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/rg.yml/runs?status=${st}&per_page=3`, { headers: h, cache: 'no-store' });
+    if (!r.ok) return 'api' + r.status;
+    if (((await r.json()).workflow_runs || []).length) return 'running';
+  }
+  const d = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/rg.yml/dispatches`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main' }) });
+  if (d.status === 204) return 'dispatched';
+  const r2 = await fetch(`https://api.github.com/repos/${repo}/dispatches`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ event_type: 'pult-rg' }) });
+  return 'dispatch' + d.status + (r2.status === 204 ? '+repo-ok' : '+repo' + r2.status);
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
@@ -70,6 +89,7 @@ export default async function handler(req, res) {
       let wd = '';
       if (!full && attempt === 0 && new Date().getUTCMinutes() % 2 === 0) { try { await Promise.race([channelTick(), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {} }   // будильник канала @trading_pride (09.11.2026)
       if (!full && attempt === 0) { try { wd = await Promise.race([watchdog(), new Promise((r) => setTimeout(() => r('timeout'), 4000))]); } catch (e) { wd = 'err'; } }
+      if (!full && attempt === 0 && new Date().getUTCMinutes() % 2 === 1) { try { const w2 = await Promise.race([watchdogRg(), new Promise((r) => setTimeout(() => r('timeout'), 4000))]); if (w2 && w2 !== 'off' && w2 !== 'running') wd = (wd ? wd + ' ' : '') + 'rg:' + w2; } catch (e) {} }
       const PATH = full ? HIST : LIVE, keep = full ? KEEP : KEEP_LIVE;
       let cur = await readBig(PATH, { syms: {} }, BR);
       if (cur.missingRef) await ensureBranch(BR);

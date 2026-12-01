@@ -94,6 +94,18 @@ def events(res, prev_seen, silent):
             continue
         for z in r.get('zones') or []:
             ev.append((f"R:zone:{sym}:{z['t_new']}", N.rng_zone(sym, z)))
+            # 01.12.2026: этапы после пробоя
+            if z.get('state') == 1:
+                ev.append((f"R:touch:{sym}:{z['t_new']}", N.rng_stage(sym, z, 'touch')))
+            if z.get('mss'):
+                ev.append((f"R:mss:{sym}:{z['t_new']}", N.rng_stage(sym, z, 'mss')))
+            if z.get('fvg') is not None and not z.get('inv'):
+                ev.append((f"R:fvg:{sym}:{z['t_new']}", N.rng_stage(sym, z, 'fvg')))
+            if z.get('inv'):
+                ev.append((f"R:inv:{sym}:{z['t_new']}", N.rng_stage(sym, z, 'inv')))
+        for z in r.get('zones_done') or []:
+            if not z.get('entered') and z.get('why') and z.get('state') == 1:
+                ev.append((f"R:cancel:{sym}:{z['t_new']}", N.rng_cancel(sym, z)))
         for c in r.get('closed') or []:
             lots = {str(d): R.rng_lots(d, c['entry'], c['sl0']) for d in R.DEPOSITS}
             lf = {str(d): R.rng_lots(d, c['entry'], c['sl0'], R.RNG['RISK_PCT_FUNDED']) for d in R.DEPOSITS}

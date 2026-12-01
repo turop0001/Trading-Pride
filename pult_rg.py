@@ -296,13 +296,17 @@ def rng_symbol(sym, h1, m5, now_ts, replay_h=110):
                     if hi[w] > hi[w - 2] and hi[w] > hi[w - 1] and hi[w] > hi[w + 1] and hi[w] > hi[w + 2]:
                         ref, found = hi[w], True; break
                 if found and cl[q] > ref:
-                    z['mss'] = True
+                    z['mss'] = True; z['mss_ref'] = ref; z['t_mss'] = tm[q]
+            if not z['inv'] and not z.get('fvg'):
+                # 01.12.2026: этап ④ — медвежья FVG M5 после касания (для уведомлений, на вход не влияет)
+                if q >= 2 and q > kk and hi[q] < lo[q - 2] - 0.05 * a:
+                    z['fvg'] = lo[q - 2]; z['t_fvg'] = tm[q]
             if not z['inv']:
                 for jj in range(max(q - 5, kk - 4), q):
                     if jj < 2:
                         continue
                     if hi[jj] < lo[jj - 2] - 0.05 * a and cl[q] > lo[jj - 2]:
-                        z['inv'] = True; break
+                        z['inv'] = True; z['t_inv'] = tm[q]; z['fvg'] = z.get('fvg') or lo[jj - 2]; break
             if not (z['inv'] and z['mss']):
                 continue
             hu = utc_hour(T)
@@ -324,9 +328,10 @@ def rng_symbol(sym, h1, m5, now_ts, replay_h=110):
         if _l <= pos['sl'] and _t > pos['t']:
             closed.append(dict(pos, res='SL' if pos['sl'] < pos['entry'] - 1e-9 else 'ЛЕСЕНКА', exit=pos['sl'], t_exit=_t, r=round((pos['sl'] - pos['entry']) / pos['R'], 2))); pos = None
     out = {'ok': True, 'price': price, 'price_t': m5[-1][0], 'upd': now_ts}
-    out['zones'] = [dict(top=z['top'], bot=z['bot'], t_new=z['t_new'], t_end=z['t_end'], state=z['state'], inv=z['inv'], mss=z['mss'], t_k=z['t_k'])
+    out['zones'] = [dict(top=z['top'], bot=z['bot'], t_new=z['t_new'], t_end=z['t_end'], state=z['state'], inv=z['inv'], mss=z['mss'], t_k=z['t_k'],
+                         mss_ref=z.get('mss_ref'), t_mss=z.get('t_mss'), fvg=z.get('fvg'), t_fvg=z.get('t_fvg'), t_inv=z.get('t_inv'))
                     for z in zones if z['on']]
-    out['zones_done'] = [dict(top=z['top'], bot=z['bot'], t_new=z['t_new'], why=z.get('why', 'вход' if z.get('entered') else ''), entered=bool(z.get('entered')))
+    out['zones_done'] = [dict(top=z['top'], bot=z['bot'], t_new=z['t_new'], why=z.get('why', 'вход' if z.get('entered') else ''), entered=bool(z.get('entered')), state=z['state'])
                          for z in zones if not z['on']][-4:]
     # кандидат проторговки: последние 8 закрытых H1 — то, что должно быть пробито закрытием следующей H1
     try:
