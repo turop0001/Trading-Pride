@@ -13,7 +13,8 @@ CH = json.load(open(os.path.join(HERE, 'sources.json'), encoding='utf-8'))['chan
 TOKEN = os.environ.get('CP_BOT_TOKEN') or os.environ.get('TG_BOT_TOKEN', '')
 OWNER = os.environ.get('CP_OWNER_ID') or os.environ.get('TG_CHAT_ID', '')
 API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
-MODEL = os.environ.get('CP_MODEL', 'claude-sonnet-4-5')
+MODEL = os.environ.get('CP_MODEL', 'claude-sonnet-5-5')
+FALLBACK_MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5']   # 01.12.2026: код 404 = такой модели нет; пробуем следующую
 DRY = os.environ.get('CP_DRY', '') == '1'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'turop0001/Trading-Pride')
 GH = os.environ.get('GITHUB_TOKEN', '')
@@ -155,7 +156,16 @@ def ask_llm(cats, rows, today, extra_add=''):
 СЫРЬЁ:
 {src}"""
     body = json.dumps({'model': MODEL, 'max_tokens': 3000, 'messages': [{'role': 'user', 'content': prompt}]}).encode()
-    resp = json.loads(http('https://api.anthropic.com/v1/messages', body, {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120))
+    resp = None
+    for mdl in [MODEL] + [m for m in FALLBACK_MODELS if m != MODEL]:
+        try:
+            resp = json.loads(http('https://api.anthropic.com/v1/messages', json.dumps({'model': mdl, 'max_tokens': 3000, 'messages': [{'role': 'user', 'content': prompt}]}).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120))
+            if mdl != MODEL: print('Модель %s не найдена, написал через %s' % (MODEL, mdl))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            print('404 для модели', mdl)
+    if resp is None: raise urllib.error.HTTPError('https://api.anthropic.com/v1/messages', 404, 'no model', {}, None)
     txt = ''.join(b.get('text', '') for b in resp.get('content', []))
     j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
     return j.get('posts', [])
@@ -530,7 +540,7 @@ def main():
         except urllib.error.HTTPError as e:
             body = e.read().decode('utf-8', 'replace')[:300]
             print('Ошибка API Anthropic:', e.code, body)
-            hint = 'Пополните баланс на console.anthropic.com → Billing.' if 'credit' in body.lower() or e.code in (400, 402) else 'Проверьте ключ ANTHROPIC_API_KEY.'
+            hint = 'Пополните баланс на console.anthropic.com → Billing.' if 'credit' in body.lower() or e.code in (400, 402) else ('Модель не найдена: проверьте CP_MODEL в настройках (ключ тут ни при чём).' if e.code == 404 else 'Проверьте ключ ANTHROPIC_API_KEY.')
             if TOKEN and OWNER and not DRY:
                 try: tg('sendMessage', {'chat_id': OWNER, 'text': 'Автопостинг: не удалось написать черновики (код %s). %s' % (e.code, hint)})
                 except Exception: pass

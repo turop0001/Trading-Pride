@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: process.env.LADDER_MODEL || 'claude-sonnet-4-5', max_tokens: 400,
+        model: process.env.LADDER_MODEL || 'claude-sonnet-5-5', max_tokens: 400,
         messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mt, data: image } }, { type: 'text', text: prompt }] }],
       }),
     });
