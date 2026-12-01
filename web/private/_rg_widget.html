@@ -81,7 +81,14 @@ function rngCard(sym,x){
     r+=row('Пробой вверх','закрытие H1 выше '+f(g.hi)+', тело от '+f(g.need_body)+' пт, выше EMA100 '+f(g.ema)+(g.above_ema?' (сейчас выше)':' (сейчас ниже)'));}
   z.forEach(function(q,i){
     r+=row('Зона'+(z.length>1?' '+(i+1):''),f(q.bot)+' – '+f(q.top)+' <small>до '+dtm(q.t_end)+'</small>');
-    r+=row('Подтверждение'+(z.length>1?' '+(i+1):''),q.state===1?('FVG '+(q.inv?'есть':'нет')+' · слом '+(q.mss?'есть':'нет')):'касания ещё не было');
+    var ok=function(b){return b?'<b style="color:#1a9e5c">✔</b>':'<span style="opacity:.5">○</span>';};
+    var t1=q.state===1;
+    r+=row('① Пробой',ok(true)+' <small>зона создана</small>');
+    r+=row('② Ретест',ok(t1)+(t1?'':' <small>ждём касание зоны</small>'));
+    r+=row('③ Слом структуры M5',ok(!!q.mss)+(q.mss?'':(t1?' <small>ждём закрытие выше локального максимума</small>':'')));
+    r+=row('④ Медвежья FVG M5',ok(!!q.fvg)+(q.fvg?'':(t1?' <small>ждём</small>':'')));
+    r+=row('⑤ Инверсия FVG',ok(!!q.inv)+(q.inv?'':(t1?' <small>ждём закрытие выше FVG</small>':'')));
+    r+=row('Вход','③ и ⑤ готовы → на следующей свече');
   });
   var cl=(x.closed||[]).slice(-3).reverse();
   if(cl.length)r+=row('Закрытые',' <div class="rgw-hist">'+cl.map(function(c){return dtm(c.t_exit)+' <b class="'+(c.r>0?'tp':'sl')+'">'+c.res+' '+sg(c.r,2)+'R</b>';}).join('<br>')+'</div>');
