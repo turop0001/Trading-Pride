@@ -98,9 +98,7 @@ def rng_entry(sym, pos, risk_pct=0.7875, funded_pct=0.590625):
             f"Вход {_p(pos['entry'])}\n"
             f"Стоп: {_p(pos['sl0'])}\n"
             f"{E_TARGET} Без тейка. Лесенка 2/2: на +2R стоп в БУ, дальше каждые +2R стоп на +2R выше. Выход через 18 часов.\n"
-            f"Лот (челлендж, риск {risk_pct:g}%): {lots_line(pos.get('lots'))}\n"
-            f"Лот (фандед, риск {funded_pct:g}%): {lots_line(pos.get('lots_funded'))}\n"
-            f"{E_NEWS} Риск: 1R")
+            f"{E_NEWS} Риск: Челлендж {risk_pct:.2f}% · Funded {funded_pct:.2f}% депозита")
 
 
 def rng_ladder(sym, pos, new_sl, steps):
@@ -118,7 +116,7 @@ def rng_exit(sym, c, risk_pct=0.7875):
     r = c.get('r', 0)
     sl = res == 'SL'
     title = 'СТОП' if sl else 'ИТОГ'
-    how = f"SL по {_p(c['exit'])}" if sl else {'БУ': 'закрыто в БУ', 'ЛЕСЕНКА': 'закрыто по стопу', '18ч': 'закрыто через 18 часов'}.get(res, str(res)) + f" {_p(c['exit'])}"
+    how = f"SL по {_p(c['exit'])}" if sl else {'БУ': 'закрыто в БУ', '18ч': 'закрыто через 18 часов'}.get(res, 'закрыто') + f" {_p(c['exit'])}" + ('' if res in ('БУ', '18ч') else ' TP 🎯')
     emo = '🔴' if (sl or r < -0.05) else '🟢'
     return (f"{E_BELL} RNG · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
             f"{emo} {sym} ({DIR_LONG}) — {how}\n"
