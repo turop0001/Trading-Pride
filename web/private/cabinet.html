@@ -554,7 +554,7 @@ function vSec(kind,T){
 
 /* ---- журнал ---- */
 function per(t){const f=UI.f,now=Date.now();const tk=dayKey(now);
- if(f.per==="today")return dayKey(t.tc)===tk;if(f.per==="week")return t.tc>=now-7*DAY;if(f.per==="month")return t.tc>=now-30*DAY;if(f.per==="year")return t.tc>=now-365*DAY;
+ if(f.per==="today")return dayKey(t.tc)===tk;if(f.per==="week"){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return t.tc>=d.getTime()}if(f.per==="month")return t.tc>=now-30*DAY;if(f.per==="year")return t.tc>=now-365*DAY;
  if(f.per==="cm")return dayKey(t.tc).slice(0,7)===tk.slice(0,7);
  if(f.per==="custom"){const a=f.from?Date.parse(f.from):0,b=f.to?Date.parse(f.to)+DAY:Infinity;return t.tc>=a&&t.tc<b}return true}
 function filtered(T){const f=UI.f;return T.filter(t=>{const a=accById(t.acc);if(!a)return false;
@@ -567,7 +567,7 @@ function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort
  <label>Раздел<select data-f="sec">${o("all","Все",f.sec)}${o("challenge","Челленджи",f.sec)}${o("funded","Фандед",f.sec)}${o("personal","Личный",f.sec)}</select></label>
  <label>Компания<select data-f="co">${o("","Все",f.co)}${S.companies.map(c=>o(c.id,c.name,f.co)).join("")}${o("_pers","-",f.co)}</select></label>
  <label>Счёт<select data-f="acc">${o("","Все",f.acc)}${accs.map(a=>o(a.id,accName(a)+(a.status!=="active"?" ("+a.status+")":""),f.acc)).join("")}</select></label>
- <label>Период<select data-f="per">${[["all","Всё время"],["today","Сегодня"],["week","7 дней"],["month","30 дней"],["cm","Этот месяц"],["year","Год"],["custom","Свой"]].map(x=>o(x[0],x[1],f.per)).join("")}</select></label>
+ <label>Период<select data-f="per">${[["all","Всё время"],["today","Сегодня"],["week","Эта неделя"],["month","30 дней"],["cm","Этот месяц"],["year","Год"],["custom","Свой"]].map(x=>o(x[0],x[1],f.per)).join("")}</select></label>
  ${f.per==="custom"?`<label>С<input type="date" data-f="from" value="${esc(f.from)}"></label><label>По<input type="date" data-f="to" value="${esc(f.to)}"></label>`:""}
  <label>Инструмент<select data-f="sym">${o("","Все",f.sym)}${syms.map(s=>o(s,s,f.sym)).join("")}</select></label>
  <label>Направление<select data-f="side">${o("","Все",f.side)}${o("buy","Buy ▲",f.side)}${o("sell","Sell ▼",f.side)}</select></label>
@@ -687,7 +687,8 @@ async function mt5Check(b){
   dd.style.top=top+"px";dd.style.left=Math.min(r.left,innerWidth-dd.offsetWidth-8)+"px";
   const on=dd.querySelector(".on");if(on)on.scrollIntoView({block:"nearest"});
  }
- document.addEventListener("mousedown",e=>{const sel=e.target.closest&&e.target.closest("select");
+ document.addEventListener("mousedown",e=>{let sel=e.target.closest&&e.target.closest("select");
+  if(!sel){const lb=e.target.closest&&e.target.closest("label");if(lb)sel=lb.querySelector("select")}
   if(sel&&!sel.disabled){e.preventDefault();if(cur===sel)close();else{open(sel);sel.focus()}return}
   if(dd&&!dd.contains(e.target))close()},true);
  document.addEventListener("keydown",e=>{
@@ -696,6 +697,7 @@ async function mt5Check(b){
    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hv=(hv+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach(x=>x.classList.remove("hv"));bs[hv].classList.add("hv");bs[hv].scrollIntoView({block:"nearest"})}
    else if(e.key==="Enter"&&hv>=0){e.preventDefault();bs[hv].click();hv=-1}return}
   const t=e.target;if(t&&t.tagName==="SELECT"&&(e.key==="Enter"||e.key===" "||e.key==="ArrowDown")){e.preventDefault();hv=-1;open(t)}},true);
+ document.addEventListener("click",e=>{const lb=e.target.closest&&e.target.closest("label");if(lb&&lb.querySelector("select")&&!e.target.closest("select"))e.preventDefault()},true);
  addEventListener("scroll",e=>{if(dd&&e.target.nodeType===1&&dd.contains(e.target))return;if(dd)close()},true);addEventListener("resize",close);
 })();
 function modal(html){$("#mBody").innerHTML=html;$("#modal").hidden=false}
