@@ -248,6 +248,10 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:30px
 .cp code{flex:1;padding:8px 10px;background:var(--bg);border:1px solid var(--line2);border-radius:8px}
 .mtok{color:var(--up)}.mtno{color:var(--dim)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
+
+.dru{position:relative;display:block}.dru>input[type=text]{width:100%;padding-right:34px;box-sizing:border-box}.dru>input.bad{border-color:var(--dn,#e5484d)}
+.druB{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1}
+.druH{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 </style></head>
 <body>
 <div class="bgl bg1"></div><div class="bgl bg2"></div><canvas class="bgl bg3" id="bg3"></canvas>
@@ -869,6 +873,23 @@ addEventListener("resize",()=>{if(UI.tab==="st")drawCharts(allTrades())});
  new MutationObserver(post).observe(document.body,{childList:true,subtree:true});post();
  /* клавиши 1-8: разделы */
  addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||"")))return;if(!document.getElementById("modal").hidden)return;const n=parseInt(e.key,10);if(n>=1&&n<=8){const b=document.querySelectorAll("nav button")[n-1];if(b)b.click()}});
+})();
+
+/* даты в формате дд.мм.гггг */
+(function(){
+ const iso2ru=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||"");return m?m[3]+"."+m[2]+"."+m[1]:""};
+ const ru2iso=v=>{const m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(v);if(!m)return"";const d=new Date(+m[3],+m[2]-1,+m[1]);return d.getDate()==+m[1]&&d.getMonth()==+m[2]-1?m[3]+"-"+m[2]+"-"+m[1]:"-"};
+ function enh(i){if(i.dataset.ru)return;i.dataset.ru=1;
+  const w=document.createElement("span");w.className="dru";
+  const t=document.createElement("input");t.type="text";t.inputMode="numeric";t.placeholder="дд.мм.гггг";t.maxLength=10;t.value=iso2ru(i.value);
+  const b=document.createElement("button");b.type="button";b.className="druB";b.tabIndex=-1;b.setAttribute("aria-label","Календарь");b.innerHTML="&#128197;";
+  i.parentNode.insertBefore(w,i);w.append(t,b,i);i.classList.add("druH");
+  t.addEventListener("input",()=>{let d=t.value.replace(/\D/g,"").slice(0,8),o=d.slice(0,2);if(d.length>2)o+="."+d.slice(2,4);if(d.length>4)o+="."+d.slice(4);t.value=o;
+   const v=o.length===10?ru2iso(o):(o===""?"":"-");t.classList.toggle("bad",v==="-");if(v!=="-"&&i.value!==v){i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}))}});
+  b.addEventListener("click",e=>{e.preventDefault();try{i.showPicker()}catch(_){i.focus()}});
+  i.addEventListener("change",()=>{t.value=iso2ru(i.value);t.classList.remove("bad")})}
+ const run=()=>document.querySelectorAll('input[type="date"]:not([data-ru])').forEach(enh);
+ new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
 })();
 </script>
 </body></html>
