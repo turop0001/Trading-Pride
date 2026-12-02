@@ -100,6 +100,9 @@ def events(res, prev_seen, silent):
             # только ① (зона) и последний этап — ждём инверсию FVG; дальше вход как обычно
             if z.get('state') == 1 and z.get('mss') and z.get('fvg') is not None and not z.get('inv'):
                 ev.append((f"R:wait:{sym}:{z['t_new']}", N.rng_wait(sym, z)))
+            # 02.12.2026: зеркальный случай — инверсия FVG уже есть, слома структуры ещё нет → «ждём слом» (люди готовятся к входу)
+            if z.get('state') == 1 and z.get('inv') and not z.get('mss'):
+                ev.append((f"R:waitm:{sym}:{z['t_new']}", N.rng_wait_mss(sym, z)))
         for z in r.get('zones_done') or []:
             if not z.get('entered') and z.get('why') and z.get('state') == 1 and z['t_new'] >= _now - 86400:
                 ev.append((f"R:cancel:{sym}:{z['t_new']}", N.rng_cancel(sym, z)))

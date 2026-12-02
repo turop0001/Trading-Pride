@@ -87,6 +87,16 @@ def rng_wait(sym, z, t=None):
             f"Отмена: закрытие ниже {_p(z['bot'])}.")
 
 
+def rng_wait_mss(sym, z, t=None):
+    """Зеркальное промежуточное сообщение: ретест ✔, инверсия FVG ✔ — ждём слом структуры."""
+    ref = z.get('mss_ref')
+    lvl = f"выше {_p(ref)}" if ref else "выше последнего локального хая"
+    return (f"{E_BELL} RNG · ждём слом структуры · {_dm(t or z.get('t_inv') or z['t_new'])} ({_tz()})\n\n"
+            f"{E_WATCH} {sym} ({DIR_LONG}) — ретест ✔, инверсия FVG ✔, ждём слом структуры на M5\n\n"
+            f"Вход на следующей свече после закрытия M5 {lvl}.\n"
+            f"Отмена: закрытие ниже {_p(z['bot'])}.")
+
+
 def rng_cancel(sym, z):
     return (f"{E_BELL} RNG · зона снята · {_dm(z.get('t_done') or z['t_new'])} ({_tz()})\n\n"
             f"⚪ {sym} ({DIR_LONG}) — зона {_p(z['bot'])} – {_p(z['top'])} снята без входа: {z.get('why') or 'условия не выполнены'}")
