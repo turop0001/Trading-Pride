@@ -219,12 +219,41 @@ main>*,.col>*{animation:rise .5s cubic-bezier(.16,1,.3,1) backwards}
 .col>*:nth-child(2){animation-delay:.06s}.col>*:nth-child(3){animation-delay:.12s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.bgl,.acc,.co,.card{transition:none}.live,main>*,.col>*{animation:none}}
+
+/* ===== правки 02.12: без подсветки, свои списки, цвета компаний, лев ===== */
+.brand img.lion{width:auto;height:42px;border-radius:0;filter:drop-shadow(0 1px 6px rgba(0,0,0,.45))}
+:root[data-theme="light"] .brand img.lion{filter:brightness(.32) contrast(1.25)}
+.card::before,.acc::before,.co::before{display:none!important}
+.card:hover{border-color:var(--line2)}
+.acc,.co{transform:none!important}
+.acc:hover,.co:hover{box-shadow:var(--sh2),inset 3px 0 0 var(--sc,var(--line2));border-color:var(--line2)}
+.kpi:hover{background:none}
+.pipe .p:hover{background:none;transform:none}
+.btn:hover{transform:none;border-color:var(--mut)}
+.acc,.co{border-top:3px solid var(--cc,var(--line2))}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cc,var(--dim));margin-right:7px;vertical-align:baseline;flex:none}
+.ctag{display:inline-flex;align-items:center;font-weight:600}
+.cbadge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:5px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--cc);background:color-mix(in srgb,var(--cc) 15%,transparent);border:1px solid color-mix(in srgb,var(--cc) 45%,transparent)}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238d97a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.dd{position:fixed;z-index:60;background:var(--card2);border:1px solid var(--line2);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.45);padding:5px;max-height:min(320px,60vh);overflow:auto;min-width:160px}
+.dd button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--fg);font:inherit;font-size:13.5px;padding:8px 10px;border-radius:7px;cursor:pointer}
+.dd button:hover,.dd button.hv{background:var(--bg2)}
+.dd button.on{font-weight:700}
+.dd button.on::after{content:"✓";margin-left:auto;color:var(--mut)}
+.dd button[disabled]{opacity:.4;cursor:default}
+.mtl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.mtl:first-of-type{border-top:0}
+.mtl .sp{flex:1}
+.cp{display:flex;gap:8px;align-items:center}
+.cp code{flex:1;padding:8px 10px;background:var(--bg);border:1px solid var(--line2);border-radius:8px}
+.mtok{color:var(--up)}.mtno{color:var(--dim)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
 </style></head>
 <body>
 <div class="bgl bg1"></div><div class="bgl bg2"></div><canvas class="bgl bg3" id="bg3"></canvas>
 <header>
  <div class="hrow">
-  <div class="brand"><img src="/icon-192.png" alt="Trading Pride" width="34" height="34"><div><b>Trading Pride</b><small>Кабинет</small></div></div>
+  <div class="brand"><img class="lion" src="/lion.png" alt="Trading Pride" height="42"><div><b>Trading Pride</b><small>Кабинет</small></div></div>
   <div class="kpis">
    <div class="kpi"><small>Челленджи</small><b class="num" id="kCh">-</b></div>
    <div class="kpi"><small>Фандед</small><b class="num" id="kFu">-</b></div>
@@ -233,7 +262,7 @@ main>*,.col>*{animation:rise .5s cubic-bezier(.16,1,.3,1) backwards}
    <div class="kpi"><small>Затраты</small><b class="num" id="kCo">-</b></div>
    <div class="kpi main"><small>Итог</small><b class="num" id="kNe">-</b></div>
   </div>
-  <div class="tools"><span class="sync"><i class="live"></i><span id="sync">...</span></span><button class="btn sm" id="thBtn" title="Тема">Тема</button></div>
+  <div class="tools"><span class="sync"><i class="live"></i><span id="sync">...</span></span><button class="btn sm" data-act="mt5" title="Подключить MT5">Подключить MT5</button><button class="btn sm" id="thBtn" title="Тема">Тема</button></div>
  </div>
  <nav id="nav"></nav>
 </header>
@@ -337,6 +366,11 @@ function statusChip(a){
  return a.phase===2?'<span class="chip c-p2">этап 2</span>':'<span class="chip c-p1">этап 1</span>';
 }
 function sCls(a){if(a.status==="planned")return"s-plan";if(a.status==="failed")return"s-fail";if(a.status==="closed")return"s-closed";if(a.kind==="personal")return"s-pers";if(a.kind==="funded")return"s-fund";return a.phase===2?"s-p2":"s-p1"}
+
+const CO_COL={ftmo:"#2f81f7",the5ers:"#ff8a3d",fundednext:"#a66bff"};
+const PAL=["#2dd4bf","#f472b6","#facc15","#38bdf8","#fb7185","#a3e635"];
+function coCol(id){const c=S.companies.find(x=>x.id===id);if(c&&c.color)return c.color;if(CO_COL[id])return CO_COL[id];const i=S.companies.findIndex(x=>x.id===id);return i<0?"var(--dim)":PAL[i%PAL.length]}
+const coTag=id=>`<span class="ctag" style="--cc:${coCol(id)}"><i class="cdot"></i>${esc(co(id).name)}</span>`;
 function accName(a){return co(a.co).name+" "+kfmt(+a.size)+(a.name?" · "+a.name:"")}
 function nextSize(cid){
  const lad=S.set.ladder.slice().sort((x,y)=>x-y);
@@ -435,9 +469,10 @@ function accCard(a,T){
  if(a.status==="active"&&a.kind==="funded")acts.push(`<button class="btn sm gold" data-act="payout" data-id="${a.id}">Заявка на вывод</button>`);
  if(m.req&&m.req.length)acts.push(`<button class="btn sm up" data-act="paid" data-id="${a.id}">Выплата получена</button>`);
  if(a.status==="active"&&a.kind!=="personal")acts.push(`<button class="btn sm dn" data-act="fail" data-id="${a.id}">Слит</button>`);
+ if(a.status==="active"&&a.mode==="ea")acts.push(`<button class="btn sm gold" data-act="mt5" data-id="${a.id}">${m.ea?"MT5 ●":"Подключить MT5"}</button>`);
  if(a.status==="active")acts.push(`<button class="btn sm" data-act="import" data-id="${a.id}">Импорт MT5</button><button class="btn sm" data-act="addTrade" data-id="${a.id}">+ сделка</button>`);
  acts.push(`<button class="btn sm" data-act="edit" data-id="${a.id}">Изменить</button>`);
- return `<div class="acc ${sCls(a)}"><div class="t"><b>${esc(accName(a))}</b>${statusChip(a)}${eaB}${sync}<span class="sp" style="flex:1"></span><span class="dim num" title="Логин">${esc(a.login||"")}</span></div>${body}${na?`<div class="next ${na.lvl==="hot"?"hot":na.lvl==="alarm"?"alarm":""}">${esc(na.t)}</div>`:""}<div class="acts">${acts.join("")}</div></div>`;
+ return `<div class="acc ${sCls(a)}" style="--cc:${coCol(a.co)}"><div class="t"><b><i class="cdot" style="--cc:${coCol(a.co)}"></i>${esc(accName(a))}</b>${statusChip(a)}${eaB}${sync}<span class="sp" style="flex:1"></span><span class="dim num" title="Логин">${esc(a.login||"")}</span></div>${body}${na?`<div class="next ${na.lvl==="hot"?"hot":na.lvl==="alarm"?"alarm":""}">${esc(na.t)}</div>`:""}<div class="acts">${acts.join("")}</div></div>`;
 }
 
 /* ---- Обзор ---- */
@@ -448,7 +483,7 @@ function todoList(T){
  for(const c of S.companies){const st=coState(c,T);if(st.next&&!L.some(x=>x.a.co===c.id&&x.n.lvl==="gold"))L.push({a:{co:c.id,size:0,name:""},n:{t:st.next,lvl:"info"},co:true})}
  if(!L.length)return'<div class="empty">Срочных действий нет</div>';
  const ic={alarm:"!",hot:"✔",gold:"$","":"•",info:"i"};
- return '<ul class="todo">'+L.slice(0,10).map(x=>`<li class="${x.n.lvl==="alarm"?"alarm":x.n.lvl==="gold"?"gold":x.n.lvl==="info"?"info":""}"><i>${ic[x.n.lvl]}</i><div><b>${esc(x.co?co(x.a.co).name:accName(x.a))}</b><small>${esc(x.n.t)}</small></div></li>`).join("")+"</ul>";
+ return '<ul class="todo">'+L.slice(0,10).map(x=>`<li class="${x.n.lvl==="alarm"?"alarm":x.n.lvl==="gold"?"gold":x.n.lvl==="info"?"info":""}"><i>${ic[x.n.lvl]}</i><div><b><i class="cdot" style="--cc:${coCol(x.a.co)}"></i>${esc(x.co?co(x.a.co).name:accName(x.a))}</b><small>${esc(x.n.t)}</small></div></li>`).join("")+"</ul>";
 }
 function vOv(T){
  const A=S.accounts;
@@ -467,7 +502,7 @@ function vOv(T){
 function goalBar(){const g=S.set.goalCount*S.companies.length;const have=S.accounts.filter(a=>a.kind==="funded"&&a.status==="active"&&+a.size>=S.set.goalSize).length;
  return `<div class="note" style="margin-top:12px">Цель: по ${S.set.goalCount} фандеда ${kfmt(S.set.goalSize)} в каждой компании - ${have} из ${g}</div><div class="slots" style="margin-top:6px">${Array.from({length:g},(_,i)=>`<i class="${i<have?"on":""}"></i>`).join("")}</div>`}
 function miniTrades(T){const t=T.slice().sort((a,b)=>b.tc-a.tc).slice(0,8);if(!t.length)return'<div class="empty">Сделок пока нет - импортируй отчёт MT5 или подключи советник-синхронизатор</div>';
- return `<div class="tbl"><table><tbody>${t.map(x=>{const a=accById(x.acc);return`<tr><td class="num dim">${dfmt(x.tc,true)}</td><td>${esc(a?accName(a):"?")}</td><td>${esc(x.sym)}</td><td class="${x.side==="buy"?"up":"dn"}">${x.side==="buy"?"▲":"▼"}</td><td class="r num ${cls(x.net)}">${money(x.net,true)}</td></tr>`}).join("")}</tbody></table></div>`}
+ return `<div class="tbl"><table><tbody>${t.map(x=>{const a=accById(x.acc);return`<tr><td class="num dim">${dfmt(x.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td>${esc(x.sym)}</td><td class="${x.side==="buy"?"up":"dn"}">${x.side==="buy"?"▲":"▼"}</td><td class="r num ${cls(x.net)}">${money(x.net,true)}</td></tr>`}).join("")}</tbody></table></div>`}
 
 /* ---- компании / план ---- */
 function coState(c,T){
@@ -486,7 +521,7 @@ function coCard(c,T,mini){
  const sizesHave=st.A.filter(a=>a.status!=="failed"&&a.status!=="closed").map(a=>({s:+a.size,f:a.kind==="funded"}));
  const ladH=lad.map(s=>{const f=sizesHave.some(x=>x.s>=s&&x.f),n=sizesHave.some(x=>x.s===s&&!x.f);return`<span class="${f?"done":n?"now":""}">${kfmt(s)}${s>c.eaMax?" (ручн.)":""}</span>`}).join("<em>›</em>");
  const list=st.A.filter(a=>a.status!=="closed").map(a=>`<div class="kv"><span>${statusChip(a)} ${kfmt(+a.size)}</span><span class="num ${a.status==="active"?cls(M(a,T).pnl):"mut"}">${a.status==="active"?money(M(a,T).pnl,true):a.status==="planned"?dfmt(a.planAt):"-"}</span></div>`).join("");
- return `<div class="co"><div class="hd"><b>${esc(c.name)}</b><span class="chip c-acc">EA ≤ ${kfmt(c.eaMax)}</span><span class="chip c-off">+${c.p1}% / +${c.p2}%</span></div>
+ return `<div class="co" style="--cc:${coCol(c.id)}"><div class="hd"><b><i class="cdot"></i>${esc(c.name)}</b><span class="chip c-acc">EA ≤ ${kfmt(c.eaMax)}</span><span class="chip c-off">+${c.p1}% / +${c.p2}%</span></div>
  <div class="ladder">${ladH}</div>
  <div class="slots">${Array.from({length:S.set.goalCount},(_,i)=>`<i class="${i<st.goal?"on":""}"></i>`).join("")}</div>
  <div class="note">Фандед ${kfmt(S.set.goalSize)}: ${st.goal} из ${S.set.goalCount}${lad.some(s=>s>c.eaMax)?" · (ручн.) - выше лимита советника, только ручная торговля":""}</div>
@@ -505,7 +540,7 @@ function vPl(T){
  <div class="card" data-k="set"><h3>История действий</h3>${S.log.length?`<div class="tbl"><table><tbody>${S.log.slice(0,40).map(l=>`<tr><td class="num dim">${dfmt(l.ts,true)}</td><td style="white-space:normal">${esc(l.t)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Пока пусто</div>'}</div>`;
 }
 function payTable(){if(!S.payouts.length)return'<div class="empty">Выплат пока нет</div>';
- return `<div class="tbl"><table><thead><tr><th>Дата</th><th>Счёт</th><th class="r">Сумма</th><th>Статус</th><th></th></tr></thead><tbody>${S.payouts.slice().sort((a,b)=>b.ts-a.ts).map(p=>{const a=accById(p.acc);return`<tr><td class="num">${dfmt(p.ts)}</td><td>${esc(a?accName(a):"?")}</td><td class="r num">${money(+p.amount)}</td><td>${p.status==="paid"?'<span class="chip c-fund">получена '+dfmt(p.paidAt)+'</span>':'<span class="chip c-gold">заявка</span>'}</td><td><button class="btn sm" data-act="delPay" data-id="${p.id}">✕</button></td></tr>`}).join("")}</tbody></table></div>`}
+ return `<div class="tbl"><table><thead><tr><th>Дата</th><th>Счёт</th><th class="r">Сумма</th><th>Статус</th><th></th></tr></thead><tbody>${S.payouts.slice().sort((a,b)=>b.ts-a.ts).map(p=>{const a=accById(p.acc);return`<tr><td class="num">${dfmt(p.ts)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="r num">${money(+p.amount)}</td><td>${p.status==="paid"?'<span class="chip c-fund">получена '+dfmt(p.paidAt)+'</span>':'<span class="chip c-gold">заявка</span>'}</td><td><button class="btn sm" data-act="delPay" data-id="${p.id}">✕</button></td></tr>`}).join("")}</tbody></table></div>`}
 
 /* ---- разделы счетов ---- */
 function vSec(kind,T){
@@ -548,7 +583,7 @@ function vJr(T){
  return `<div class="card" data-k="jr"><h3>Фильтры</h3>${filterBar(T)}</div>
  <div class="card" data-k="jr"><h3>Журнал сделок <span class="note">${L.length} сделок</span><span class="sp"></span><button class="btn sm" data-act="addTrade">+ сделка</button><button class="btn sm" data-act="import">Импорт MT5</button><button class="btn sm" data-act="csv">CSV</button></h3>
  ${L.length?`<div class="tbl"><table><thead><tr>${COLS.map(c=>`<th class="s${c[2]?" r":""}" data-sort="${c[0]}">${c[1]}${s.k===c[0]?` <span class="ar">${s.d>0?"↑":"↓"}</span>`:""}</th>`).join("")}<th></th></tr></thead><tbody>
- ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${esc(a?accName(a):"?")}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
+ ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
  </tbody><tfoot><tr><td colspan="9">Итого${L.length>500?" (показано 500)":""}</td><td class="r num ${cls(tot)}">${money(tot,true)}</td><td colspan="4"></td></tr></tfoot></table></div>`:'<div class="empty">Нет сделок под фильтр</div>'}</div>`;
 }
 
@@ -591,8 +626,8 @@ function vSe(){const st=S.set;
  <label>Фандедов в каждой компании<input type="number" min="1" max="5" data-set="goalCount" value="${st.goalCount}"></label>
  <label>Размер целевого фандеда, $<input type="number" step="1000" data-set="goalSize" value="${st.goalSize}"></label>
  <label>Лестница размеров, через запятую<input data-set="ladder" value="${st.ladder.join(", ")}"></label></div></div>
- <div class="card" data-k="set"><h3>Компании <span class="note">условия программ 2-step - сверь с сайтом компании, они меняются</span><span class="sp"></span><button class="btn sm" data-act="addCo">+ компания</button></h3><div class="tbl"><table><thead><tr><th>Название</th><th>Цель 1, %</th><th>Цель 2, %</th><th>День, %</th><th>Макс., %</th><th>Мин. дней</th><th>Сплит, %</th><th>Советник до, $</th><th></th></tr></thead><tbody>
- ${S.companies.map((c,i)=>`<tr>${["name","p1","p2","daily","max","minDays","split","eaMax"].map(k=>`<td><input ${k==="name"?"":'type="number" step="0.5"'} data-co="${i}" data-k="${k}" value="${esc(c[k])}" style="min-width:${k==="name"?110:70}px"></td>`).join("")}<td><button class="btn sm dn" data-act="delCo" data-i="${i}">✕</button></td></tr>`).join("")}</tbody></table></div></div>
+ <div class="card" data-k="set"><h3>Компании <span class="note">условия программ 2-step - сверь с сайтом компании, они меняются</span><span class="sp"></span><button class="btn sm" data-act="addCo">+ компания</button></h3><div class="tbl"><table><thead><tr><th>Название</th><th>Цель 1, %</th><th>Цель 2, %</th><th>День, %</th><th>Макс., %</th><th>Мин. дней</th><th>Сплит, %</th><th>Советник до, $</th><th>Цвет</th><th></th></tr></thead><tbody>
+ ${S.companies.map((c,i)=>`<tr>${["name","p1","p2","daily","max","minDays","split","eaMax"].map(k=>`<td><input ${k==="name"?"":'type="number" step="0.5"'} data-co="${i}" data-k="${k}" value="${esc(c[k])}" style="min-width:${k==="name"?110:70}px"></td>`).join("")}<td><input type="color" data-co="${i}" data-k="color" value="${/^#/.test(coCol(c.id))?coCol(c.id):"#888888"}" style="width:46px;padding:2px;height:34px"></td><td><button class="btn sm dn" data-act="delCo" data-i="${i}">✕</button></td></tr>`).join("")}</tbody></table></div></div>
  <div class="card" data-k="set"><h3>Советник-синхронизатор (автоматически)</h3><div class="note" style="display:flex;flex-direction:column;gap:6px">
  <div>1. Скопируй <code>CabinetSync.mq5</code> в MQL5/Experts, собери в MetaEditor.</div>
  <div>2. В MT5: Сервис → Настройки → Советники → разрешить WebRequest для <code>${esc(location.origin)}</code>.</div>
@@ -603,6 +638,66 @@ function vSe(){const st=S.set;
 }
 
 /* ============ модальные окна ============ */
+
+/* ---- подключение MT5 ---- */
+const eaFresh=e=>e&&(Date.now()/1000-e.ts)<300;
+function mt5Modal(focusId){
+ const url=location.origin+"/api/cabinet?part=ea";
+ const list=S.accounts.filter(a=>a.status!=="failed"&&a.status!=="closed"&&a.mode==="ea");
+ const rows=list.map(a=>{const e=a.login?EA.byLogin[String(a.login)]:null;
+  const st=!a.login?`<span class="mtno">нет логина - впиши в «Изменить»</span>`:!e?`<span class="mtno">ждём первую отправку</span>`:eaFresh(e)?`<span class="mtok">● на связи · ${dfmt(e.ts*1000,true).slice(-5)} · баланс ${money(+e.bal)}</span>`:`<span class="dn">нет связи с ${dfmt(e.ts*1000,true)}</span>`;
+  return `<div class="mtl"${a.id===focusId?' style="background:var(--accbg);border-radius:8px;padding-inline:8px"':""}><b>${coTag(a.co)}</b><span>${esc(kfmt(+a.size))}${a.name?" · "+esc(a.name):""}</span><span class="dim num">${esc(a.login||"")}</span><span class="sp"></span>${st}</div>`}).join("")||'<div class="note">Нет счетов с торговлей советником.</div>';
+ modal(`<h3>Подключить MT5<span class="sp"></span><button class="btn sm" data-act="closeM">Закрыть</button></h3>
+ <div class="note" style="margin-bottom:12px">Один счёт - один терминал MT5, на нём один советник CabinetSync (торговать он не умеет, только отправляет баланс, эквити и закрытые сделки раз в минуту). Нужен отдельный терминал на каждый счёт, если нет VPS. На VPS можно держать несколько терминалов.</div>
+ <div style="display:flex;flex-direction:column;gap:10px">
+  <div><div class="note">1. Скачай и положи в MQL5/Experts, потом F7 в MetaEditor</div><div class="row" style="margin-top:6px"><a class="btn sm pri" href="/CabinetSync.mq5" download>Скачать CabinetSync.mq5</a></div></div>
+  <div><div class="note">2. MT5: Сервис → Настройки → Советники → «Разрешить WebRequest для следующих URL», добавь</div><div class="cp" style="margin-top:6px"><code>${esc(location.origin)}</code><button class="btn sm" data-act="cp" data-v="${esc(location.origin)}">Копировать</button></div></div>
+  <div><div class="note">3. Повесь советник на любой график и впиши параметры</div>
+   <div class="cp" style="margin-top:6px"><code>${esc(url)}</code><button class="btn sm" data-act="cp" data-v="${esc(url)}">Копировать</button></div>
+   <div class="cp" style="margin-top:6px"><code>${esc(KEY||"(ключ из адреса страницы)")}</code><button class="btn sm" data-act="cp" data-v="${esc(KEY)}">Копировать</button></div>
+   <div class="note" style="margin-top:4px">URL → CabinetURL, ключ → CabinetKey. Включи «Алготрейдинг» в терминале.</div></div>
+  <div><div class="note">4. В карточке счёта впиши логин MT5 (кнопка «Изменить»). Связка идёт по логину.</div></div>
+ </div>
+ <h3 style="margin-top:18px">Связь по счетам<span class="sp"></span><button class="btn sm" data-act="mt5chk">Проверить связь</button></h3>
+ <div id="mtList">${rows}</div>`);
+}
+async function mt5Check(b){
+ if(b){b.disabled=true;b.textContent="Проверяю…"}
+ await pull();
+ const open=!$("#modal").hidden;if(open)mt5Modal();
+ const n=S.accounts.filter(a=>a.login&&eaFresh(EA.byLogin[String(a.login)])).length;
+ toast(n?"На связи счетов: "+n:"Пока никто не отправлял данные");
+}
+/* ---- свои выпадающие списки ---- */
+(function(){
+ let dd=null,cur=null,hv=-1;
+ function close(){if(dd){dd.remove();dd=null;cur=null}}
+ function open(sel){
+  close();cur=sel;dd=document.createElement("div");dd.className="dd";
+  const isCo=sel.dataset.f==="co"||sel.name==="co";
+  [...sel.options].forEach((o,i)=>{const b=document.createElement("button");b.type="button";b.disabled=o.disabled;
+   if(i===sel.selectedIndex)b.className="on";
+   if(isCo&&o.value&&o.value!=="_pers"&&o.value!=="personal"){const d=document.createElement("i");d.className="cdot";d.style.setProperty("--cc",coCol(o.value));b.appendChild(d)}
+   b.appendChild(document.createTextNode(o.textContent));
+   b.onclick=()=>{sel.selectedIndex=i;close();sel.dispatchEvent(new Event("change",{bubbles:true}));sel.focus()};
+   dd.appendChild(b)});
+  document.body.appendChild(dd);
+  const r=sel.getBoundingClientRect();dd.style.minWidth=r.width+"px";
+  const h=dd.offsetHeight;let top=r.bottom+4;if(top+h>innerHeight-8&&r.top>h+12)top=r.top-h-4;
+  dd.style.top=top+"px";dd.style.left=Math.min(r.left,innerWidth-dd.offsetWidth-8)+"px";
+  const on=dd.querySelector(".on");if(on)on.scrollIntoView({block:"nearest"});
+ }
+ document.addEventListener("mousedown",e=>{const sel=e.target.closest&&e.target.closest("select");
+  if(sel&&!sel.disabled){e.preventDefault();if(cur===sel)close();else{open(sel);sel.focus()}return}
+  if(dd&&!dd.contains(e.target))close()},true);
+ document.addEventListener("keydown",e=>{
+  if(dd){if(e.key==="Escape"){close();e.stopPropagation();return}
+   const bs=[...dd.querySelectorAll("button:not([disabled])")];
+   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hv=(hv+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach(x=>x.classList.remove("hv"));bs[hv].classList.add("hv");bs[hv].scrollIntoView({block:"nearest"})}
+   else if(e.key==="Enter"&&hv>=0){e.preventDefault();bs[hv].click();hv=-1}return}
+  const t=e.target;if(t&&t.tagName==="SELECT"&&(e.key==="Enter"||e.key===" "||e.key==="ArrowDown")){e.preventDefault();hv=-1;open(t)}},true);
+ addEventListener("scroll",e=>{if(dd&&e.target.nodeType===1&&dd.contains(e.target))return;if(dd)close()},true);addEventListener("resize",close);
+})();
 function modal(html){$("#mBody").innerHTML=html;$("#modal").hidden=false}
 function closeM(){$("#modal").hidden=true;$("#mBody").innerHTML=""}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});
@@ -707,6 +802,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data
  const id=b.dataset.id,a=id?accById(id):null;
  switch(b.dataset.act){
  case"closeM":closeM();break;
+ case"mt5":mt5Modal(id);break;
+ case"mt5chk":mt5Check(b);break;
+ case"cp":{const v=b.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast("Скопировано")).catch(()=>{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const g=getSelection();g.removeAllRanges();g.addRange(r);toast("Выдели и скопируй (Ctrl+C)")})}break;
  case"newAcc":UI.newKind=b.dataset.kind||"challenge";accForm(null);break;
  case"edit":accForm(a);break;
  case"delAcc":if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Точно удалить?";break}S.accounts=S.accounts.filter(x=>x.id!==id);S.trades=S.trades.filter(t=>t.acc!==id);logEv("Удалён счёт");closeM();save();break;
@@ -735,7 +833,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data
 document.addEventListener("change",e=>{const t=e.target;
  if(t.dataset.f){UI.f[t.dataset.f]=t.value;if(t.dataset.f==="sec"||t.dataset.f==="co")UI.f.acc="";render();return}
  if(t.dataset.set){const k=t.dataset.set;S.set[k]=k==="ladder"?t.value.split(/[,; ]+/).map(num).filter(v=>v>0).sort((a,b)=>a-b):num(t.value);save();return}
- if(t.dataset.co!=null){const c=S.companies[+t.dataset.co];c[t.dataset.k]=t.dataset.k==="name"?t.value:num(t.value);save();return}
+ if(t.dataset.co!=null){const c=S.companies[+t.dataset.co];c[t.dataset.k]=(t.dataset.k==="name"||t.dataset.k==="color")?t.value:num(t.value);save();return}
  if(t.id==="impJson"&&t.files[0]){t.files[0].text().then(x=>{try{const j=JSON.parse(x);if(!j.accounts)throw 0;S=j;save();toast("Загружено")}catch(err){toast("Не похоже на копию кабинета")}})}
 });
 $("#thBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");r.dataset.theme=cur==="light"?"dark":"light";LS.set("cab_theme",r.dataset.theme);render()};
@@ -761,10 +859,6 @@ addEventListener("resize",()=>{if(UI.tab==="st")drawCharts(allTrades())});
   if(rm)draw();else{tick();document.addEventListener("visibilitychange",()=>{cancelAnimationFrame(raf);if(!document.hidden)tick()})}
   new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
  }
- /* подсветка и наклон по курсору */
- document.addEventListener("pointermove",e=>{const el=e.target.closest&&e.target.closest(".card,.acc,.co");if(!el)return;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;el.style.setProperty("--mx",x+"px");el.style.setProperty("--my",y+"px");
-  if(!rm&&(el.classList.contains("acc")||el.classList.contains("co"))){el.style.setProperty("--ry",((x/r.width-.5)*3).toFixed(2)+"deg");el.style.setProperty("--rx",((.5-y/r.height)*3).toFixed(2)+"deg")}},{passive:true});
- document.addEventListener("pointerout",e=>{const el=e.target.closest&&e.target.closest(".acc,.co");if(el&&!el.contains(e.relatedTarget)){el.style.setProperty("--rx","0deg");el.style.setProperty("--ry","0deg")}});
  /* воронка: клик ведёт в раздел, счётчики */
  const TB=["ch","ch","ch","fu","pl"];
  function post(){document.querySelectorAll(".pipe .p").forEach((p,i)=>{if(p.dataset.done)return;p.dataset.done=1;p.dataset.tab=TB[i]||"ov";p.title="Открыть раздел";
