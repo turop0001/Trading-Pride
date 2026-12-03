@@ -57,7 +57,7 @@ def next_wake(riga, flags=None):
 
 
 GER_PLACEHOLDER = {'sym': 'GER40', 'window': 'A', 'line_status': 'skip', 'direction': '—',
-                   'note': 'СКИП (нет данных TradingView — смотреть вручную)', 'status_key': 'nodata',
+                   'note': 'СКИП (Тип A по GER40 отключён с 06.11; GER40 работает в окне C)', 'status_key': 'nodata',
                    'reasons': [], 'tg_note': 'СКИП'}
 
 
