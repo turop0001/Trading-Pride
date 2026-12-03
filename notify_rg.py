@@ -97,9 +97,16 @@ def rng_wait_mss(sym, z, t=None):
             f"Отмена: закрытие ниже {_p(z['bot'])}.")
 
 
+def _rng_why(why):
+    # 03.12.2026: причину «окно подтверждения 48 свечей прошло» в Telegram не пишем (решение владельца)
+    why = str(why or '').strip()
+    if 'окно подтверждения' in why: return ''
+    return ': ' + (why or 'условия не выполнены')
+
+
 def rng_cancel(sym, z):
     return (f"{E_BELL} RNG · зона снята · {_dm(z.get('t_done') or z['t_new'])} ({_tz()})\n\n"
-            f"⚪ {sym} ({DIR_LONG}) — зона {_p(z['bot'])} – {_p(z['top'])} снята без входа: {z.get('why') or 'условия не выполнены'}")
+            f"⚪ {sym} ({DIR_LONG}) — зона {_p(z['bot'])} – {_p(z['top'])} снята без входа" + _rng_why(z.get('why')))
 
 
 def rng_entry(sym, pos, risk_pct=0.7875, funded_pct=0.590625):

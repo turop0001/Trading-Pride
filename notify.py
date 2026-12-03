@@ -168,7 +168,7 @@ def build_tp_hit(symbol, direction, target_price, time_str, pct):
             f"{E_MONEY} Итог: {pct:+.1f}% депозита")
 
 
-MODEL_ICON = {'A': '🌏 ', 'C': '⚡ ', 'RNG': '📦 ', 'GOLD': '🥇 '}   # 02.12.2026: иконки моделей в отчёте дня
+MODEL_ICON = {'A': '🔹 ', 'C': '⚡ ', 'RNG': '⏺️ ', 'GOLD': '🔸 '}   # 02.12.2026: иконки моделей в отчёте дня
 
 
 def daily_title_models(sections):

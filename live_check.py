@@ -52,7 +52,8 @@ WINDOW_SYMBOLS = {
     # 28.10.2026: правила A v2.03 / C v1.11 как в советнике PultTraderAC_v1_06: A — 9 инструментов, C — 4 инструмента
     # 29.10.2026 (советник v1_13): в A отключены GBPUSD и US500 (MT5 v1_09: A без них +152R/DD 4,6% вместо +151R/6,0%)
     # 06.11.2026 (советник v1_19): в A отключён и GER40 (DE40), в C убран GBPUSD
-    'A': ['EURUSD', 'AUDUSD', 'UK100', 'NAS100', 'US30', 'USDJPY'],
+    # 03.12.2026: в наборах S17 (FTMO) в A отключён и EURUSD (A_DisabledSyms=GBPUSD,US500,GER40,EURUSD)
+    'A': ['AUDUSD', 'UK100', 'NAS100', 'US30', 'USDJPY'],
     'C': ['US500', 'UK100', 'GER40'],
 }
 

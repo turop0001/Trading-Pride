@@ -178,12 +178,18 @@ def _tg(r, closed=False):
     return ls, note
 
 
+def _hide_ger(window, s, ls):
+    """03.12.2026: GER40 вне правил Типа A — строка «GER40 — СКИП» в Telegram не нужна (карточка на сайте остаётся)."""
+    return window == 'A' and s == 'GER40' and ls == 'skip'
+
+
 def lines_for(window, res, with_ger=True, closed=False):
     out = []
     for s in syms(window):
         r = res.get(s) or (GER_PLACEHOLDER if (s == 'GER40' and with_ger) else None)
         if r:
             ls, note = _tg(r, closed)
+            if _hide_ger(window, s, ls): continue
             out.append(fmt_line(ls, s, r['direction'], note))
     return out
 
@@ -720,16 +726,20 @@ def main(send=True):
             # 26.10.2026: ранний «ВЫНОС» по первой закрытой M5 теперь идёт и в Telegram/push (решение владельца)
             line = fmt_line(ls, s, r['direction'], tgnote)
             p_ls, p_tgnote = _tg(p)
+            # 03.12.2026: FVG выноса может на время выпасть из окна 4 свечей — возврат «ВЫНОС — ждём инверсию FVG» → «ВЫНОС» нового сообщения не даёт
+            if win == 'A' and str(p_tgnote).startswith('ВЫНОС — ждём инверсию') and tgnote == 'ВЫНОС' and r_dir == p_dir:
+                tgnote = p_tgnote; line = fmt_line(ls, s, r['direction'], tgnote)
             if (ls, r_dir, tgnote) != (p_ls, p_dir, p_tgnote):
                 # 26.10.2026: снятие границы бокса («ВЫНОС») должно быть в чате ВСЕГДА: если вход пришёл в той же проверке, что и вынос
                 # (M10 закрылась за боксом, а следующая свеча уже открылась за уровнем отката 20%), сначала строка «ВЫНОС», затем «ВХОД»
-                if str(tgnote).startswith('ВХОД') and str(p_tgnote) != 'ВЫНОС' and not str(p_tgnote).startswith(('ВХОД', 'В СДЕЛКЕ', 'ЗАКРЫТА')):
+                if str(tgnote).startswith('ВХОД') and str(p_tgnote) != 'ВЫНОС' and not str(p_tgnote).startswith('ВЫНОС — ждём инверсию') and not str(p_tgnote).startswith(('ВХОД', 'В СДЕЛКЕ', 'ЗАКРЫТА')):
                     changed.append(fmt_line('prep', s, r['direction'], 'ВЫНОС'))
-                changed.append(line); syms.append(s)
+                if not _hide_ger(win, s, ls):
+                    changed.append(line); syms.append(s)
                 if not first and tgnote and not tgnote.startswith('НАБЛЮДАЕМ'):
                     pushw(win, f"{s} · тип {win} — {tgnote}", str(r.get('direction') or ''), tag=f'{s}_{win}')
             else:
-                unchanged.append(line)
+                if not _hide_ger(win, s, ls): unchanged.append(line)
             if win == 'C':
                 # 30.10.2026: ордер Типа C — отдельным сообщением ДО входа (выставить / обновить / снять)
                 _pn, _po = r.get('pend') or {}, p.get('pend') or {}
