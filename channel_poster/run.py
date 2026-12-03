@@ -534,7 +534,13 @@ def main():
     print('Читаю каналы:'); pools = collect()
     cats = plan(today); print('План:', cats, '· сырья по рубрикам:', {k: len(v) for k, v in pools.items()})
     posts = []; ask_ok = True
-    if API_KEY:
+    CF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom_post.json')
+    CUSTOM = {}
+    if os.path.exists(CF):   # свой готовый текст (написан вручную): без ИИ, в тот же редактор; один раз (по id)
+        try: CUSTOM = json.load(open(CF, encoding='utf-8'))
+        except Exception: CUSTOM = {}
+    if CUSTOM and CUSTOM.get('id') in load_drafts()[0]: CUSTOM = {}
+    if API_KEY and not CUSTOM:
         try:
             posts = gen_posts(cats, pools, today)
         except urllib.error.HTTPError as e:
@@ -551,8 +557,10 @@ def main():
                 try: tg('sendMessage', {'chat_id': OWNER, 'text': 'Автопостинг: сбой при написании постов (%s). Напишу в чат Claude, исправлю.' % repr(e)[:150]})
                 except Exception: pass
             raise SystemExit(1)
-    else:
+    elif not CUSTOM:
         print('НЕТ ANTHROPIC_API_KEY — черновики не сгенерированы')
+    if CUSTOM:
+        posts = [{'cat': 'news', 'text': CUSTOM['text'], 'card': {'title': CUSTOM.get('title', 'Срочно'), 'sub': ''}, 'media': {'type': 'photo', 'query': CUSTOM.get('query', 'stock market crash red')}}]
     if MODE == 'urgent' and not posts: print('Срочного нет'); return
     if not posts:
         print('Нет годных черновиков — выходим')
@@ -564,10 +572,10 @@ def main():
     if DRY: print('\nCP_DRY=1: ничего не отправлено'); return
     if not (TOKEN and OWNER): print('НЕТ CP_BOT_TOKEN/CP_OWNER_ID'); return
     drafts, sha = load_drafts()
-    if MODE == 'urgent' and any(v.get('urgent') and v.get('ts', '')[:10] == today.isoformat() for v in drafts.values()): print('Срочная за сегодня уже была'); return
+    if MODE == 'urgent' and not CUSTOM and any(v.get('urgent') and v.get('ts', '')[:10] == today.isoformat() for v in drafts.values()): print('Срочная за сегодня уже была'); return
     used = used_media(drafts)
     for i, p in enumerate(posts):
-        did = '%s-%s' % (today.strftime('%Y%m%d'), ('u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '2'))
+        did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '2'))
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
         kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + (' · утро 10:00' if p['cat'] == 'news' else ' · вечер 19:00'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
         try:
