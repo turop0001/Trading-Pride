@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 import pult_rg as R
 import notify_rg as N
+import pult_orb as ORBM
 
 BR = 'rg'
 ST_DIR = os.path.join(ROOT, 'state')
@@ -116,6 +117,18 @@ def events(res, prev_seen, silent):
             ev.append((f"R:entry:{sym}:{p['t']}", N.rng_entry(sym, p)))
             for k in range(1, int(p.get('steps') or 0) + 1):
                 ev.append((f"R:lad:{sym}:{p['t']}:{k}", N.rng_ladder(sym, dict(p, t_now=res['upd']), p['entry'] + (2 * k - 2) * p['R'], k)))
+    for sym, o in (res.get('orb') or {}).items():
+        if not o.get('ok'):
+            continue
+        d = o.get('today') or {}
+        if d.get('state') in ('orders', 'pos', 'done', 'expired') and d.get('hi') is not None:
+            if d['state'] != 'done' or 'closed' in d:
+                ev.append((f"O:ord:{sym}:{d['day']}", N.orb_orders(sym, d)))
+        p = d.get('pos') or d.get('closed')
+        if p:
+            ev.append((f"O:entry:{sym}:{d['day']}", N.orb_entry(sym, p)))
+        if d.get('closed'):
+            ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, d['closed'])))
     out = []
     for key, txt in ev:
         if key in prev_seen:
@@ -145,6 +158,9 @@ def _hist(old, res):
     for sym, r in (res.get('rng') or {}).items():
         for c in (r.get('closed') or []):
             add(f"R:{sym}:{c['t']}:{c['t_exit']}", 'R', sym, c)
+    for sym, o in (res.get('orb') or {}).items():
+        for c in (o.get('closed') or []):
+            add(f"O:{sym}:{c['t']}:{c['t_exit']}", 'O', sym, c)
     h.sort(key=lambda x: x['t_exit'])
     return h
 
@@ -182,7 +198,7 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
                 continue          # не доставлено — попробуем в следующий тик
         seen.append(key)
     st['hist'] = _hist(prev.get('hist'), res)
-    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], seen=seen[-KEEP_SEEN:],
+    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), seen=seen[-KEEP_SEEN:],
                    mt5={'online': True, 'ok_at': int(time.time())}))
     print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")
     if do_push:

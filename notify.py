@@ -168,12 +168,12 @@ def build_tp_hit(symbol, direction, target_price, time_str, pct):
             f"{E_MONEY} Итог: {pct:+.1f}% депозита")
 
 
-MODEL_ICON = {'A': '🔹 ', 'C': '⚡ ', 'RNG': '⏺️ ', 'GOLD': '🔸 '}   # 02.12.2026: иконки моделей в отчёте дня
+MODEL_ICON = {'A': '🔹 ', 'C': '⚡ ', 'RNG': '⏺️ ', 'GOLD': '🔸 ', 'ORB': '🔶 '}   # 02.12.2026: иконки моделей в отчёте дня
 
 
 def daily_title_models(sections):
     """Подпись к заголовку отчёта дня по фактически вошедшим моделям: «Тип A · RNG · GOLD»."""
-    return ' · '.join((l if l in ('RNG', 'GOLD') else f'Тип {l}') for l, _ls, _w in sections)
+    return ' · '.join((l if l in ('RNG', 'GOLD', 'ORB') else f'Тип {l}') for l, _ls, _w in sections)
 
 
 def build_daily_summary(date, sections, total_pct):
@@ -181,7 +181,7 @@ def build_daily_summary(date, sections, total_pct):
     out = [f"{E_CHART} Отчёт дня · {date}\n"]
     for label, lines, watch in sections:
         # 01.12.2026: кратко — если сделок не было, одна строка без списка инструментов; при сделках — только они
-        _nm = MODEL_ICON.get(label, '') + (label if label in ('RNG', 'GOLD') else f'Тип {label}')
+        _nm = MODEL_ICON.get(label, '') + (label if label in ('RNG', 'GOLD', 'ORB') else f'Тип {label}')
         _tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
         if _tr:
             out.append(f"{_nm}:")
@@ -209,6 +209,9 @@ def _weekly_parse(item):
     if item.get('type') in ('R', 'G'):          # RNG / GOLD из журнала ветки rg: r уже в R
         v = float(item.get('r') or 0)
         return ('TP' if v > 0.05 else 'SL' if v < -0.05 else 'BE'), v
+    if item.get('type') == 'O':                 # ORB (06.12.2026): r в R, риск 0,2% → в отчёте % депозита
+        v = float(item.get('r') or 0) * 0.2
+        return ('TP' if v > 0.01 else 'SL' if v < -0.01 else 'BE'), v
     res = str(item.get('result') or '')
     if 'ВХОД' not in res and 'ЗАКРЫТА' not in res: return None
     m = _re.search(r'([+\u2212\-]\d+(?:[.,]\d+)?)\s*R', res)
@@ -224,14 +227,14 @@ def _weekly_parse(item):
 
 def _rg_closed_by(it, cut_ts):
     """RNG/GOLD: в отчёт идут только сделки, закрытые к моменту отсечки (пятница 22:00 Рига)."""
-    return not (it.get('type') in ('R', 'G') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
+    return not (it.get('type') in ('R', 'G', 'O') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
 
 
 def _cut_ts(d, hour=22, minute=0):
     import zoneinfo, datetime as __dt
     return int(__dt.datetime(d.year, d.month, d.day, hour, minute, tzinfo=zoneinfo.ZoneInfo('Europe/Riga')).timestamp())
 
-_TYPE_NM = {'A': 'Тип A', 'C': 'Тип C', 'R': 'RNG', 'G': 'GOLD'}
+_TYPE_NM = {'A': 'Тип A', 'C': 'Тип C', 'R': 'RNG', 'G': 'GOLD', 'O': 'ORB'}
 
 
 def _fmt_r(x):
@@ -240,7 +243,7 @@ def _fmt_r(x):
 
 def build_weekly(mon, fri, items):
     """mon/fri — datetime.date (понедельник и пятница недели); items — записи state/history.json."""
-    rows = {'A': [], 'R': [], 'G': []}  # 01.12.2026: Тип C убран из отчётов
+    rows = {'A': [], 'R': [], 'G': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not (str(mon) <= d <= str(fri)): continue
@@ -254,7 +257,7 @@ def build_weekly(mon, fri, items):
            f"(пятница, 22:00 {_tz()} · риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'R', 'G'):
+    for t in ('A', 'R', 'G', 'O'):
         r = rows[t]
         nm = _TYPE_NM[t]
         out.append(f"{nm}:")
@@ -272,7 +275,7 @@ def build_weekly(mon, fri, items):
         rr = sum(x[4] for x in r)
         out.append("")
         out.append(f"\u0421\u0434\u0435\u043b\u043e\u043a {n} \u00b7 {E_ENTRY} TP {tp} \u00b7 {E_STOP} SL {sl}" + (f" \u00b7 {E_BE} \u0411\u0423 {be}" if be else "") + f" \u00b7 WR {round(tp / n * 100)}%")
-        out.append(f"{E_TARGET} {nm}: {_fmt_r(rr)}R \u00b7 {_fmt_r(rr)}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
+        out.append(f"{E_TARGET} {nm}: {_fmt_r(rr)}{'%' if t == 'O' else 'R'} \u00b7 {_fmt_r(rr)}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
         out.append("")
         tot_n += n; tot_tp += tp; tot_sl += sl; tot_be += be; tot_r += rr
     wr = round(tot_tp / tot_n * 100) if tot_n else 0
@@ -359,7 +362,7 @@ def build_monthly(year, month, items):
     """Итоги месяца (1-го числа за прошлый месяц). Формат — как недельный, плюс итоги по неделям."""
     import datetime as _dt
     p0 = f"{year:04d}-{month:02d}-"
-    rows = {'A': [], 'R': [], 'G': []}  # 01.12.2026: Тип C убран из отчётов
+    rows = {'A': [], 'R': [], 'G': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not d.startswith(p0) or it.get('type') not in rows: continue
@@ -370,7 +373,7 @@ def build_monthly(year, month, items):
     out = [f"{E_CHART} Итоги месяца · {_MONTHS_RU[month - 1]} {year}", "(риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'R', 'G'):
+    for t in ('A', 'R', 'G', 'O'):
         r = rows[t]
         nm = _TYPE_NM[t]
         if not r:
@@ -379,7 +382,7 @@ def build_monthly(year, month, items):
         n = len(r); tp = sum(1 for x in r if x[1] == 'TP'); sl = sum(1 for x in r if x[1] == 'SL'); be = n - tp - sl
         rr = sum(x[2] for x in r)
         out.append(f"{nm}: сделок {n} · {E_ENTRY} TP {tp} · {E_STOP} SL {sl}" + (f" · {E_BE} БУ {be}" if be else "") + f" · WR {round(tp / n * 100)}%")
-        out += [f"{E_TARGET} {nm}: {_fmt_r(rr)}R · {_fmt_r(rr)}% депозита", ""]
+        out += [f"{E_TARGET} {nm}: {(_fmt_r(rr) + '% депозита') if t == 'O' else (_fmt_r(rr) + 'R · ' + _fmt_r(rr) + '% депозита')}", ""]
         tot_n += n; tot_tp += tp; tot_sl += sl; tot_be += be; tot_r += rr
     wk = {}
     for t in rows:

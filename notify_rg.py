@@ -138,3 +138,44 @@ def rng_exit(sym, c, risk_pct=0.7875):
     return (f"{E_BELL} RNG · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
             f"{emo} {sym} ({DIR_LONG}) — {how}\n"
             f"{'💸' if r < 0 else '💰'} Итог: {_r(r)}R ({_r(r * risk_pct, 2)}% депозита)")
+
+# ------------------------------------------------------------------ ORB (06.12.2026)
+def _orb_title(sym):
+    return 'NAS100' if sym == 'NAS100' else 'GER40'
+
+
+def orb_orders(sym, d):
+    """Диапазон открытия готов — выставить ордера (для ручной торговли и справки по советнику)."""
+    lots = lots_line(d.get('lots') or {})
+    if not lots:
+        from pult_orb import orb_lots, DEPOSITS
+        lots = lots_line({str(x): orb_lots(x, d['R']) for x in DEPOSITS})
+    return (f"{E_BELL} ORB · ордера · {_dm(d['t_range_end'])} ({_tz()})\n\n"
+            f"{E_WATCH} {sym} — диапазон открытия готов: {_p(d['lo'])} – {_p(d['hi'])} (ширина {_p(d['R'])})\n\n"
+            f"BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])} · {E_TARGET} тейк 4R {_p(d['tp_buy'])}\n"
+            f"SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])} · {E_TARGET} тейк 4R {_p(d['tp_sell'])}\n"
+            f"Лот: {lots}\n"
+            f"{E_NEWS} Один вход в день. Сработал один — второй ордер удалить. Ордера и позицию закрыть до {_hm(d['t_close'])}.")
+
+
+def orb_entry(sym, pos):
+    long = pos['side'] == 'long'
+    return (f"{E_BELL} ORB · ВХОД · {_dm(pos['t'])} ({_tz()})\n\n"
+            f"{E_ENTRY} {sym} ({DIR_LONG if long else DIR_SHORT}) — сработал {'BUY' if long else 'SELL'} STOP\n\n"
+            f"Вход {_p(pos['entry'])}\n"
+            f"Стоп: {_p(pos['sl'])}\n"
+            f"{E_TARGET} Тейк 4R: {_p(pos['tp'])}\n"
+            f"{E_NEWS} Риск: 0,2% депозита. Без лесенки и БУ, закрыть в конце сессии.")
+
+
+def orb_exit(sym, c, risk_pct=0.2):
+    res = c.get('res')
+    r = c.get('r', 0)
+    long = c['side'] == 'long'
+    d = DIR_LONG if long else DIR_SHORT
+    how = {'TP': f"TP 🎯 по {_p(c['exit'])}", 'SL': f"SL по {_p(c['exit'])}"}.get(res, f"закрыто в конце сессии по {_p(c['exit'])}")
+    title = {'TP': 'ТЕЙК', 'SL': 'СТОП'}.get(res, 'ИТОГ')
+    emo = '🟢' if r > 0.05 else ('🔴' if r < -0.05 else '🟤')
+    return (f"{E_BELL} ORB · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
+            f"{emo} {sym} ({d}) — {how}\n"
+            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * risk_pct, 2)}% депозита)")

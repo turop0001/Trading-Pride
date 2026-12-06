@@ -50,14 +50,14 @@ def _trades(items, d0, d1, cut=None):
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         t = it.get('type')
-        if not (d0 <= d <= d1) or t not in ('A', 'R', 'G'):  # 01.12.2026: Тип C убран из отчётов
+        if not (d0 <= d <= d1) or t not in ('A', 'R', 'G', 'O'):  # 01.12.2026: Тип C убран из отчётов
             continue
-        if t in ('R', 'G') and it.get('t_exit') and int(it['t_exit']) > (cut or _cutoff_ts(d1)):
+        if t in ('R', 'G', 'O') and it.get('t_exit') and int(it['t_exit']) > (cut or _cutoff_ts(d1)):
             continue                      # только закрытые к пятнице 22:00 (Рига) — открытые не считаем
         p = notify._weekly_parse(it)
         if not p:
             continue
-        res.setdefault(d, {'A': [], 'C': [], 'R': [], 'G': []})[t].append((p[0], p[1]))
+        res.setdefault(d, {'A': [], 'C': [], 'R': [], 'G': [], 'O': []})[t].append((p[0], p[1]))
     return res
 
 
@@ -68,18 +68,18 @@ def _stat(lst):
 
 
 def _row(l, s, days, tr):
-    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in 'ACRG'}
-    out = {'l': l, 's': s, 'tot': round(sum(r for k in 'ACRG' for _, r in L[k]), 2)}
-    for k in 'ACRG':
+    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in 'ACRGO'}
+    out = {'l': l, 's': s, 'tot': round(sum(r for k in 'ACRGO' for _, r in L[k]), 2)}
+    for k in 'ACRGO':
         out[k] = [list(x) for x in L[k]]
     return out
 
 
 def _finish(data, tr):
-    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in 'ACRG'}
-    for k in 'ACRG':
+    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in 'ACRGO'}
+    for k in 'ACRGO':
         data[k] = _stat(al[k])
-    data['total'] = _stat([x for k in 'ACRG' for x in al[k]])
+    data['total'] = _stat([x for k in 'ACRGO' for x in al[k]])
     return data
 
 
