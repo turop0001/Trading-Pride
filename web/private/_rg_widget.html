@@ -96,12 +96,33 @@ function rngCard(sym,x){
   if(zd.length&&!z.length&&!p)r+=row('Последняя зона',f(zd[0].bot)+' – '+f(zd[0].top)+' <small>'+esc(zd[0].why||'')+'</small>');
   return '<div class="card">'+h+r+'<p class="rgw-note">Только лонг после пробоя проторговки на H1: откат в зону, инверсия FVG и слом структуры на M5. Без тейка, лесенка 2/2, выход через 18 часов.</p></div>';
 }
+function orbCard(sym,x){
+  if(!x||!x.ok)return '<div class="card">'+head('ORB · '+sym,'нет данных')+'<p class="rgw-note">'+esc((x&&x.why)||'Данные ещё не пришли')+'</p></div>';
+  var d=x.today||{},p=d.pos,c=d.closed,K=sym==='NAS100'?30:60,OP=sym==='NAS100'?'9:30 Нью-Йорк':'9:00 Берлин',h,r='';
+  if(p)h=head('ORB · '+sym,'В СДЕЛКЕ '+(p.side==='long'?'LONG':'SHORT')+' '+sg(p.r_now)+'R',p.side==='long'?'long':'short');
+  else if(d.state==='orders')h=head('ORB · '+sym,'ордера стоят','wait');
+  else if(d.state==='range')h=head('ORB · '+sym,'диапазон формируется','wait');
+  else if(c)h=head('ORB · '+sym,'закрыто '+c.res+' '+sg(c.r,2)+'R',c.r>0?'long':'short');
+  else if(d.state==='expired')h=head('ORB · '+sym,'входа не было');
+  else h=head('ORB · '+sym,'ждём открытие');
+  r+=row('Диапазон','первые '+K+' минут после открытия ('+OP+')');
+  if(d.price!=null)r+=row('Цена',f(d.price));
+  if(d.hi!=null)r+=row('Диапазон',f(d.lo)+' – '+f(d.hi)+' · 1R '+f(d.R));
+  if(d.state==='orders'||p||c){r+=row('BUY STOP',f(d.hi)+' · стоп '+f(d.lo)+' · тейк 4R '+f(d.tp_buy));r+=row('SELL STOP',f(d.lo)+' · стоп '+f(d.hi)+' · тейк 4R '+f(d.tp_sell));}
+  var q=p||c;if(q)r+=row('Вход',f(q.entry)+' <small>('+dtm(q.t)+')</small>')+row('Стоп / тейк 4R',f(q.sl)+' / '+f(q.tp));
+  if(d.hi!=null)r+=row('Закрыть всё до',tm(d.t_close));
+  if(d.lots)r+=row('Лот, риск 0,2%',chips(d.lots));
+  var cl=(x.closed||[]).slice(-5).reverse();
+  if(cl.length)r+=row('Закрытые',' <div class="rgw-hist">'+cl.map(function(z){return dtm(z.t_exit)+' '+(z.side==='long'?'BUY':'SELL')+' <b class="'+(z.r>0?'tp':'sl')+'">'+z.res+' '+sg(z.r,2)+'R</b>';}).join('<br>')+'</div>');
+  return '<div class="card">'+h+r+'<p class="rgw-note">Один вход в день, второй ордер удалить. Без лесенки и БУ, всё закрыть в конце сессии. Около 20 сделок в месяц на инструмент.</p></div>';
+}
 function render(s){
   if(!s||s.empty||!s.gold){BAR.textContent='Золото и RNG: данных пока нет (первый расчёт ещё не выполнен)';BAR.className='rgw-bar';ROOT.innerHTML='';return;}
   var age=Math.round(Date.now()/1000-(s.checked||s.upd||0)),off=s.mt5&&s.mt5.online===false;
   BAR.className='rgw-bar'+((off||age>600)?' bad':'');
   BAR.textContent=(off?'MT5 не отвечает — расчёт приостановлен. ':'')+'Данные от '+tm(s.upd||0)+(age>600?' (устарели)':'')+' · пересчёт каждую минуту';
   var h=goldCard(s.gold);['US500','US30','NAS100'].forEach(function(k){h+=rngCard(k,(s.rng||{})[k]);});
+  if(s.orb)['GER40','NAS100'].forEach(function(k){h+=orbCard(k,s.orb[k]);});
   ROOT.innerHTML=h;
 }
 function poll(){fetch('/api/rg',{cache:'no-store'}).then(function(r){return r.json();}).then(render).catch(function(){BAR.textContent='Золото и RNG: ошибка загрузки данных';BAR.className='rgw-bar bad';});}
