@@ -179,3 +179,60 @@ def orb_exit(sym, c, risk_pct=0.2):
     return (f"{E_BELL} ORB · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
             f"{emo} {sym} ({d}) — {how}\n"
             f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * risk_pct, 2)}% депозита)")
+
+
+# ------------------------------------------------------------------ GOLD5 (модели M1..M5)
+_GF_WHY = {1: 'H4 FVG · касание · лимитка', 2: 'H4 FVG · слом структуры M5', 3: 'H4 FVG · только шорт · слом M5',
+           4: 'H1 FVG · инверсия M15 · Нью-Йорк', 5: 'H4 FVG · инверсия M5'}
+_GF_SC = (('Челлендж', 2.0), ('Funded', 1.0), ('Личный', 3.0))
+
+
+def _gf_risk(base):
+    return ' · '.join(f"{n} {base * k:g}%" for n, k in _GF_SC)
+
+
+def _gf_head(x, what, ts):
+    return f"{E_BELL} GOLD5 · {x['tag']} · {what} · {_dm(ts)} ({_tz()})"
+
+
+def _gf_dir(x):
+    return DIR_LONG if x['d'] == 1 else DIR_SHORT
+
+
+def gf_order(x):
+    """M1: выставлена лимитка на краю H4 FVG (до касания)."""
+    return (f"{_gf_head(x, 'ЛИМИТКА', x['t_sig'])}\n\n"
+            f"{E_WATCH} XAUUSD ({_gf_dir(x)}) — выставлен {'BUY' if x['d'] == 1 else 'SELL'} LIMIT на краю H4 FVG {_p(x['fvg'][0])} – {_p(x['fvg'][1])}\n\n"
+            f"Вход {_p(x['entry'])}\n"
+            f"Стоп: {_p(x['sl'])}\n"
+            f"{E_TARGET} Тейк {x['tp_R']:g}R: {_p(x['tp'])}\n"
+            f"Действует в лондонскую сессию, пока FVG не использован.\n"
+            f"{E_NEWS} Риск: {_gf_risk(x['risk'])} депозита")
+
+
+def gf_entry(x):
+    kind = 'сработал LIMIT' if x['kind'] == 'limit' else f"подтверждение: {_GF_WHY[x['model']].split(' · ', 1)[1]}"
+    be = f"\n{E_BE} Безубыток: стоп в {_p(x['entry'])} после +{x['be']:g}R" if x['be'] else ''
+    return (f"{_gf_head(x, 'ВХОД', x['t_entry'])}\n\n"
+            f"{E_ENTRY} XAUUSD ({_gf_dir(x)}) — {kind}\n\n"
+            f"Вход {_p(x['entry'])}\n"
+            f"Стоп: {_p(x['sl0'])}\n"
+            f"{E_TARGET} Тейк {x['tp_R']:g}R: {_p(x['tp'])}{be}\n"
+            f"Закрытие всего золота в 22:55 сервера, если не вышли раньше.\n"
+            f"{E_NEWS} Риск: {_gf_risk(x['risk'])} депозита")
+
+
+def gf_be(x):
+    return (f"{_gf_head(x, 'БЕЗУБЫТОК', x['t_be'])}\n\n"
+            f"{E_BE} XAUUSD ({_gf_dir(x)}) — цена прошла +{x['be']:g}R, стоп перенесён в {_p(x['entry'])}")
+
+
+def gf_exit(x):
+    r = x['res_R']; k = x['exit_kind']
+    word = {'TP': 'ТЕЙК', 'SL': 'СТОП', 'BE': 'БЕЗУБЫТОК', 'TIME': 'ЗАКРЫТИЕ 22:55'}[k]
+    ico = {'TP': '🟢', 'SL': '🔴', 'BE': E_BE, 'TIME': '🟡'}[k]
+    tail = {'TP': 'TP 🎯', 'SL': 'SL', 'BE': 'стоп в безубытке', 'TIME': 'закрыто по времени'}[k]
+    rk = x['risk']
+    res = ' · '.join(f"{n} {_r(r * rk * m, 2)}%" for n, m in _GF_SC)
+    return (f"{_gf_head(x, word, x['t_exit'])}\n\n{ico} XAUUSD ({_gf_dir(x)}) — {tail} по {_p(x['exit_px'])}\n"
+            f"{'💰' if r > 0 else '💸' if r < 0 else '➖'} Итог: {_r(r, 1)}R ({res} депозита)")
