@@ -643,6 +643,82 @@ def _risk_pct_for(win, sym=None):
         return base
 
 
+def _day_report(state, yday, tg, did):
+    """11.12.2026: единый отчёт дня за прошедший день (шлётся в 00:00 UTC+2/UTC+3, когда закрыты все системы, включая ORB NAS100 в 23:00).
+    Тип A, Тип C, RNG, GOLD, ORB — всегда; GOLD5 — только если были сделки (модель M1–M5 в скобках)."""
+    ystr = yday.strftime('%Y-%m-%d'); ydstr = yday.strftime('%d.%m.%Y')
+    sections, total = [], 0.0
+    had = False
+    for w in ('A', 'C'):
+        res = {s: state.get(f'{s}_{w}', {}) for s in syms_of(w) if state.get(f'{s}_{w}', {}).get('date') == ystr}
+        if not res:
+            sections.append((w, [], [])); continue
+        had = True
+        n, pct = result_of(res); total += pct
+        main_l = lines_for(w, res, closed=True)
+        for s_, r_ in res.items():
+            if r_.get('signal'):
+                _n, _p = result_of({s_: r_})
+                _tag = ' \u00b7 ' + ('+' if _p > 0 else ('\u2212' if _p < 0 else '')) + format(abs(_p), '.1f') + 'R' if (_p != 0 or '\u0411\u0423' in str(r_.get('note', ''))) else ''
+                main_l = [(l + _tag) if (f' {s_} (' in l and '\u0421\u041a\u0418\u041f' not in l.upper()) else l for l in main_l]
+        sections.append((w, main_l, []))
+    _rg_sum = 0.0; _ext = {}
+    try:
+        import pult_rg_tick as _rgt
+        _rg = _rgt.pull() or {}
+        _sd = lambda x: '\u043b\u043e\u043d\u0433' if x.get('side') in ('long', 'buy') else '\u0448\u043e\u0440\u0442'
+        _em = lambda r, eps: '\U0001F7E2' if r > eps else ('\U0001F534' if r < -eps else '\U0001F7E4')
+        _sg = lambda r: '+' if r > 0 else ('\u2212' if r < 0 else '')
+        for _typ, _nm in (('R', 'RNG'), ('G', 'GOLD'), ('F', 'GOLD5'), ('O', 'ORB')):
+            _ls = []; _sub = 0.0; _k = 0
+            for _x in _rg.get('hist') or []:
+                if _x.get('type') == _typ and _x.get('date_exit') == ystr:
+                    _r = float(_x.get('r') or 0); _k += 1; _sub += _r; had = True
+                    _res = str(_x.get('res') or '')
+                    if _typ == 'F':
+                        _res = {'TP': '\u0442\u0435\u0439\u043a', 'SL': '\u0441\u0442\u043e\u043f', 'BE': '\u0431\u0435\u0437\u0443\u0431\u044b\u0442\u043e\u043a', 'TIME': '\u0437\u0430\u043a\u0440\u044b\u0442\u0438\u0435 22:55'}.get(_res, _res)
+                        _who = f"{_x.get('symbol')} ({_sd(_x)}, {_x.get('model')})"
+                    else:
+                        _who = f"{_x.get('symbol')} ({_sd(_x)})"
+                    _tail = f" (+{abs(_r) * 0.2:.2f}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)".replace('+', _sg(_r) or '') if _typ == 'O' else ''
+                    _res = '\u0437\u0430\u043a\u0440\u044b\u0442\u043e \u0432 \u043a\u043e\u043d\u0446\u0435 \u0441\u0435\u0441\u0441\u0438\u0438' if (_typ == 'O' and _res == '\u0421\u0435\u0441\u0441\u0438\u044f') else _res
+                    _ls.append(f"{_em(_r, 0.05)} {_who} \u2014 {_res} \u00b7 {_sg(_r)}{abs(_r):.2f}R{_tail}" if _typ in ('O', 'F') else f"{_em(_r, 0.05)} {_who} \u2014 {_res} \u00b7 {_sg(_r)}{abs(_r):.1f}R")
+                    if _typ in ('O', 'F'): _ext[_nm] = _ext.get(_nm, 0.0) + _r
+            if _typ in ('R', 'G'):
+                _rg_sum += _sub
+            if _typ == 'G':
+                _p = (_rg.get('gold') or {}).get('pos')
+                if _p: _ls.append('\U0001F7E1 XAUUSD \u2014 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
+            elif _typ == 'R':
+                for _sy, _rr in (_rg.get('rng') or {}).items():
+                    if (_rr or {}).get('pos'): _ls.append(f'\U0001F7E1 {_sy} \u2014 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
+            if _typ in ('F', 'O') and _k:
+                _ls.append(f"\U0001F3AF \u0418\u0442\u043e\u0433 {_nm}: {_sg(_sub)}{abs(_sub):.2f}R" + (f" ({_sg(_sub)}{abs(_sub) * 0.2:.2f}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)" if _typ == 'O' else ''))
+            if _typ == 'F' and not _ls:
+                continue          # GOLD5 \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0431\u044b\u043b\u0438 \u0441\u0434\u0435\u043b\u043a\u0438
+            sections.append((_nm, _ls, []))
+    except Exception as e:
+        print('rg summary failed:', e)
+    total += _rg_sum
+    if not had:
+        return
+    _xt = []
+    _sgn = lambda v: '+' if v > 0 else ('\u2212' if v < 0 else '')
+    if 'ORB' in _ext: _xt.append("ORB " + _sgn(_ext['ORB']) + format(abs(_ext['ORB']) * 0.2, '.2f') + "% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
+    if 'GOLD5' in _ext: _xt.append("GOLD5 " + _sgn(_ext['GOLD5']) + format(abs(_ext['GOLD5']), '.1f') + "R")
+    tg(build_daily_summary(ydstr, sections, total, _xt).replace('\u041e\u0442\u0447\u0451\u0442 \u0434\u043d\u044f \u00b7 ' + ydstr, '\u041e\u0442\u0447\u0451\u0442 \u0434\u043d\u044f \u00b7 ' + ydstr + ' (' + daily_title_models(sections) + ')', 1))
+    did.append('summary')
+    try:
+        for w in ('A', 'C'):
+            for s_ in syms_of(w):
+                c = state.get(f'{s_}_{w}', {})
+                if c.get('date') == ystr and c.get('signal'):
+                    _hist_add(None, {'id': f"{ystr}_{s_}_{w}", 'result': c.get('note'), 'autopsy': c.get('autopsy')})
+    except Exception as e:
+        print('history result failed:', e)
+    state['_daily_summary'] = {'date': ydstr, 'sections': [[w, l, wl] for w, l, wl in sections], 'total_pct': total}
+
+
 def main(send=True):
     riga, off = lc.riga_now()
     today = riga.strftime('%Y-%m-%d'); dstr = riga.strftime('%d.%m.%Y'); t = riga.strftime('%H:%M')
@@ -834,63 +910,16 @@ def main(send=True):
                 if n and pct == 0: txt += "\n(результат сделки не закрыт на момент отчёта)"
                 tgw(w, txt); flags['close' + w] = True; did.append('close' + w)
                 text = text or f'окно {w} закрыто, отчёт отправлен'
-        if m >= 1140 and not flags.get('summary') and (flags.get('openA') or flags.get('openC')):
-            sections, total = [], 0.0
-            for w in ('A', 'C'):
-                res = {s: state.get(f'{s}_{w}', {}) for s in syms_of(w) if state.get(f'{s}_{w}', {}).get('date') == today}
-                if not res: continue
-                n, pct = result_of(res); total += pct
-                # 28.09.2026: к 19:00 оба окна уже закрыты — остатки НАБЛЮДАЕМ/ВЫНОС без
-                # сделки сворачиваем в СКИП (closed=True), отдельного раздела "Наблюдаем"
-                # в итоговом отчёте дня больше нет (по просьбе пользователя).
-                main_l = lines_for(w, res, closed=True)
-                # 01.12.2026: в строку сделки добавляем результат в R
-                for s_, r_ in res.items():
-                    if r_.get('signal'):
-                        _n, _p = result_of({s_: r_})
-                        _tag = ' · ' + ('+' if _p > 0 else ('\u2212' if _p < 0 else '')) + format(abs(_p), '.1f') + 'R' if (_p != 0 or 'БУ' in str(r_.get('note', ''))) else ''
-                        main_l = [(l + _tag) if (f' {s_} (' in l and 'СКИП' not in l.upper()) else l for l in main_l]
-                sections.append((w, main_l, []))
-            # 01.12.2026: RNG / GOLD в отчёт дня (закрытые сделки сегодняшнего дня + открытые)
-            _rg_sum = 0.0
-            try:
-                import pult_rg_tick as _rgt
-                _rg = _rgt.pull() or {}
-                _td = riga.strftime('%Y-%m-%d')
-                for _typ, _nm in (('R', 'RNG'), ('G', 'GOLD')):
-                    _ls = []
-                    for _x in _rg.get('hist') or []:
-                        if _x.get('type') == _typ and _x.get('date_exit') == _td:
-                            _r = float(_x.get('r') or 0); _rg_sum += _r
-                            _sg = '+' if _r > 0 else ('\u2212' if _r < 0 else '')
-                            _em = '🟢' if _r > 0.05 else ('🔴' if _r < -0.05 else '🟤')
-                            _sd = 'лонг' if _x.get('side') in ('long', 'buy') else 'шорт'
-                            _ls.append(_em + ' ' + str(_x.get('symbol')) + ' (' + _sd + ') — ' + str(_x.get('res') or '') + ' · ' + _sg + format(abs(_r), '.1f') + 'R')
-                    if _typ == 'G':
-                        _p = (_rg.get('gold') or {}).get('pos')
-                        if _p: _ls.append('🟡 XAUUSD — в сделке')
-                    else:
-                        for _sy, _rr in (_rg.get('rng') or {}).items():
-                            if (_rr or {}).get('pos'): _ls.append(f'🟡 {_sy} — в сделке')
-                    sections.append((_nm, _ls, []))
-            except Exception as e:
-                print('rg summary failed:', e)
-            sections_n = [x for x in sections if x[0] in NOTIFY_WIN or x[0] in ('RNG', 'GOLD')]
-            total_n = sum(result_of({s: state.get(f'{s}_{x[0]}', {}) for s in syms_of(x[0]) if state.get(f'{s}_{x[0]}', {}).get('date') == today})[1] for x in sections_n if x[0] in ('A', 'C')) + _rg_sum
-            tg(build_daily_summary(dstr, sections_n, total_n).replace('Отчёт дня · ' + dstr, 'Отчёт дня · ' + dstr + ' (' + daily_title_models(sections_n) + ')', 1))
-            flags['summary'] = True; did.append('summary'); text = text or 'отчёт дня отправлен'
-            # ДОБАВЛЕНО 29.09.2026: сохраняем отчёт дня в state (коммитится в репозиторий вместе
-            # с остальным state) — нужно странице Vercel, чтобы показывать тот же итог дня, что
-            # ушёл в Telegram, без пересчёта.
-            try:
-                for w in ('A', 'C'):
-                    for s_ in syms_of(w):
-                        c = state.get(f'{s_}_{w}', {})
-                        if c.get('date') == today and c.get('signal'):
-                            _hist_add(None, {'id': f"{today}_{s_}_{w}", 'result': c.get('note'), 'autopsy': c.get('autopsy')})
-            except Exception as e:
-                print('history result failed:', e)
-            state['_daily_summary'] = {'date': dstr, 'sections': [[w, l, wl] for w, l, wl in sections], 'total_pct': total}
+
+    # 11.12.2026 (решение владельца): единый отчёт дня в 00:00 (UTC+2/UTC+3) за прошедший день: Тип A, Тип C, RNG, GOLD, ORB и GOLD5 (если были сделки)
+    _yd = (riga - dt.timedelta(days=1)).date()
+    if m < 180 and _yd.weekday() < 5 and state.get('_day_report') != _yd.isoformat():
+        try:
+            _day_report(state, _yd, tg, did)
+            text = text or 'отчёт дня отправлен'
+        except Exception as e_:
+            print('day report failed:', e_)
+        state['_day_report'] = _yd.isoformat()
 
     # ДОБАВЛЕНО 29.09.2026: сделки, оставшиеся открытыми после закрытия своего окна (A → в окне C),
     # проверяем каждые 5 минут, чтобы SL/TP появлялся в карточке и Telegram сразу, а не в 22:00.
