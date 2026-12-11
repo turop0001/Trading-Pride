@@ -1,52 +1,90 @@
 [
  {
   "collection": "pult",
-  "doc_id": "AUDUSD_A",
+  "doc_id": "US500_C",
   "data": {
    "date": "2026-12-11",
-   "sym": "AUDUSD",
-   "window": "A",
-   "status": "skip",
+   "sym": "US500",
+   "window": "C",
+   "status": "entry",
    "direction": "🔻 SHORT",
-   "note": "СКИП (вынос больше 3 ATR)",
-   "reasons": [
-    "вынос больше 3 ATR"
-   ],
-   "price": 0.65305,
-   "boxH": 0.6519,
-   "boxL": 0.64834,
+   "note": "ВХОД (18:00, 7085.3)",
+   "reasons": [],
+   "price": 7089.2,
+   "boxH": 7077.6,
+   "boxL": 6986.6,
    "prevH": null,
    "prevL": null,
-   "signal": null,
+   "signal": {
+    "date": "2026-12-11",
+    "window": "C",
+    "time": "18:00",
+    "t_utc": "2026-12-11 16:00:00+00:00",
+    "entry": 7085.3,
+    "stop": 7093.8,
+    "tp": 7051.2,
+    "be_at": 7076.8,
+    "side": "short",
+    "rr": 4.0,
+    "trail": 1,
+    "lstep": 1.0,
+    "llag": 1.0,
+    "ver": 2,
+    "end_utc": "2026-12-11 20:00:00+00:00",
+    "ck": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "plus": [
+     12,
+     11
+    ],
+    "worse": [],
+    "ext": 7093.0,
+    "prob": "высокая",
+    "struct": "SHORT",
+    "sconf": "средняя",
+    "sscore": -2.0,
+    "sv": 2,
+    "src": "MT5"
+   },
    "trendH1": {
     "tr": "шорт",
-    "ratio": -1.4,
-    "pct": -1.06
+    "ratio": -2.65,
+    "pct": -4.28
    },
    "trendD1": {
     "tr": "шорт",
-    "ratio": -2.18,
-    "pct": -1.79
+    "ratio": -1.64,
+    "pct": -2.65
    },
-   "checked": "10:55"
+   "checked": "18:10"
   }
  },
  {
   "collection": "pult",
-  "doc_id": "UK100_A",
+  "doc_id": "UK100_C",
   "data": {
    "date": "2026-12-11",
    "sym": "UK100",
-   "window": "A",
-   "status": "skip",
-   "direction": "▲ LONG",
-   "note": "СКИП (вынос больше 3 ATR)",
-   "reasons": [
-    "вынос больше 3 ATR"
-   ],
-   "price": 10698.9,
-   "boxH": 10815.5,
-   "boxL": 10731.0,
+   "window": "C",
+   "status": "watch",
+   "direction": "—",
+   "note": "НАБЛЮДАЕМ",
+   "reasons": [],
+   "price": 10770.2,
+   "boxH": 10789.2,
+   "boxL": 10659.6,
    "prevH": null,
    "prevL": null,
    "signal": null,
@@ -60,152 +98,37 @@
     "ratio": 1.05,
     "pct": 1.16
    },
-   "checked": "10:25"
+   "checked": "18:10"
   }
  },
  {
   "collection": "pult",
-  "doc_id": "NAS100_A",
-  "data": {
-   "date": "2026-12-11",
-   "sym": "NAS100",
-   "window": "A",
-   "status": "prep",
-   "direction": "▲ LONG",
-   "note": "ВЫНОС (лоя Азии в 10:00): недостаточный вынос — ждём коридор",
-   "reasons": [],
-   "price": 25760.8,
-   "boxH": 25897.7,
-   "boxL": 25697.1,
-   "prevH": null,
-   "prevL": null,
-   "signal": null,
-   "trendH1": {
-    "tr": "шорт",
-    "ratio": -2.38,
-    "pct": -4.86
-   },
-   "trendD1": {
-    "tr": "боковик",
-    "ratio": -0.78,
-    "pct": -1.88
-   },
-   "checked": "11:20"
-  }
- },
- {
-  "collection": "pult",
-  "doc_id": "US30_A",
-  "data": {
-   "date": "2026-12-11",
-   "sym": "US30",
-   "window": "A",
-   "status": "entry",
-   "direction": "▲ LONG",
-   "note": "ВХОД (11:20, 48928)",
-   "reasons": [],
-   "price": 48930.0,
-   "boxH": 49151.0,
-   "boxL": 48930.0,
-   "prevH": null,
-   "prevL": null,
-   "signal": {
-    "date": "2026-12-11",
-    "window": "A",
-    "time": "11:20",
-    "t_utc": "2026-12-11 09:20:00+00:00",
-    "entry": 48928.0,
-    "stop": 48780.0,
-    "tp": 49521.0,
-    "side": "long",
-    "be_at": 49225.0,
-    "rr": 4.0,
-    "trail": 1,
-    "lstep": 2.0,
-    "llag": 2.0,
-    "ver": 2,
-    "end_utc": "2026-12-11 20:00:00+00:00",
-    "ck": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8
-    ],
-    "plus": [],
-    "worse": [],
-    "prob": "—",
-    "sw": 2.47,
-    "why": [
-     "Вынос лоя Азии в 10:00, к сигналу 2.47 ATR (№2, 3)",
-     "ВХОД 11:20: вынос 2.47 ATR, инверсия M5 FVG, стоп 48780 (экстремум ± 0,5 ATR), лесенка 2/2 без TP; выполнены пункты 1, 2, 3, 4, 5, 6, 7, 8"
-    ],
-    "src": "MT5"
-   },
-   "trendH1": {
-    "tr": "шорт",
-    "ratio": -2.95,
-    "pct": -4.01
-   },
-   "trendD1": {
-    "tr": "шорт",
-    "ratio": -2.31,
-    "pct": -3.02
-   },
-   "checked": "11:20"
-  }
- },
- {
-  "collection": "pult",
-  "doc_id": "USDJPY_A",
-  "data": {
-   "date": "2026-12-11",
-   "sym": "USDJPY",
-   "window": "A",
-   "status": "prep",
-   "direction": "▲ LONG",
-   "note": "ВЫНОС (лоя Азии в 10:00): нет FVG M5 — ждём появления",
-   "reasons": [],
-   "price": 161.073,
-   "boxH": 161.706,
-   "boxL": 161.161,
-   "prevH": null,
-   "prevL": null,
-   "signal": null,
-   "trendH1": {
-    "tr": "боковик",
-    "ratio": 0.56,
-    "pct": 0.24
-   },
-   "trendD1": {
-    "tr": "лонг",
-    "ratio": 2.45,
-    "pct": 1.26
-   },
-   "checked": "11:20"
-  }
- },
- {
-  "collection": "pult",
-  "doc_id": "GER40_A",
+  "doc_id": "GER40_C",
   "data": {
    "date": "2026-12-11",
    "sym": "GER40",
-   "window": "A",
-   "status": "skip",
+   "window": "C",
+   "status": "watch",
    "direction": "—",
-   "note": "СКИП (Тип A по GER40 отключён с 06.11; GER40 работает в окне C)",
+   "note": "НАБЛЮДАЕМ",
    "reasons": [],
-   "price": null,
-   "boxH": null,
-   "boxL": null,
+   "price": 25220.6,
+   "boxH": 25258.6,
+   "boxL": 24880.6,
    "prevH": null,
    "prevL": null,
    "signal": null,
-   "checked": "11:20"
+   "trendH1": {
+    "tr": "шорт",
+    "ratio": -2.23,
+    "pct": -2.99
+   },
+   "trendD1": {
+    "tr": "боковик",
+    "ratio": -0.21,
+    "pct": -0.29
+   },
+   "checked": "18:10"
   }
  },
  {
@@ -213,11 +136,11 @@
   "doc_id": "last",
   "data": {
    "date": "2026-12-11",
-   "window": "A",
-   "time": "11:20",
-   "text": "изменилось: US30",
+   "window": "C",
+   "time": "18:10",
+   "text": "изменилось: US500",
    "changed": [
-    "US30"
+    "US500"
    ],
    "log": [
     {
@@ -347,6 +270,101 @@
      "text": "изменилось: US30",
      "lines": [
       "🟢 US30 (▲ LONG) — ВХОД в 11:20"
+     ]
+    },
+    {
+     "date": "2026-12-11",
+     "time": "11:50",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "11:50",
+     "window": "A",
+     "text": "изменилось: USDJPY",
+     "lines": [
+      "⚪ USDJPY (▲ LONG) — СКИП"
+     ]
+    },
+    {
+     "date": "2026-12-11",
+     "time": "12:59",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "13:00",
+     "window": "—",
+     "text": "окно A закрыто, отчёт отправлен",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "16:30",
+     "window": "C",
+     "text": "отчёт открытия окна отправлен",
+     "lines": [
+      "🟡 US500 (—) — НАБЛЮДАЕМ",
+      "🟡 UK100 (—) — НАБЛЮДАЕМ",
+      "🟡 GER40 (—) — НАБЛЮДАЕМ"
+     ]
+    },
+    {
+     "date": "2026-12-11",
+     "time": "17:50",
+     "window": "C",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "17:50",
+     "window": "C",
+     "text": "изменилось: US500",
+     "lines": [
+      "⚪ US500 (🔻 SHORT) — СКИП"
+     ]
+    },
+    {
+     "date": "2026-12-11",
+     "time": "17:53",
+     "window": "C",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "17:53",
+     "window": "C",
+     "text": "MT5 не отвечает с 17:48 — анализ приостановлен",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "18:02",
+     "window": "C",
+     "text": "MT5 снова на связи: простой 13 мин (17:48–18:02), карточки пересчитаны",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "18:10",
+     "window": "C",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-11",
+     "time": "18:10",
+     "window": "C",
+     "text": "изменилось: US500",
+     "lines": [
+      "⚠️ US500 (🔻 SHORT) — ВЫНОС",
+      "🟢 US500 (🔻 SHORT) — ВХОД в 18:00"
      ]
     }
    ]
