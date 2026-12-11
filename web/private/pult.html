@@ -1344,8 +1344,9 @@ function rgOrbCard(sym,x,s){
   if(d.price!=null)rows.push(['Цена',rgf(d.price)]);
   if(d.hi!=null){rows.push(['Диапазон',rgf(d.lo)+' – '+rgf(d.hi)+' · ширина (1R) '+rgf(d.R)]);}
   if(d.state==='orders'||p||c){
-    rows.push(['BUY STOP',rgf(d.hi)+' · стоп '+rgf(d.lo)+' · тейк 4R '+rgf(d.tp_buy)]);
-    rows.push(['SELL STOP',rgf(d.lo)+' · стоп '+rgf(d.hi)+' · тейк 4R '+rgf(d.tp_sell)]);}
+    var sd_=d.sides||{};
+    rows.push(['BUY STOP',sd_.buy===false?'не ставим: цена уже у границы '+rgf(d.hi):rgf(d.hi)+' · стоп '+rgf(d.lo)+' · тейк 4R '+rgf(d.tp_buy)]);
+    rows.push(['SELL STOP',sd_.sell===false?'не ставим: цена уже у границы '+rgf(d.lo):rgf(d.lo)+' · стоп '+rgf(d.hi)+' · тейк 4R '+rgf(d.tp_sell)]);}
   if(d.state==='orders'&&d.dist_hi!=null)rows.push(['До границ','вверх '+rgf(d.dist_hi,1)+' · вниз '+rgf(d.dist_lo,1)+' пт']);
   var q=p||c;if(q){rows.push(['Вход',rgf(q.entry)+' · '+rgdt(q.t)]);rows.push(['Стоп',rgf(q.sl)]);rows.push(['Тейк 4R',rgf(q.tp)]);}
   if(d.hi!=null)rows.push(['Закрыть всё до',rgtm(d.t_close)]);

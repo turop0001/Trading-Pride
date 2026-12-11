@@ -144,6 +144,21 @@ def _orb_title(sym):
     return 'NAS100' if sym == 'NAS100' else 'GER40'
 
 
+def _orb_sides(d):
+    """11.12.2026: только те ордера, которые советник реально ставит (если цена уже у границы — эту сторону пропускает)."""
+    sd = d.get('sides') or {}
+    out = ''
+    if sd.get('buy', True):
+        out += f"BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])} · {E_TARGET} тейк 4R {_p(d['tp_buy'])}\n"
+    else:
+        out += f"BUY STOP не ставим: цена уже у верхней границы {_p(d['hi'])}\n"
+    if sd.get('sell', True):
+        out += f"SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])} · {E_TARGET} тейк 4R {_p(d['tp_sell'])}\n"
+    else:
+        out += f"SELL STOP не ставим: цена уже у нижней границы {_p(d['lo'])}\n"
+    return out
+
+
 def orb_orders(sym, d):
     """Диапазон открытия готов — выставить ордера (для ручной торговли и справки по советнику)."""
     lots = lots_line(d.get('lots') or {})
@@ -152,8 +167,7 @@ def orb_orders(sym, d):
         lots = lots_line({str(x): orb_lots(x, d['R']) for x in DEPOSITS})
     return (f"{E_BELL} ORB · ордера · {_dm(d['t_range_end'])} ({_tz()})\n\n"
             f"{E_WATCH} {sym} — диапазон открытия готов: {_p(d['lo'])} – {_p(d['hi'])} (ширина {_p(d['R'])})\n\n"
-            f"BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])} · {E_TARGET} тейк 4R {_p(d['tp_buy'])}\n"
-            f"SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])} · {E_TARGET} тейк 4R {_p(d['tp_sell'])}\n"
+            f"{_orb_sides(d)}"
             f"Лот: {lots}\n"
             f"{E_NEWS} Один вход в день. Сработал один — второй ордер удалить. Ордера и позицию закрыть до {_hm(d['t_close'])}.")
 

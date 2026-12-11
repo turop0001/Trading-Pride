@@ -13,6 +13,9 @@ import math
 from zoneinfo import ZoneInfo
 
 ORB = dict(RISK_PCT=0.2, RISK_PCT_FUNDED=0.2, M=4.0)
+# 11.12.2026: как в советнике — ордер ставится, только если цена в момент выставления дальше границы не меньше минимальной дистанции брокера
+# (SYMBOL_TRADE_STOPS_LEVEL). Точное значение для FTMO не проверено; 3 пункта — рабочее допущение (11.12 GER40: 1 пункт от лоя → sell stop не выставлен).
+STOPS_LVL = 3.0
 SYMS = {
     'NAS100': dict(tz='America/New_York', open=(9, 30), K=30, close=(16, 0), label='NAS100'),
     'GER40': dict(tz='Europe/Berlin', open=(9, 0), K=60, close=(17, 30), label='GER40'),
@@ -65,12 +68,17 @@ def _day(sym, cfg, m5, t_m5, day, now_ts):
         return out
     out['state'] = 'orders'
     pos = None
+    ok_b = ok_s = True
+    if i1 < len(m5) and m5[i1][0] == tr:      # цена в момент выставления ≈ открытие первой свечи после диапазона
+        o0 = m5[i1][1]
+        ok_b, ok_s = (hi - o0) >= STOPS_LVL, (o0 - lo) >= STOPS_LVL
+    out['sides'] = {'buy': ok_b, 'sell': ok_s}
     for b in m5[i1:i2]:
         t, o, h, l, c = b
         if t > now_ts + 300:
             break
         if pos is None and 'closed' not in out:
-            fb, fs = h >= hi, l <= lo
+            fb, fs = ok_b and h >= hi, ok_s and l <= lo
             if fb and fs:
                 fb = abs(hi - o) <= abs(o - lo)
                 fs = not fb
