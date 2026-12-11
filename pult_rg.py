@@ -377,7 +377,12 @@ def run(feed, now_ts):
         orb = pult_orb.run(feed, now_ts)
     except Exception as e:
         orb = {'ok': False, 'why': 'ошибка расчёта: ' + str(e)[:80]}
-    return {'gold': gold, 'rng': rng_run(feed, now_ts), 'orb': orb, 'upd': now_ts}
+    try:
+        import pult_gf
+        gf = pult_gf.run(feed, now_ts)
+    except Exception as e:
+        gf = {'ok': False, 'why': 'ошибка расчёта: ' + str(e)[:80], 'trades': []}
+    return {'gold': gold, 'rng': rng_run(feed, now_ts), 'orb': orb, 'gf': gf, 'upd': now_ts}
 
 
 if __name__ == '__main__':

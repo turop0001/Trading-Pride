@@ -184,6 +184,7 @@ def orb_exit(sym, c, risk_pct=0.2):
 # ------------------------------------------------------------------ GOLD5 (модели M1..M5)
 _GF_WHY = {1: 'H4 FVG · касание · лимитка', 2: 'H4 FVG · слом структуры M5', 3: 'H4 FVG · только шорт · слом M5',
            4: 'H1 FVG · инверсия M15 · Нью-Йорк', 5: 'H4 FVG · инверсия M5'}
+_GF_CONF = {2: 'слом структуры M5', 3: 'слом структуры M5', 4: 'инверсия FVG на M15', 5: 'инверсия FVG на M5'}
 _GF_SC = (('Челлендж', 2.0), ('Funded', 1.0), ('Личный', 3.0))
 
 
@@ -211,7 +212,7 @@ def gf_order(x):
 
 
 def gf_entry(x):
-    kind = 'сработал LIMIT' if x['kind'] == 'limit' else f"подтверждение: {_GF_WHY[x['model']].split(' · ', 1)[1]}"
+    kind = 'сработал LIMIT' if x['kind'] == 'limit' else f"подтверждение: {_GF_CONF[x['model']]}"
     be = f"\n{E_BE} Безубыток: стоп в {_p(x['entry'])} после +{x['be']:g}R" if x['be'] else ''
     return (f"{_gf_head(x, 'ВХОД', x['t_entry'])}\n\n"
             f"{E_ENTRY} XAUUSD ({_gf_dir(x)}) — {kind}\n\n"

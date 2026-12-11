@@ -129,6 +129,20 @@ def events(res, prev_seen, silent):
             ev.append((f"O:entry:{sym}:{d['day']}", N.orb_entry(sym, p)))
         if d.get('closed'):
             ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, d['closed'])))
+    gf = res.get('gf') or {}
+    _now2 = int(res.get('upd') or time.time())
+    for x in gf.get('trades') or []:
+        if x['t_sig'] < _now2 - 36 * 3600:           # старое (артефакт окна данных) не шлём
+            continue
+        i = x['id']
+        if x['kind'] == 'limit' and x['status'] in ('pending', 'open', 'closed'):
+            ev.append((f"F:ord:{i}", N.gf_order(x)))
+        if x.get('t_entry'):
+            ev.append((f"F:entry:{i}", N.gf_entry(x)))
+        if x.get('t_be') and x['exit_kind'] != 'BE':
+            ev.append((f"F:be:{i}", N.gf_be(x)))
+        if x['status'] == 'closed':
+            ev.append((f"F:exit:{i}", N.gf_exit(x)))
     out = []
     for key, txt in ev:
         if key in prev_seen:
@@ -161,6 +175,12 @@ def _hist(old, res):
     for sym, o in (res.get('orb') or {}).items():
         for c in (o.get('closed') or []):
             add(f"O:{sym}:{c['t']}:{c['t_exit']}", 'O', sym, c)
+    for c in ((res.get('gf') or {}).get('trades') or []):
+        if c['status'] == 'closed' and f"F:{c['id']}" not in have:
+            have.add(f"F:{c['id']}")
+            h.append(dict(k=f"F:{c['id']}", type='F', symbol='XAUUSD', model=c['tag'], side='long' if c['d'] == 1 else 'short',
+                          t=int(c['t_entry']), t_exit=int(c['t_exit']), date=_riga_date(c['t_entry']), date_exit=_riga_date(c['t_exit']),
+                          res=str(c['exit_kind']), r=round(float(c['res_R'] or 0), 2), entry=c['entry'], sl=c['sl0'], tp=c['tp'], exit=c['exit_px']))
     h.sort(key=lambda x: x['t_exit'])
     return h
 
@@ -198,7 +218,7 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
                 continue          # не доставлено — попробуем в следующий тик
         seen.append(key)
     st['hist'] = _hist(prev.get('hist'), res)
-    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), seen=seen[-KEEP_SEEN:],
+    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), seen=seen[-KEEP_SEEN:],
                    mt5={'online': True, 'ok_at': int(time.time())}))
     print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")
     if do_push:

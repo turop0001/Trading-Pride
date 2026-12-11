@@ -1746,7 +1746,7 @@ renderHist();
   function mergeRG(){HIST=(HIST||[]).filter(function(h){return !h.rg;}).concat(RGH);}
   function rgSgn(r){return (r>0.05?'+':r<-0.05?'\u2212':'')+Math.abs(Math.round(r*10)/10);}
   function loadRG(){fetch('/api/rg',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
-    RGH=((j&&j.hist)||[]).map(function(x){var r=+x.r||0,nm=x.type==='G'?'GOLD':x.type==='O'?'ORB':'RNG';
+    RGH=((j&&j.hist)||[]).map(function(x){var r=+x.r||0,nm=x.type==='G'?'GOLD':x.type==='F'?'GOLD5 '+(x.model||''):x.type==='O'?'ORB':'RNG';
       return {id:'rg_'+x.k,rg:true,date:x.date,symbol:x.symbol,type:nm,side:x.side,r:r,entry:x.entry,stop:x.sl,target:x.tp,
         result:'ВХОД \u2192 '+(r>0.05?'TP '+rgSgn(r)+'R':r<-0.05?'SL '+rgSgn(r)+'R':'БУ 0R')+(x.res&&x.res!=='TP'&&x.res!=='SL'?' · '+x.res:'')};});
     mergeRG();redraw();repSum();renderStats();}).catch(function(){});}

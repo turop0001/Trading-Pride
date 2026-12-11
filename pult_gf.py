@@ -434,14 +434,20 @@ def to_utc(trs):
     return res
 
 
-def run(feed, now_ts):
-    """Точка входа Пульта: feed — словарь {symbol: {'M5': [...], 'H1': [...], 'D1': [...]}} (как у pult_rg)."""
-    sym = None
-    for k in feed:
-        if k.upper().startswith('XAUUSD'): sym = k; break
-    if sym is None: return dict(ok=False, trades=[])
-    f = feed[sym]
-    m5 = f.get('M5') or f.get('m5'); h1 = f.get('H1') or f.get('h1'); d1 = f.get('D1') or f.get('d1')
-    if not m5: return dict(ok=False, trades=[])
-    trs = simulate(m5, h1, d1, now_ts)
-    return dict(ok=True, trades=to_utc(trs), now=now_ts)
+def run(feed, now_ts, keep_h=120):
+    """Точка входа Пульта: feed['syms']['XAUUSD'] = {'M5','H1','D1'}. Возвращает состояние GOLD5 для карточек и уведомлений."""
+    g = ((feed or {}).get('syms') or {}).get('XAUUSD') or {}
+    m5, h1, d1 = g.get('M5') or [], g.get('H1') or [], g.get('D1') or []
+    if len(m5) < 300 or len(h1) < 100:
+        return dict(ok=False, why='мало свечей XAUUSD в фиде', trades=[])
+    trs = to_utc(simulate(m5, h1, d1 if len(d1) >= 20 else None, now_ts))
+    lim = now_ts - keep_h * 3600
+    out = []
+    for x in trs:
+        if x['status'] in ('open', 'pending') or (x.get('t_exit') or x['t_sig']) >= lim:
+            y = dict(x); y['fvg'] = list(y['fvg'])
+            out.append(y)
+    price = m5[-1][4]
+    return dict(ok=True, price=price, price_t=m5[-1][0] + 300, trades=out,
+                open=[x for x in out if x['status'] == 'open'], pending=[x for x in out if x['status'] == 'pending'],
+                closed=[x for x in out if x['status'] == 'closed'][-30:])
