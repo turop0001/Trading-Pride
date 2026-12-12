@@ -85,6 +85,9 @@ def frames(canon):
     return m5, h1
 
 
+CH = {}
+
+
 def draw(kind, d, tr, canon, sysname, base):
     from matplotlib.patches import Rectangle
     t_in = pd.Timestamp(tr['to'], unit='s', tz='UTC'); t_out = pd.Timestamp(tr['tc'], unit='s', tz='UTC')
@@ -103,6 +106,9 @@ def draw(kind, d, tr, canon, sysname, base):
         w = d[(d.index >= t_in - pd.Timedelta(days=5)) & (d.index <= t_out + pd.Timedelta(hours=3))]
     w = w[['Open', 'High', 'Low', 'Close']].dropna()
     if len(w) < 20: return None
+    CH[kind] = [[int(t.timestamp()), round(float(r.Open), 6), round(float(r.High), 6), round(float(r.Low), 6), round(float(r.Close), 6)]
+                for t, r in zip(w.index, w.itertuples())]
+    CH['off'] = off; CH['dec'] = dec
     fig, ax = plt.subplots(figsize=(13, 6.2), dpi=110)
     S._candles(ax, w, 0.6 if kind == 'm5' else 0.62)
     S._sessions(ax, w, off, 0.6 if kind == 'm5' else 0.45, kind == 'm5')
@@ -148,6 +154,7 @@ def main():
                 continue
             sysname = system_of(tr.get('magic'), tr.get('comment'))
             e = {'sym': canon, 'sys': sysname, 'tc': tr['tc']}
+            CH.clear()
             try:
                 if m5 is not None:
                     p = draw('m5', m5, tr, canon, sysname, key)
@@ -158,6 +165,15 @@ def main():
             except Exception as ex:
                 print('draw failed', key, repr(ex)[:200]); continue
             if e.get('m5') or e.get('h1'):
+                net = tr['profit'] + tr['comm'] + tr['swap']
+                J = {'sym': canon, 'sys': sysname, 'side': tr['side'], 'open': tr['open'], 'close': tr['close'],
+                     'sl': tr.get('sl') or 0, 'tp': tr.get('tp') or 0, 'to': tr['to'], 'tc': tr['tc'], 'net': round(net, 2),
+                     'lot': tr.get('lot'), 'off': CH.get('off', 2), 'dec': CH.get('dec', 2),
+                     'title': f"{LABEL.get(canon, canon)} · {sysname or 'сделка'} · {'LONG' if tr['side'] == 'buy' else 'SHORT'}",
+                     'm5': CH.get('m5', []), 'h1': CH.get('h1', [])}
+                jp = os.path.join(WT, OUT, key + '.json')
+                json.dump(J, open(jp, 'w', encoding='utf-8'), separators=(',', ':'))
+                e['json'] = f'{OUT}/{key}.json'
                 idx[key] = e; new += 1
     print('новых сделок со скринами:', new)
     if not new and not any('skip' in v for v in idx.values()):
