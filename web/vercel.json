@@ -4,10 +4,11 @@
       "feed": false,
       "state": false,
       "rg": false,
-      "channel": false
+      "channel": false,
+      "trade-shots": false
     }
   },
-  "ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; git diff --quiet $VERCEL_GIT_PREVIOUS_SHA HEAD -- .",
+  "ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; git diff --quiet $VERCEL_GIT_PREVIOUS_SHA HEAD -- . 2>/dev/null && exit 0; exit 1",
   "crons": [
     {
       "path": "/api/prices",

@@ -349,7 +349,10 @@ function allTrades(){
 const SYS_ALL=["-","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"];
 /* авто-скрины M5/H1 из архива Пульта (state/history.json: shots по ключу дата_символ_тип) */
 let SHOTMAP=null,shotT=0;
-async function loadShots(){if(!KEY||Date.now()-shotT<600000)return;shotT=Date.now();
+let TSHOT=null;
+async function loadShots(){if(Date.now()-shotT<600000)return;shotT=Date.now();
+ try{const r=await fetch("https://raw.githubusercontent.com/turop0001/Trading-Pride/trade-shots/trade_shots/index.json?t="+Math.floor(Date.now()/600000),{cache:"no-store"});if(r.ok){TSHOT=await r.json();if(S)render()}}catch(e){}
+ if(!KEY)return;
  try{const r=await fetch("/api/history",{headers:HD,cache:"no-store"});if(!r.ok)return;const j=await r.json();const m={};
   for(const h of (j.items||[]))if(h&&h.id&&h.shots)m[h.id]=h.shots;SHOTMAP=m;if(S)render()}catch(e){}}
 /* просмотр скринов поверх страницы: M5 / H1, масштаб +/−, Esc */
@@ -373,8 +376,11 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 const SYMCAN={US100:"NAS100",USTEC:"NAS100",NAS100:"NAS100",DE40:"GER40",GER40:"GER40"};
 function canSym(x){x=String(x||"").toUpperCase().replace(/\.(CASH|CFD)$/,"");return SYMCAN[x]||x}
 function rigaDay(ms){try{return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Riga"}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
-function autoShot(t,k){if(!SHOTMAP||!t||!/^(A|C)$/.test(t.sys||""))return"";const sy=canSym(t.sym);
- for(const ms of [t.to||t.tc,t.tc]){const sh=SHOTMAP[rigaDay(ms)+"_"+sy+"_"+t.sys];if(sh&&sh[k])return"https://raw.githubusercontent.com/turop0001/Trading-Pride/state/"+sh[k]}return""}
+function autoShot(t,k){if(!t)return"";
+ if(SHOTMAP&&/^(A|C)$/.test(t.sys||"")){const sy=canSym(t.sym);
+  for(const ms of [t.to||t.tc,t.tc]){const sh=SHOTMAP[rigaDay(ms)+"_"+sy+"_"+t.sys];if(sh&&sh[k])return"https://raw.githubusercontent.com/turop0001/Trading-Pride/state/"+sh[k]}}
+ if(TSHOT&&t.pos){const a=S&&S.accounts.find(x=>x.id===t.acc);const e=a&&a.login?TSHOT[String(a.login)+"_"+t.pos]:null;
+  if(e&&e[k])return"https://raw.githubusercontent.com/turop0001/Trading-Pride/trade-shots/"+e[k]}return""}
 function sysFromMagic(mg,cm){mg=+mg||0;cm=String(cm||"");
  if(mg===770083)return/PTC/.test(cm)?"C":"A";
  if(mg===770082||mg===770077)return"C";
