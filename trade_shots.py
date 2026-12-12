@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 import shots as S          # готовые рисовалки Пульта (свечи, сессии, зоны, FVG)
 import live_check as lc    # свечи брокера из фида MT5
+import pult_orb as ORBM    # правила ORB (диапазон открытия)
 
 WT = os.path.join(ROOT, '_ts')
 BR = 'trade-shots'
@@ -144,7 +145,7 @@ def main():
     now = time.time(); new = 0
     for login, rec in (ea.get('byLogin') or {}).items():
         todo = [t for t in (rec.get('trades') or []) if t.get('tc') and t['tc'] >= now - DAYS * 86400 and t.get('to')
-                and f"{login}_{t['pos']}" not in idx]
+                and (f"{login}_{t['pos']}" not in idx or (idx[f"{login}_{t['pos']}"].get('v') != 2 and 'skip' not in idx[f"{login}_{t['pos']}"]))]
         for tr in todo:
             key = f"{login}_{tr['pos']}"
             canon = CANON.get(str(tr['sym']).upper(), str(tr['sym']).upper())
@@ -153,7 +154,7 @@ def main():
                 if canon not in lc.TICKERS: idx[key] = {'skip': 'нет свечей брокера для ' + canon, 'sym': canon}
                 continue
             sysname = system_of(tr.get('magic'), tr.get('comment'))
-            e = {'sym': canon, 'sys': sysname, 'tc': tr['tc']}
+            e = {'sym': canon, 'sys': sysname, 'tc': tr['tc'], 'v': 2}
             CH.clear()
             try:
                 if m5 is not None:
@@ -171,6 +172,16 @@ def main():
                      'lot': tr.get('lot'), 'off': CH.get('off', 2), 'dec': CH.get('dec', 2),
                      'title': f"{LABEL.get(canon, canon)} · {sysname or 'сделка'} · {'LONG' if tr['side'] == 'buy' else 'SHORT'}",
                      'm5': CH.get('m5', []), 'h1': CH.get('h1', [])}
+                try:
+                    if sysname == 'ORB' and canon in ORBM.SYMS and m5 is not None:
+                        cfg = ORBM.SYMS[canon]
+                        day = pd.Timestamp(tr['to'], unit='s', tz='UTC').tz_convert(cfg['tz']).date()
+                        o0, o1, oc = ORBM._day_bounds(day, cfg)
+                        rg = m5[(m5.index >= pd.Timestamp(o0, unit='s', tz='UTC')) & (m5.index < pd.Timestamp(o1, unit='s', tz='UTC'))]
+                        if len(rg):
+                            J['orb'] = {'t0': o0, 't1': o1, 'end': oc, 'k': cfg['K'], 'hi': round(float(rg.High.max()), 6), 'lo': round(float(rg.Low.min()), 6)}
+                except Exception as ex:
+                    print('orb range failed', key, repr(ex)[:120])
                 jp = os.path.join(WT, OUT, key + '.json')
                 json.dump(J, open(jp, 'w', encoding='utf-8'), separators=(',', ':'))
                 e['json'] = f'{OUT}/{key}.json'
