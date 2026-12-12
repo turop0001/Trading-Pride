@@ -368,7 +368,7 @@ function iChart(box,J){
  const cs=getComputedStyle(document.documentElement),C=(v,d)=>cs.getPropertyValue(v).trim()||d;
  const cv=document.createElement("canvas");cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair";box.innerHTML="";box.appendChild(cv);
  const ctx=cv.getContext("2d");let tf=J.m5&&J.m5.length?"m5":"h1",B=J[tf]||[],vi0=0,vn=10,mx=-1,my=-1,drag=null;const ptr=new Map();let pinch=0;
- const PR=70,PB=24,PT=64,LW=168,off=(J.off==null?2:J.off)*3600,dec=J.dec==null?2:J.dec;
+ const PR=70,PB=24,PT=64,LW=300,off=(J.off==null?2:J.off)*3600,dec=J.dec==null?2:J.dec;
  const p2=n=>String(n).padStart(2,"0"),L=t=>new Date((t+off)*1000);
  const fT=t=>{const d=L(t);return p2(d.getUTCDate())+"."+p2(d.getUTCMonth()+1)+" "+p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())};
  const hh=t=>{const d=L(t);return d.getUTCHours()+d.getUTCMinutes()/60};
@@ -414,7 +414,7 @@ const PC={};
   const P=pre(tf);
   for(const q of P.bx){if(q.e<i0||q.b>i1)continue;const x0=X(q.b)-bw/2,x1=X(q.e)+bw/2,y0=Y(q.hi),y1=Y(q.lo);
    ctx.globalAlpha=.09;ctx.fillStyle=q.s[3];ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=.55;ctx.strokeStyle=q.s[3];ctx.lineWidth=1;ctx.strokeRect(Math.round(x0)+.5,Math.round(y0)+.5,x1-x0,y1-y0);ctx.globalAlpha=1;
-   ctx.fillStyle=q.s[3];ctx.font="bold 11px system-ui,sans-serif";ctx.fillText(q.s[0],Math.max(x0,0)+4,Math.max(PT+11,y0-5))}
+   ctx.fillStyle=q.s[3];ctx.font="bold 11px system-ui,sans-serif";ctx.fillText(q.s[0],Math.max(x0,0)+4,PT+13)}
   const st=nice((hi-lo)/6);
   /* зоны позиции */
   const ie=idx(J.to),ix=Math.max(ie,idx(J.tc)),xa=X(ie),xb=Math.max(X(ix)+bw/2,xa+8);
@@ -424,7 +424,7 @@ const PC={};
    const oth=cand.filter(z=>z!==ent).sort((p,q)=>dist(p)-dist(q)).slice(0,3);
    const dz=(z,main)=>{const x0=X(z.b)-bw/2,x1=main?xb:xa+bw/2,y0=Y(z.hi),y1=Y(z.lo),c=z.dir>0?"#049981":"#e53935";
     ctx.globalAlpha=main?.30:.14;ctx.fillStyle=c;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=main?1:.5;ctx.strokeStyle=c;ctx.lineWidth=main?1.6:1;ctx.setLineDash(main?[]:[4,3]);ctx.strokeRect(Math.round(x0)+.5,Math.round(y0)+.5,x1-x0,y1-y0);ctx.setLineDash([]);ctx.globalAlpha=1;
-    ctx.fillStyle=c;ctx.font=(main?"bold ":"")+"11px system-ui,sans-serif";ctx.fillText((main?"FVG входа ":"FVG ")+(z.dir>0?"▲ ":"▼ ")+tf.toUpperCase(),Math.max(x0,0)+5,(z.dir>0?y1-5:y0+13))};
+    if(main){ctx.fillStyle=c;ctx.font="bold 11px system-ui,sans-serif";ctx.fillText("FVG входа "+(z.dir>0?"▲":"▼"),Math.max(x0,0)+2,z.dir>0?y1+12:y0-4)}};
    for(const z of oth)dz(z,0);if(ent)dz(ent,1)}
   /* ORB: диапазон открытия */
   if(J.orb){const o=J.orb,i0b=firstIdx(o.t0),i1b=idx(o.t1-1),x0=X(i0b)-bw/2,x1=X(i1b)+bw/2,y0=Y(o.hi),y1=Y(o.lo),xe=Math.max(x1,X(idx(o.end))+bw/2);
@@ -448,9 +448,9 @@ const PC={};
   /* плашки уровней - справа, не на свечах */
   const pills=lv.map(([v,c,n])=>({y:Y(v),c,t:n}));if(J.orb){pills.push({y:Y(J.orb.hi),c:"#6d4c41",t:"BUY STOP "+J.orb.hi.toFixed(dec)});pills.push({y:Y(J.orb.lo),c:"#6d4c41",t:"SELL STOP "+J.orb.lo.toFixed(dec)})}
   if(J.be)pills.push({y:Y(J.be),c:"#8d5a2b",t:"БУ "+J.be.toFixed(dec)});
+  pills.push({y:qy,c:oc,t:f2(J.close)+" → "+rtx+" · "+(J.net>=0?"+":"")+J.net.toFixed(2)+"$"});
   pills.sort((a,b)=>a.y-b.y);for(let i=1;i<pills.length;i++)if(pills[i].y-pills[i-1].y<22)pills[i].y=pills[i-1].y+22;
   ctx.font="bold 11.5px system-ui,sans-serif";for(const p of pills){if(p.y<PT||p.y>PT+ph)continue;const tw=ctx.measureText(p.t).width+14,x=pw-tw-6;ctx.fillStyle=p.c;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,p.y-10,tw,20,5):ctx.rect(x,p.y-10,tw,20);ctx.fill();ctx.fillStyle="#fff";ctx.fillText(p.t,x+7,p.y+4)}
-  {const t=f2(J.close)+"   →   "+rtx+"  ·  "+(J.net>=0?"+":"")+J.net.toFixed(2)+"$",tw=ctx.measureText(t).width+16;let x=Math.min(pw-tw-6,Math.max(4,qx-tw-10)),y=Math.min(PT+ph-24,Math.max(PT+4,qy-10));ctx.fillStyle=oc;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,tw,22,5):ctx.rect(x,y,tw,22);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 12px system-ui,sans-serif";ctx.fillText(t,x+8,y+15)}
   /* оси */
   ctx.fillStyle=card;ctx.fillRect(pw,0,PR,H);ctx.fillRect(0,H-PB,W,PB);ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(pw+.5,PT);ctx.lineTo(pw+.5,H-PB);ctx.moveTo(0,H-PB+.5);ctx.lineTo(pw,H-PB+.5);ctx.stroke();
   ctx.fillStyle=mut;ctx.font="11px system-ui,sans-serif";for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)ctx.fillText(v.toFixed(dec),pw+6,Y(v)+4);
