@@ -68,8 +68,10 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-off
 .acc.s-p1{--sc:var(--blue)}.acc.s-p2{--sc:var(--acc)}.acc.s-fund{--sc:var(--up)}.acc.s-pers{--sc:var(--vio)}
 .acc.s-plan{--sc:var(--dim);border-style:dashed;background:transparent}
 .acc.s-fail,.acc.s-closed{--sc:var(--dn);opacity:.6}
-.acc .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.acc .t b{font-size:15px;font-weight:600}
+.acc .t{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:26px}
+.acc .t>*{flex-shrink:0}
+.acc .t b{font-size:15px;font-weight:600;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc .t .sp{flex:1 1 0;min-width:4px}
 .acc .bal{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:4px}
 .acc .bal b{font-size:26px;font-weight:500;letter-spacing:-.02em}
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding-block:3px;border-top:1px solid var(--line)}
