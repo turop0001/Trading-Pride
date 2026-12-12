@@ -303,13 +303,20 @@ function seed(){
   companies:[
    {id:"ftmo",name:"FTMO",p1:10,p2:5,daily:5,max:10,minDays:4,split:80,eaMax:100000,sizes:[10000,25000,50000,100000,200000]},
    {id:"the5ers",name:"The5ers",p1:8,p2:5,daily:5,max:10,minDays:3,split:80,eaMax:100000,sizes:[5000,10000,20000,60000,100000]},
-   {id:"fundednext",name:"FundedNext",p1:8,p2:5,daily:5,max:10,minDays:5,split:80,eaMax:50000,sizes:[6000,15000,25000,50000,100000,200000]}],
+   {id:"fundednext",name:"FundedNext",p1:8,p2:5,daily:5,max:10,minDays:5,split:80,eaMax:50000,sizes:[6000,15000,25000,50000,100000,200000]},
+   {id:"blueguardian",name:"Blue Guardian",p1:8,p2:4,daily:4,max:8,minDays:3,split:85,eaMax:100000,sizes:[5000,10000,25000,50000,100000,200000]}],
   accounts:[
    {id:uid(),co:"ftmo",kind:"challenge",size:10000,phase:1,status:"active",start:now,phaseStart:now,startBal:10000,cost:0,mode:"ea",login:"",name:""},
    {id:uid(),co:"the5ers",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+14*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""},
-   {id:uid(),co:"fundednext",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+28*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""}],
+   {id:uid(),co:"fundednext",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+28*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""},
+   {id:uid(),co:"blueguardian",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+35*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""}],
+  mig:{bg:1},
   trades:[],payouts:[],tnotes:{},log:[]};
 }
+function migBG(s){if(!s||(s.mig&&s.mig.bg))return s;s.mig=Object.assign(s.mig||{},{bg:1});
+ if(!(s.companies||[]).some(c=>c.id==="blueguardian"))s.companies.push({id:"blueguardian",name:"Blue Guardian",p1:8,p2:4,daily:4,max:8,minDays:3,split:85,eaMax:100000,sizes:[5000,10000,25000,50000,100000,200000]});
+ if(!(s.accounts||[]).some(a=>a.co==="blueguardian"))s.accounts.push({id:uid(),co:"blueguardian",kind:"challenge",size:10000,phase:1,status:"planned",planAt:Date.now()+35*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""});
+ return s}
 let S=null, EA={byLogin:{}}, rev=0, dirty=false, busy=false;
 const UI=LS.get("cab_ui",{tab:"ov",f:{sec:"all",co:"",acc:"",sym:"",side:"",sys:"",res:"",per:"all",from:"",to:""},sort:{k:"tc",d:-1}});
 const KEY=(location.pathname.match(/\/c\/([^\/?#]+)/)||[])[1]||(new URLSearchParams(location.search).get("k")||"");
@@ -373,7 +380,7 @@ function statusChip(a){
 }
 function sCls(a){if(a.status==="planned")return"s-plan";if(a.status==="failed")return"s-fail";if(a.status==="closed")return"s-closed";if(a.kind==="personal")return"s-pers";if(a.kind==="funded")return"s-fund";return a.phase===2?"s-p2":"s-p1"}
 
-const CO_COL={ftmo:"#2f81f7",the5ers:"#ff8a3d",fundednext:"#a66bff"};
+const CO_COL={ftmo:"#2f81f7",the5ers:"#ff8a3d",fundednext:"#a66bff",blueguardian:"#14b8c4"};
 const PAL=["#2dd4bf","#f472b6","#facc15","#38bdf8","#fb7185","#a3e635"];
 function coCol(id){const c=S.companies.find(x=>x.id===id);if(c&&c.color)return c.color;if(CO_COL[id])return CO_COL[id];const i=S.companies.findIndex(x=>x.id===id);return i<0?"var(--dim)":PAL[i%PAL.length]}
 const coTag=id=>`<span class="ctag" style="--cc:${coCol(id)}"><i class="cdot"></i>${esc(co(id).name)}</span>`;
@@ -409,11 +416,11 @@ function nextAct(a,m){
 /* ============ загрузка / сохранение ============ */
 function setSync(t){$("#sync").textContent=t}
 async function pull(){
- if(!KEY){S=LS.get("cab_state",null)||seed();setSync("локально (без ключа)");return}
+ if(!KEY){S=migBG(LS.get("cab_state",null))||seed();setSync("локально (без ключа)");return}
  try{const r=await fetch("/api/cabinet",{headers:HD,cache:"no-store"});
   if(r.status===401){setSync("нет доступа");S=S||seed();return}
   const j=await r.json();EA=j.ea||{byLogin:{}};
-  if(!dirty&&!busy){if(j.state){S=j.state;rev=j.rev}else if(!S){S=seed();rev=0;dirty=true;push()}}
+  if(!dirty&&!busy){if(j.state){S=j.state;rev=j.rev;if(!(S.mig&&S.mig.bg)){migBG(S);dirty=true;push()}}else if(!S){S=seed();rev=0;dirty=true;push()}}
   LS.set("cab_state",S);setSync("синхр. "+dfmt(Date.now(),true).slice(-5));
  }catch(e){S=S||LS.get("cab_state",null)||seed();setSync("офлайн")}
 }
