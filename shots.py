@@ -98,8 +98,8 @@ C_BE = '#8d5a2b'
 
 def _levels(ax, n, sig, dec, ie=None, d=None):
     """Стиль дашборда: зоны позиции (TP зелёная / SL красная), пунктир TP/SL/БУ, цветные плашки справа."""
-    ax.set_xlim(ax.get_xlim()[0], n - 1 + max(12, n * 0.25))
-    xr = n - 1 + max(10, n * 0.23)
+    ax.set_xlim(ax.get_xlim()[0], n - 1 + max(30, n * 0.45))
+    xr = n - 1 + max(28, n * 0.43)
     if ie is None: ie = 0
     xe = _exit_bar(d, ie, sig)
     xe = max(ie + 6, xe if xe is not None else n - 1)
@@ -122,7 +122,7 @@ def _levels(ax, n, sig, dec, ie=None, d=None):
         if last is not None and yt - last < gap: yt = last + gap
         last = yt
         p.append(yt)
-    xl = n - 1 + max(1, n * 0.012)
+    xl = n - 1 + max(8, n * 0.06)
     for y, c, t, yt in pos:
         ax.annotate(f'{t} {y:.{dec}f}', (xl, y), xytext=(xl, yt), textcoords='data', ha='left', va='center',
                     color='white', fontsize=10, fontweight='bold', zorder=7, annotation_clip=False,
