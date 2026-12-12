@@ -342,7 +342,16 @@ function allTrades(){
  for(const t of out){const n=S.tnotes[t.key||t.id];if(n){if(n.sys)t.sys=n.sys;if(n.note)t.note=n.note}t.net=(+t.profit||0)+(+t.comm||0)+(+t.swap||0)}
  return out;
 }
-function sysFromMagic(mg,cm){cm=String(cm||"");if(/RNG/i.test(cm))return"RNG";if(/GOLD\s?5/i.test(cm))return"GOLD5";if(/GOLD|XAU/i.test(cm))return"GOLD";if(/\bC\b|_C|TypeC/i.test(cm))return"C";if(/\bA\b|_A|TypeA/i.test(cm))return"A";return""}
+function sysFromMagic(mg,cm){mg=+mg||0;cm=String(cm||"");
+ if(mg===770083)return/PTC/.test(cm)?"C":"A";
+ if(mg===770082||mg===770077)return"C";
+ if(mg===771001)return"RNG";
+ if(mg>=26120931&&mg<=26120935)return"GOLD5";
+ if(mg===26112602)return"GOLD";
+ if(mg===26120501)return"ORB";
+ if(mg>=880700&&mg<=880799)return"Другое";
+ if(/^PTAN?2?\b|^PTA2|^PTAN/.test(cm))return"A";if(/^PTC/.test(cm))return"C";if(/^ORB/i.test(cm))return"ORB";if(/^GFVG|GOLD\s?5/i.test(cm))return"GOLD5";if(/^GD\b|^GD\d|^GD_/i.test(cm))return"GOLD";if(/RNG/i.test(cm))return"RNG";if(/GRID/i.test(cm))return"Другое";
+ if(/GOLD|XAU/i.test(cm))return"GOLD";if(/\bC\b|_C|TypeC/i.test(cm))return"C";if(/\bA\b|_A|TypeA/i.test(cm))return"A";return""}
 
 /* ============ расчёт счёта ============ */
 function M(a,TR){
