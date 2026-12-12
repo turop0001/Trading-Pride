@@ -35,7 +35,7 @@ nav button:hover{color:var(--fg)}
 nav button.on{color:var(--fg);border-bottom-color:var(--acc)}
 nav button .cnt{font:500 11px "Geist Mono",monospace;color:var(--acc);margin-left:6px}
 main{margin-top:24px;display:flex;flex-direction:column;gap:20px}
-.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:stretch}
 @media (max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .col{display:flex;flex-direction:column;gap:20px;min-width:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;min-width:0}
@@ -68,6 +68,7 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-off
 .acc.s-p1{--sc:var(--blue)}.acc.s-p2{--sc:var(--acc)}.acc.s-fund{--sc:var(--up)}.acc.s-pers{--sc:var(--vio)}
 .acc.s-plan{--sc:var(--dim);border-style:dashed;background:transparent}
 .acc.s-fail,.acc.s-closed{--sc:var(--dn);opacity:.6}
+.shots a{color:var(--acc);margin-right:8px;font-weight:600;text-decoration:none}.shots a:hover{text-decoration:underline}
 .acc .t{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:26px}
 .acc .t>*{flex-shrink:0}
 .acc .t b{font-size:15px;font-weight:600;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -339,18 +340,19 @@ function allTrades(){
   }
  }
  const out=[...m.values()];
- for(const t of out){const n=S.tnotes[t.key||t.id];if(n){if(n.sys)t.sys=n.sys;if(n.note)t.note=n.note}t.net=(+t.profit||0)+(+t.comm||0)+(+t.swap||0)}
+ for(const t of out){const n=S.tnotes[t.key||t.id];if(n){if(n.sys)t.sys=n.sys;if(n.note)t.note=n.note;if(n.m5)t.m5=n.m5;if(n.h1)t.h1=n.h1}t.net=(+t.profit||0)+(+t.comm||0)+(+t.swap||0)}
  return out;
 }
+const SYS_ALL=["-","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"];
 function sysFromMagic(mg,cm){mg=+mg||0;cm=String(cm||"");
  if(mg===770083)return/PTC/.test(cm)?"C":"A";
  if(mg===770082||mg===770077)return"C";
  if(mg===771001)return"RNG";
- if(mg>=26120931&&mg<=26120935)return"GOLD5";
+ if(mg>=26120931&&mg<=26120935)return"GOLD5 M"+(mg-26120930);
  if(mg===26112602)return"GOLD";
  if(mg===26120501)return"ORB";
  if(mg>=880700&&mg<=880799)return"Другое";
- if(/^PTAN?2?\b|^PTA2|^PTAN/.test(cm))return"A";if(/^PTC/.test(cm))return"C";if(/^ORB/i.test(cm))return"ORB";if(/^GFVG|GOLD\s?5/i.test(cm))return"GOLD5";if(/^GD\b|^GD\d|^GD_/i.test(cm))return"GOLD";if(/RNG/i.test(cm))return"RNG";if(/GRID/i.test(cm))return"Другое";
+ if(/^PTAN?2?\b|^PTA2|^PTAN/.test(cm))return"A";if(/^PTC/.test(cm))return"C";if(/^ORB/i.test(cm))return"ORB";{const q=cm.match(/^GFVG\s?([1-5])|GOLD\s?5\s?M?([1-5])/i);if(q)return"GOLD5 M"+(q[1]||q[2]);if(/^GFVG|GOLD\s?5/i.test(cm))return"GOLD5"}if(/^GD\b|^GD\d|^GD_/i.test(cm))return"GOLD";if(/RNG/i.test(cm))return"RNG";if(/GRID/i.test(cm))return"Другое";
  if(/GOLD|XAU/i.test(cm))return"GOLD";if(/\bC\b|_C|TypeC/i.test(cm))return"C";if(/\bA\b|_A|TypeA/i.test(cm))return"A";return""}
 
 /* ============ расчёт счёта ============ */
@@ -544,6 +546,7 @@ function coCard(c,T,mini){
  const ladH=lad.map(s=>{const f=sizesHave.some(x=>x.s>=s&&x.f),n=sizesHave.some(x=>x.s===s&&!x.f);return`<span class="${f?"done":n?"now":""}">${kfmt(s)}${s>c.eaMax?" (ручн.)":""}</span>`}).join("<em>›</em>");
  const list=st.A.filter(a=>a.status!=="closed").map(a=>`<div class="kv"><span>${statusChip(a)} ${kfmt(+a.size)}</span><span class="num ${a.status==="active"?cls(M(a,T).pnl):"mut"}">${a.status==="active"?money(M(a,T).pnl,true):a.status==="planned"?dfmt(a.planAt):"-"}</span></div>`).join("");
  return `<div class="co" style="--cc:${coCol(c.id)}"><div class="hd"><b><i class="cdot"></i>${esc(c.name)}</b><span class="chip c-acc">EA ≤ ${kfmt(c.eaMax)}</span><span class="chip c-off">+${c.p1}% / +${c.p2}%</span></div>
+ <div class="kv"><span>Профит-фактор</span><span class="num">${(()=>{const L=T.filter(t=>{const a=accById(t.acc);return a&&a.co===c.id});if(!L.length)return"-";const s=calcStats(L);return(s.pf===Infinity?"∞":s.pf.toFixed(2))+" · "+L.length+" сд."})()}</span></div>
  <div class="ladder">${ladH}</div>
  <div class="slots">${Array.from({length:S.set.goalCount},(_,i)=>`<i class="${i<st.goal?"on":""}"></i>`).join("")}</div>
  <div class="note">Фандед ${kfmt(S.set.goalSize)}: ${st.goal} из ${S.set.goalCount}${lad.some(s=>s>c.eaMax)?" · (ручн.) - выше лимита советника, только ручная торговля":""}</div>
@@ -582,7 +585,7 @@ function per(t){const f=UI.f,now=Date.now();const tk=dayKey(now);
 function filtered(T){const f=UI.f;return T.filter(t=>{const a=accById(t.acc);if(!a)return false;
  if(f.sec!=="all"&&a.kind!==f.sec)return false;if(f.co&&a.co!==f.co)return false;if(f.acc&&t.acc!==f.acc)return false;if(f.sym&&t.sym!==f.sym)return false;if(f.side&&t.side!==f.side)return false;if(f.sys&&(t.sys||"-")!==f.sys)return false;
  if(f.res==="win"&&!(t.net>0))return false;if(f.res==="loss"&&!(t.net<0))return false;if(f.res==="be"&&t.net!==0)return false;return per(t)})}
-function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort();const syss=[...new Set(T.map(t=>t.sys||"-"))].sort();
+function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort();const syss=[...new Set(SYS_ALL.concat(T.map(t=>t.sys||"-")))];
  const o=(v,t,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?" selected":""}>${esc(t)}</option>`;
  const accs=S.accounts.filter(a=>(f.sec==="all"||a.kind===f.sec)&&(!f.co||a.co===f.co));
  return `<div class="filters">
@@ -604,9 +607,9 @@ function vJr(T){
  const dur=ms=>{if(!ms||ms<0)return"-";const m=Math.round(ms/60000);return m<60?m+"м":m<1440?Math.floor(m/60)+"ч "+m%60+"м":Math.floor(m/1440)+"д "+Math.floor(m%1440/60)+"ч"};
  return `<div class="card" data-k="jr"><h3>Фильтры</h3>${filterBar(T)}</div>
  <div class="card" data-k="jr"><h3>Журнал сделок <span class="note">${L.length} сделок</span><span class="sp"></span><button class="btn sm" data-act="addTrade">+ сделка</button><button class="btn sm" data-act="import">Импорт MT5</button><button class="btn sm" data-act="csv">CSV</button></h3>
- ${L.length?`<div class="tbl"><table><thead><tr>${COLS.map(c=>`<th class="s${c[2]?" r":""}" data-sort="${c[0]}">${c[1]}${s.k===c[0]?` <span class="ar">${s.d>0?"↑":"↓"}</span>`:""}</th>`).join("")}<th></th></tr></thead><tbody>
- ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
- </tbody><tfoot><tr><td colspan="9">Итого${L.length>500?" (показано 500)":""}</td><td class="r num ${cls(tot)}">${money(tot,true)}</td><td colspan="4"></td></tr></tfoot></table></div>`:'<div class="empty">Нет сделок под фильтр</div>'}</div>`;
+ ${L.length?`<div class="tbl"><table><thead><tr>${COLS.map(c=>`<th class="s${c[2]?" r":""}" data-sort="${c[0]}">${c[1]}${s.k===c[0]?` <span class="ar">${s.d>0?"↑":"↓"}</span>`:""}</th>`).join("")}<th>Скрины</th><th></th></tr></thead><tbody>
+ ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td class="shots">${["m5","h1"].map(k=>t[k]&&/^https?:\/\//i.test(t[k])?`<a href="${esc(t[k])}" target="_blank" rel="noopener noreferrer">${k.toUpperCase()}</a>`:"").join(" ")}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
+ </tbody><tfoot><tr><td colspan="9">Итого${L.length>500?" (показано 500)":""}</td><td class="r num ${cls(tot)}">${money(tot,true)}</td><td colspan="5"></td></tr></tfoot></table></div>`:'<div class="empty">Нет сделок под фильтр</div>'}</div>`;
 }
 
 /* ---- статистика ---- */
@@ -766,13 +769,14 @@ function tradeForm(t,accId){const isNew=!t;const accs=S.accounts.filter(a=>a.sta
  <label>Прибыль, $<input name="profit" type="number" step="0.01" value="${t.profit}" ${ro?"disabled":""}></label>
  <label>Комиссия + своп, $<input name="comm" type="number" step="0.01" value="${(+t.comm||0)+(+t.swap||0)}" ${ro?"disabled":""}></label>
  <label>Закрыта<input name="tc" type="datetime-local" value="${dt(t.tc)}" ${ro?"disabled":""}></label>
- <label>Система<select name="sys">${["","A","C","RNG","GOLD","GOLD5","ORB","Другое"].map(s=>o(s,s||"-",t.sys||"")).join("")}</select></label>
+ <label>Система<select name="sys">${["","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"].map(s=>o(s,s||"-",t.sys||"")).join("")}</select></label>
  </div><label style="margin-top:10px">Заметка<textarea name="note" rows="2">${esc(t.note||"")}</textarea></label>
+ <div class="f" style="margin-top:10px"><label>Скрин M5 (ссылка TradingView)<input name="m5" type="url" placeholder="https://www.tradingview.com/x/..." value="${esc(t.m5||"")}"></label><label>Скрин H1 (ссылка TradingView)<input name="h1" type="url" placeholder="https://www.tradingview.com/x/..." value="${esc(t.h1||"")}"></label></div>
  <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" data-act="closeM">Отмена</button><span class="sp" style="flex:1"></span>${!isNew&&!ro?`<button class="btn dn" type="button" data-act="delTrade" data-id="${esc(t.key||t.id)}">Удалить</button>`:""}</div></form>`);
  $("#fTr").onsubmit=e=>{e.preventDefault();const F=Object.fromEntries(new FormData(e.target));const k=t.key||t.id;
-  if(ro){S.tnotes[k]={sys:F.sys,note:F.note};closeM();save();return}
+  if(ro){S.tnotes[k]={sys:F.sys,note:F.note,m5:F.m5,h1:F.h1};closeM();save();return}
   const x=isNew?{id:uid(),src:"manual"}:S.trades.find(q=>(q.key||q.id)===k);if(!x){closeM();return}
-  Object.assign(x,{acc:F.acc,sym:F.sym.trim().toUpperCase(),side:F.side,lot:num(F.lot),open:num(F.open),close:num(F.close),profit:num(F.profit),comm:num(F.comm),swap:0,tc:Date.parse(F.tc)||Date.now(),sys:F.sys,note:F.note});
+  Object.assign(x,{acc:F.acc,sym:F.sym.trim().toUpperCase(),side:F.side,lot:num(F.lot),open:num(F.open),close:num(F.close),profit:num(F.profit),comm:num(F.comm),swap:0,tc:Date.parse(F.tc)||Date.now(),sys:F.sys,note:F.note,m5:F.m5,h1:F.h1});
   if(!x.to)x.to=x.tc;if(isNew)S.trades.push(x);delete S.tnotes[k];closeM();save()};
 }
 /* импорт отчёта MT5 (HTML «Отчёт» из Истории; UTF-16) */
