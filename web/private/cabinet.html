@@ -414,7 +414,7 @@ const PC={};
   const P=pre(tf);
   for(const q of P.bx){if(q.e<i0||q.b>i1)continue;const x0=X(q.b)-bw/2,x1=X(q.e)+bw/2,y0=Y(q.hi),y1=Y(q.lo);
    ctx.globalAlpha=.09;ctx.fillStyle=q.s[3];ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=.55;ctx.strokeStyle=q.s[3];ctx.lineWidth=1;ctx.strokeRect(Math.round(x0)+.5,Math.round(y0)+.5,x1-x0,y1-y0);ctx.globalAlpha=1;
-   ctx.fillStyle=q.s[3];ctx.font="bold 11px system-ui,sans-serif";ctx.fillText(q.s[0]+" хай "+q.hi.toFixed(dec),Math.max(x0,0)+5,y0+13);ctx.fillText("лой "+q.lo.toFixed(dec),Math.max(x0,0)+5,y1-5)}
+   ctx.fillStyle=q.s[3];ctx.font="bold 11px system-ui,sans-serif";ctx.fillText(q.s[0],Math.max(x0,0)+4,Math.max(PT+11,y0-5))}
   const st=nice((hi-lo)/6);
   /* зоны позиции */
   const ie=idx(J.to),ix=Math.max(ie,idx(J.tc)),xa=X(ie),xb=Math.max(X(ix)+bw/2,xa+8);
