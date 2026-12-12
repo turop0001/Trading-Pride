@@ -68,6 +68,9 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-off
 .acc.s-p1{--sc:var(--blue)}.acc.s-p2{--sc:var(--acc)}.acc.s-fund{--sc:var(--up)}.acc.s-pers{--sc:var(--vio)}
 .acc.s-plan{--sc:var(--dim);border-style:dashed;background:transparent}
 .acc.s-fail,.acc.s-closed{--sc:var(--dn);opacity:.6}
+.sv{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.82);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.svb{display:flex;align-items:center;gap:8px;padding:10px 16px;color:#fff;flex-wrap:wrap}.svb button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}.svb button.on{background:#fff;color:#111}.svt{display:flex;gap:6px;margin-right:8px}.svc{font-size:13px;font-weight:600}
+.svw{flex:1;overflow:auto;padding:0 16px 16px;touch-action:pan-x pan-y pinch-zoom}.svw img{display:block;margin:0 auto;max-width:none;height:auto;background:#fff;border-radius:8px;cursor:zoom-in}
 .shots a{color:var(--acc);margin-right:8px;font-weight:600;text-decoration:none}.shots a:hover{text-decoration:underline}
 .acc .t{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:26px}
 .acc .t>*{flex-shrink:0}
@@ -349,6 +352,24 @@ let SHOTMAP=null,shotT=0;
 async function loadShots(){if(!KEY||Date.now()-shotT<600000)return;shotT=Date.now();
  try{const r=await fetch("/api/history",{headers:HD,cache:"no-store"});if(!r.ok)return;const j=await r.json();const m={};
   for(const h of (j.items||[]))if(h&&h.id&&h.shots)m[h.id]=h.shots;SHOTMAP=m;if(S)render()}catch(e){}}
+/* просмотр скринов поверх страницы: M5 / H1, масштаб +/−, Esc */
+let SV=null;
+function shotView(a){const urls={m5:a.dataset.m5||"",h1:a.dataset.h1||""};let k=a.dataset.shot,z=1;
+ closeShotView();const el=document.createElement("div");el.className="sv";
+ el.innerHTML=`<div class="svb"><b class="svc"></b><span class="sp" style="flex:1"></span><span class="svt"></span><button data-z="-">−</button><button data-z="0">100%</button><button data-z="+">+</button><button data-z="x" title="Esc">✕</button></div><div class="svw"><img alt=""></div>`;
+ document.body.appendChild(el);SV=el;const img=el.querySelector("img"),wrap=el.querySelector(".svw");
+ el.querySelector(".svc").textContent=a.dataset.cap||"";
+ const tabs=el.querySelector(".svt");
+ function draw(){tabs.innerHTML=["m5","h1"].filter(x=>urls[x]).map(x=>`<button data-k="${x}" class="${x===k?"on":""}">${x.toUpperCase()}</button>`).join("");img.src=urls[k]||"";img.style.width=(z*100)+"%"}
+ el.onclick=e=>{const b=e.target.closest("button");if(!b){if(e.target===el||e.target===wrap)closeShotView();return}
+  if(b.dataset.k){k=b.dataset.k;z=1;draw();return}
+  const d=b.dataset.z;if(d==="x")closeShotView();else if(d==="+")z=Math.min(4,z*1.25);else if(d==="-")z=Math.max(.3,z/1.25);else z=1;img.style.width=(z*100)+"%"};
+ img.ondblclick=()=>{z=z>1?1:2;img.style.width=(z*100)+"%"};
+ wrap.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();z=Math.min(4,Math.max(.3,z*(e.deltaY<0?1.1:1/1.1)));img.style.width=(z*100)+"%"},{passive:false});
+ draw()}
+function closeShotView(){if(SV){SV.remove();SV=null}}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeShotView()});
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest(".shots a[data-shot]");if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();shotView(a)});
 const SYMCAN={US100:"NAS100",USTEC:"NAS100",NAS100:"NAS100",DE40:"GER40",GER40:"GER40"};
 function canSym(x){x=String(x||"").toUpperCase().replace(/\.(CASH|CFD)$/,"");return SYMCAN[x]||x}
 function rigaDay(ms){try{return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Riga"}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
@@ -618,7 +639,7 @@ function vJr(T){
  return `<div class="card" data-k="jr"><h3>Фильтры</h3>${filterBar(T)}</div>
  <div class="card" data-k="jr"><h3>Журнал сделок <span class="note">${L.length} сделок</span><span class="sp"></span><button class="btn sm" data-act="addTrade">+ сделка</button><button class="btn sm" data-act="import">Импорт MT5</button><button class="btn sm" data-act="csv">CSV</button></h3>
  ${L.length?`<div class="tbl"><table><thead><tr>${COLS.map(c=>`<th class="s${c[2]?" r":""}" data-sort="${c[0]}">${c[1]}${s.k===c[0]?` <span class="ar">${s.d>0?"↑":"↓"}</span>`:""}</th>`).join("")}<th>Скрины</th><th></th></tr></thead><tbody>
- ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td class="shots">${["m5","h1"].map(k=>{const u=t[k]||autoShot(t,k);return u&&/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"${t[k]?"":" title=\"авто-скрин Пульта\""}>${k.toUpperCase()}</a>`:""}).join(" ")}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
+ ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td class="shots">${["m5","h1"].map(k=>{const u=t[k]||autoShot(t,k);return u&&/^https?:\/\//i.test(u)?`<a data-shot="${k}" data-m5="${esc(t.m5||autoShot(t,"m5"))}" data-h1="${esc(t.h1||autoShot(t,"h1"))}" data-cap="${esc((t.sym||"")+" · "+(t.sys||"")+" · "+dfmt(t.tc,true))}" href="${esc(u)}" target="_blank" rel="noopener noreferrer"${t[k]?"":" title=\"авто-скрин Пульта\""}>${k.toUpperCase()}</a>`:""}).join(" ")}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
  </tbody><tfoot><tr><td colspan="9">Итого${L.length>500?" (показано 500)":""}</td><td class="r num ${cls(tot)}">${money(tot,true)}</td><td colspan="5"></td></tr></tfoot></table></div>`:'<div class="empty">Нет сделок под фильтр</div>'}</div>`;
 }
 
