@@ -53,8 +53,9 @@ async function publishDue(data, sha, now) {
 
 // Утро (слот 10:00 МСК) = новость; вечер (19:00 МСК) = недельный календарь рубрик, как в channel_poster/run.py.
 // Цель (11.11.2026): каждое утро к 07:00 МСК оба черновика у владельца. Окно проверки с 06:30 МСК (03:30 UTC); не хватает одного из двух — дозаказываем именно его.
-const WEEK = ['diary', 'trade', 'smart', 'trade', 'review', 'humor', 'story'];   // пн..вс, как в channel_poster/run.py (план 13.12.2026)
-const eveningCat = (now) => WEEK[(now.getUTCDay() + 6) % 7];
+const WEEK = ['diary', 'trade', 'smart', 'club', 'review', 'humor', 'story'];
+const isoWeek = (d) => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7) + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); };   // пн..вс, как в channel_poster/run.py (план 13.12.2026)
+const eveningCat = (now) => { const i = (now.getUTCDay() + 6) % 7; return i === 2 && isoWeek(now) % 2 === 1 ? 'clubq' : WEEK[i]; };   // как plan() в channel_poster/run.py
 const pollDay = (now) => [0, 2, 4, 6].includes((now.getUTCDay() + 6) % 7);   // опрос в слоте 14:00 МСК: пн, ср, пт, вс
 async function alertOwner(data, text) {
   const chat = process.env.CP_OWNER_ID || (Object.values(data).find((x) => x.owner_chat) || {}).owner_chat;
