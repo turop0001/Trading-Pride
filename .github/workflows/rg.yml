@@ -26,6 +26,7 @@ jobs:
       - name: Тик золота и RNG
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          PULT_KEY: ${{ secrets.PULT_KEY }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
