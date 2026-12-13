@@ -344,6 +344,36 @@ def _mirror(text, photo_path=None):
         return False
 
 
+def _basic_copy(tok, text='', photo=None):
+    """13.12.2026: тариф «Базовый» — те же сообщения дублируются в закрытый канал «Сигналы»
+    (TG_BASIC_CHAT_ID, id вида -100...). Текст группы не содержит лотов/счетов (только R и % депозита),
+    персональные лоты идут отдельно через _mirror (личный бот). Без TG_BASIC_CHAT_ID — ничего не делает.
+    Ошибки канала не влияют на основную отправку."""
+    chat = os.environ.get('TG_BASIC_CHAT_ID', '').strip()
+    if not chat or not tok:
+        return False
+    try:
+        if photo:
+            import uuid
+            b = uuid.uuid4().hex
+            body = b''
+            for k, v in {'chat_id': chat, 'caption': text[:1024]}.items():
+                body += f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode('utf-8')
+            body += (f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="report.png"\r\n'
+                     f'Content-Type: image/png\r\n\r\n').encode() + open(photo, 'rb').read() + f'\r\n--{b}--\r\n'.encode()
+            req = urllib.request.Request(f'https://api.telegram.org/bot{tok}/sendPhoto', body,
+                                         {'Content-Type': f'multipart/form-data; boundary={b}'})
+            ok = json.load(urllib.request.urlopen(req, timeout=40)).get('ok', False)
+        else:
+            data = urllib.parse.urlencode({'chat_id': chat, 'text': text}).encode()
+            ok = json.load(urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data, timeout=20)).get('ok', False)
+        print('basic_channel_sent:', ok)
+        return ok
+    except Exception as e:
+        print('канал Базовый: не отправлено:', str(e).replace(tok, '***')[:120])
+        return False
+
+
 def send_telegram(text: str) -> bool:
     _mirror(text)
     tok = os.environ.get('TG_BOT_TOKEN', '')
@@ -366,6 +396,7 @@ def send_telegram(text: str) -> bool:
         r = urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data, timeout=20)
         ok = json.load(r).get('ok', False)
         print('telegram_sent:', ok)
+        _basic_copy(tok, text=text)
         return ok
     except Exception as e:
         print('ошибка telegram:', str(e).replace(tok, '***'))
@@ -410,6 +441,7 @@ def send_telegram_photo(path: str, caption: str) -> bool:
     try:
         ok = json.load(urllib.request.urlopen(req, timeout=40)).get('ok', False)
         print('telegram_photo_sent:', ok)
+        _basic_copy(tok, text=caption, photo=path)
         return ok
     except Exception as e:
         print('ошибка telegram photo:', str(e).replace(tok, '***'))
