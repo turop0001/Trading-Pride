@@ -6,7 +6,7 @@ import { loadUsers, mutate, who, hashPw, checkPw, pwOk, loginOk, newCode, codeHa
 
 const emailOk = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
 const site = siteUrl;
-const pub = (id, u) => ({ uid: id, login: u.login, email: u.email || '', name: u.name || '', created: u.created, last: u.last || 0, blocked: !!u.blocked, until: u.until || 0, plan: u.plan || '', pays: (u.pays || []).slice(-20).reverse(), logins: Object.keys(u.lg || {}) });
+const pub = (id, u) => ({ uid: id, login: u.login, email: u.email || '', name: u.name || '', created: u.created, last: u.last || 0, tg: u.tg || '', auto: u.auto !== false && !!u.tgid, blocked: !!u.blocked, until: u.until || 0, plan: u.plan || '', pays: (u.pays || []).slice(-20).reverse(), logins: Object.keys(u.lg || {}) });
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -19,6 +19,7 @@ export default async function handler(req, res) {
       const out = { me: { uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
       if (w.owner) {
         out.users = Object.entries(d.users).filter(([id]) => id !== 'owner').map(([id, x]) => pub(id, x));
+        out.paid = Object.entries(d.paid || {}).map(([k, v]) => ({ k, until: v.until, plan: v.plan, tg: v.un || '', tgid: v.tgid || '' }));
         out.codes = Object.entries(d.codes).map(([h, c]) => ({ h, note: c.note || '', created: c.created, exp: c.exp, reset: c.reset || '', used: c.used || 0, usedBy: c.usedBy || '' }));
       }
       res.status(200).json(out); return;
@@ -45,6 +46,7 @@ export default async function handler(req, res) {
       if (!throttle('r' + ip)) { res.status(429).json({ error: 'слишком много попыток, подожди 10 минут' }); return; }
       if (!pwOk(b.pass)) { res.status(400).json({ error: 'пароль: минимум 8 символов' }); return; }
       const email = String(b.email || '').trim().toLowerCase();
+      const tg = String(b.tg || '').replace(/^@/, '').trim().toLowerCase();
       const h = codeHash(b.code || '');
       let uid = '', tok = null;
       const r = await mutate((d) => {
@@ -59,8 +61,11 @@ export default async function handler(req, res) {
           if (!emailOk(email)) return { error: 'укажи рабочий email: на него придёт ссылка, если забудешь пароль' };
           if (Object.values(d.users).some((u) => u.email === email)) return { error: 'этот email уже используется' };
           if (Object.values(d.users).some((u) => u.login === login)) return { error: 'такой логин уже занят' };
+          if (tg && !/^[a-z0-9_]{4,32}$/.test(tg)) return { error: 'Telegram-ник: латиница, цифры, _ (от 4 символов)' };
           uid = randomBytes(4).toString('hex');
-          tok = { login, email, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), lg: {}, ...(c.acc ? { until: Date.now() + c.acc * DAYS } : {}) };
+          tok = { login, email, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), lg: {}, ...(tg ? { tg } : {}), ...(c.acc ? { until: Date.now() + c.acc * DAYS } : {}) };
+          const pk = tg && d.paid && d.paid['u:' + tg];   // оплата в Tribute до регистрации
+          if (pk) { tok.until = Math.max(tok.until || 0, pk.until); tok.plan = pk.plan; tok.auto = pk.auto !== false; if (pk.tgid) tok.tgid = pk.tgid; tok.pays = pk.pays || []; delete d.paid['u:' + tg]; }
           d.users[uid] = tok;
         }
         c.used = Date.now(); c.usedBy = uid;
@@ -167,6 +172,12 @@ export default async function handler(req, res) {
         (u.pays = u.pays || []).push({ ts: Date.now(), amount: amt, days: n, plan: u.plan || '', note: String(b.note || '').slice(0, 80), from, to: u.until });
         return { ok: true, until: u.until };
       }, 'users: pay');
+      res.status(r.error ? 400 : 200).json(r); return;
+    }
+    if (b.a === 'userTg') {
+      const tg = String(b.tg || '').replace(/^@/, '').trim().toLowerCase();
+      if (tg && !/^[a-z0-9_]{4,32}$/.test(tg)) { res.status(400).json({ error: 'ник: латиница, цифры, _ (от 4 символов)' }); return; }
+      const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u) return { error: 'нет такого' }; u.tg = tg; const pk = tg && d.paid && d.paid['u:' + tg]; if (pk) { u.until = Math.max(u.until || 0, pk.until); u.plan = pk.plan; u.pays = [...(u.pays || []), ...(pk.pays || [])]; delete d.paid['u:' + tg]; } return { ok: true }; }, 'users: tg');
       res.status(r.error ? 400 : 200).json(r); return;
     }
     if (b.a === 'userBlock') { const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u || b.uid === 'owner') return { error: 'нет такого' }; u.blocked = !!b.v; return { ok: true }; }, 'users: block'); res.status(r.error ? 400 : 200).json(r); return; }
