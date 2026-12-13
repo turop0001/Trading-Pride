@@ -3,7 +3,8 @@
 // В каждой теме группы владелец пишет /bind urgent | clients | pay | system — бот запоминает id группы и темы.
 import { keyOk } from '../../lib/auth';
 import { adminTok, hookSecret, tgA, bindTopic, getWork, KINDS } from '../../lib/work';
-import { mutate } from '../../lib/users';
+import { mutate, loadUsers } from '../../lib/users';
+import { notifyWork } from '../../lib/work';
 import { tgM } from '../../lib/mgr';
 
 const OWNER = () => String(process.env.CP_OWNER_ID || '');
@@ -13,8 +14,8 @@ export default async function handler(req, res) {
     if (req.query.setup && keyOk(req)) {
       if (!adminTok()) { res.status(200).json({ error: 'TG_ADMIN_BOT_TOKEN не задан' }); return; }
       const site = process.env.PULT_SITE || 'https://trading-pride-three.vercel.app';
-      const a = await tgA('setWebhook', { url: site + '/api/adminbot', secret_token: hookSecret(), allowed_updates: ['message', 'callback_query'] });
-      const b = await tgA('setMyCommands', { commands: [{ command: 'bind', description: 'Привязать тему: urgent, clients, pay, system' }, { command: 'status', description: 'Что привязано' }] });
+      const a = await tgA('setWebhook', { url: site + '/api/adminbot', secret_token: hookSecret(), allowed_updates: ['message', 'callback_query', 'chat_member'] });
+      const b = await tgA('setMyCommands', { commands: [{ command: 'vip', description: 'Включить привратника в этой группе: /vip Премиум или /vip Базовый' }, { command: 'bind', description: 'Привязать тему: urgent, clients, pay, system' }, { command: 'status', description: 'Что привязано' }] });
       res.status(200).json({ webhook: a, commands: b }); return;
     }
     res.status(200).json({ ok: true }); return;
@@ -42,6 +43,29 @@ export default async function handler(req, res) {
       await tgA('answerCallbackQuery', { callback_query_id: q.id });
       res.status(200).end(); return;
     }
+    // Привратник: новый участник закрытой группы должен быть в списке оплативших
+    if (u.chat_member) {
+      const cm = u.chat_member, nu = cm.new_chat_member && cm.new_chat_member.user, ns = cm.new_chat_member && cm.new_chat_member.status, os = cm.old_chat_member && cm.old_chat_member.status;
+      if (nu && !nu.is_bot && ['member', 'restricted'].includes(ns) && ['left', 'kicked'].includes(os) && String(nu.id) !== OWNER()) {
+        const cid = String(cm.chat.id);
+        const chk = async () => {
+          const { d } = await loadUsers(true); const need = d.work && d.work.vip && d.work.vip[cid]; if (!need) return null;
+          const id = String(nu.id), un = String(nu.username || '').toLowerCase(), now = Date.now();
+          const okPlan = (pl) => need !== 'Премиум' || pl === 'Премиум';
+          const hit = Object.values(d.users || {}).some((x) => !x.blocked && (x.until || 0) > now && okPlan(x.plan) && ((x.tgid && String(x.tgid) === id) || (x.tgchat && String(x.tgchat) === id) || (un && x.tg && String(x.tg).toLowerCase() === un)))
+            || Object.values(d.paid || {}).some((v) => (v.until || 0) > now && okPlan(v.plan) && ((v.tgid && String(v.tgid) === id) || (un && v.un === un)));
+          return hit ? 'ok' : 'no';
+        };
+        let r = await chk();
+        if (r === 'no') { await new Promise((z) => setTimeout(z, 8000)); r = await chk(); }   // вебхук Tribute мог ещё не дойти
+        if (r === 'no') {
+          await tgA('banChatMember', { chat_id: cm.chat.id, user_id: nu.id });
+          await tgA('unbanChatMember', { chat_id: cm.chat.id, user_id: nu.id, only_if_banned: true });
+          await notifyWork('pay', '🚪 Привратник выгнал: ' + [nu.first_name, nu.username ? '@' + nu.username : '', 'id ' + nu.id].filter(Boolean).join(' ') + '\nОплаты не найдено. Если это клиент, он может зайти снова после оплаты.');
+        }
+      }
+      res.status(200).end(); return;
+    }
     const m = u.message;
     if (!m || !m.text || String(m.from && m.from.id) !== OWNER()) { res.status(200).end(); return; }
     const reply = (t) => tgA('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id || undefined, text: t });
@@ -53,6 +77,15 @@ export default async function handler(req, res) {
       res.status(200).end(); return;
     }
     const cmd = m.text.trim().split(/[\s@]/)[0];
+    if (cmd === '/vip') {
+      const pl = /баз/i.test(m.text) ? 'Базовый' : /прем/i.test(m.text) ? 'Премиум' : '';
+      if (!pl) { await reply('Напиши /vip Премиум или /vip Базовый в закрытой группе или канале.'); res.status(200).end(); return; }
+      await mutate((d) => { d.work = d.work || {}; d.work.vip = d.work.vip || {}; d.work.vip[String(m.chat.id)] = pl; return { ok: true }; }, 'work vip');
+      const me = await tgA('getChatMember', { chat_id: m.chat.id, user_id: (await tgA('getMe', {})).result.id });
+      const adm = me.result && me.result.status === 'administrator' && me.result.can_restrict_members;
+      await reply('🚪 Привратник включён: ' + pl + (adm ? '' : '\n⚠️ Дай боту право «Блокировка пользователей», иначе не сможет выгонять.'));
+      res.status(200).end(); return;
+    }
     if (cmd === '/bind') {
       const kind = (m.text.trim().split(/\s+/)[1] || '').toLowerCase();
       if (!KINDS[kind]) { await reply('Напиши /bind urgent, /bind clients, /bind pay или /bind system в нужной теме.'); res.status(200).end(); return; }
