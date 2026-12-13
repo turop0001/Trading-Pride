@@ -140,8 +140,8 @@ export function pickedAccounts(cfg, list) {
   const sel = Array.isArray(cfg.accts) ? list.filter((s) => cfg.accts.includes(s.id)) : list;
   return sel;
 }
-export async function lotsBlock(sig, cfg) {
-  const { state, ea } = await loadAll();
+export async function lotsBlock(sig, cfg, data, opt) {
+  const { state, ea } = data || await loadAll();
   const list = summarize(state, ea, Date.now());
   const sel = pickedAccounts(cfg, list);
   if (!sel.length) return Array.isArray(cfg.accts) ? '' : '';
@@ -152,6 +152,7 @@ export async function lotsBlock(sig, cfg) {
     const mult = (cfg.mult || {})[s.id] || 1;
     const rp = riskPct(sig.sys, kind, sig.model, sig.sym) * mult;
     const pv = pointValue(sig.sym, (ea[s.login] || {}).trades);
+    if (opt && opt.skipSys && opt.skipSys.includes(sig.sys)) { rows.push(`• ${esc(s.name)} — лот ${esc(sig.sys)} смотри в Пульте/сообщении сигнала`); continue; }
     if (!rp) { rows.push(`• ${esc(s.name)} — ${esc(sig.sys)} на этом типе счёта не торгуется`); continue; }
     if (!pv) { rows.push(`• ${esc(s.name)} — нет данных по ${esc(sig.sym)}`); continue; }
     const risk = s.bal * rp / 100;

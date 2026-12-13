@@ -1,6 +1,7 @@
 // Личная копия сообщений Пульта в Telegram владельцу. Вызывает Python (notify.py): POST {text, kind: signal|report, photo?: base64 png}.
 // Авторизация: заголовок x-pult-key (ключ Пульта). Если бот не привязан или тип уведомлений выключен — тихо ничего не делает.
 import { keyOk } from '../../../lib/auth';
+import { fanout } from '../../../lib/pbot';
 import { loadCfg, tg, lotsBlock, esc } from '../../../lib/me';
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -9,10 +10,12 @@ export default async function handler(req, res) {
   if (!keyOk(req)) return res.status(401).json({ ok: false });
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    let fan = 0;
+    if (b.sig && !b.photo && b.kind !== 'report') { try { fan = await fanout(b); } catch (e) { /* участникам не ушло */ } }
     const { cfg } = await loadCfg();
-    if (!cfg.chat) return res.status(200).json({ ok: true, skipped: 'not bound' });
+    if (!cfg.chat) return res.status(200).json({ ok: true, skipped: 'not bound', fan });
     const kind = b.kind === 'report' ? 'reports' : 'signals';
-    if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted' });
+    if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan });
     let text = String(b.text || '').slice(0, 3500); let mode = {};
     if (b.sig && !b.photo && cfg.lots !== false) {
       try { const lb = await lotsBlock(b.sig, cfg); if (lb) { text = esc(text) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }

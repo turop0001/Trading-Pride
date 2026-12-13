@@ -1,0 +1,108 @@
+// Личное меню участника в боте «TP | Менеджер» (только привязанные, с активным Премиумом) и рассылка сигналов с лотами.
+import { loadUsers, mutate } from './users';
+import { readBig } from './gh';
+import { tgM } from './mgr';
+import { summarize, lotsBlock, esc, money, pct, bar, pickedAccounts, MULTS, SITE } from './me';
+
+export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
+export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
+
+export async function loadMine(uid) {
+  const [s, e] = await Promise.all([readBig(`feed/u/${uid}.json`, null, 'feed'), readBig('feed/cabinet_ea.json', null, 'feed')]);
+  const by = {}; for (const [l, r] of Object.entries((e.data && e.data.byLogin) || {})) if (r && r.by === uid) by[l] = r;
+  return { state: s.data && s.data.state, ea: by };
+}
+export const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
+export const MENU = () => ({ inline_keyboard: [
+  [{ text: '📊 Мои счета', callback_data: 'p:status' }, { text: '📅 Сегодня', callback_data: 'p:today' }],
+  [{ text: '🗓 Неделя', callback_data: 'p:week' }, { text: '🛡 Защита', callback_data: 'p:guard' }],
+  [{ text: '💼 Счета для лотов', callback_data: 'p:accts' }, { text: '🔔 Уведомления', callback_data: 'p:notify' }],
+  [{ text: '🌐 Открыть кабинет', url: SITE() + '/cabinet' }],
+] });
+const BACK = { inline_keyboard: [[{ text: '⬅️ Меню', callback_data: 'p:menu' }]] };
+export const OFFER = { inline_keyboard: [[{ text: '📲 Открыть личный кабинет в Telegram', callback_data: 'p:menu' }]] };
+const cur = (s) => (s.pnl >= 0 ? '🟢' : '🔴');
+const ago = (ts) => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 1 ? 'только что' : m < 90 ? m + ' мин назад' : Math.round(m / 60) + ' ч назад'; };
+
+async function text(cmd, uid) {
+  const { state, ea } = await loadMine(uid); const L = summarize(state, ea, Date.now());
+  if (!L.length) return '📊 Счетов с подключённым MT5 пока нет. В кабинете укажи логин MT5 в карточке счёта и подключи CabinetSync.';
+  if (cmd === 'status') return '📊 <b>Мои счета</b>\n\n' + L.map((s) => `${cur(s)} <b>${esc(s.name)}</b> · ${s.kindName}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}\n<i>данные ${ago(s.ts)}</i>`).join('\n\n');
+  if (cmd === 'today' || cmd === 'week') {
+    const k = cmd === 'today' ? 'today' : 'week'; const tot = L.reduce((a, s) => a + s[k], 0);
+    return (k === 'today' ? '📅 <b>Сегодня</b>' : '🗓 <b>Неделя</b> (с понедельника)') + '\n\n' + L.map((s) => `${s[k] >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s[k], true)}</b> (${pct(s[k] / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
+  }
+  const P = L.filter((s) => s.prop); if (!P.length) return '🛡 Нет проп-счетов с подключённым MT5.';
+  return '🛡 <b>Защита счетов</b>\n\n' + P.map((s) => {
+    const w = s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢';
+    return `${w} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}`;
+  }).join('\n\n');
+}
+async function acctsView(u, uid) {
+  const { state, ea } = await loadMine(uid); const list = summarize(state, ea, Date.now()); const c = u.pbot || {};
+  if (!list.length) return { text: '💼 Счетов с подключённым MT5 пока нет.', kb: BACK, list };
+  const sel = pickedAccounts(c, list).map((s) => s.id);
+  const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `pa:${i}` }, { text: `⚙️ риск ×${(c.mult || {})[s.id] || 1}`, callback_data: `px:${i}` }]);
+  rows.push([{ text: '⬅️ Меню', callback_data: 'p:menu' }]);
+  return { text: '💼 <b>Счета для лотов</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале. «Риск ×» умножает риск системы для счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
+}
+function notifyView(u) {
+  const c = u.pbot || {}; const on = c.signals !== false;
+  return { text: '🔔 <b>Уведомления</b>\n\nНажми, чтобы включить или выключить:', kb: { inline_keyboard: [[{ text: `${on ? '✅' : '⬜️'} Сигналы с лотами`, callback_data: 'pt:signals' }], [{ text: '⬅️ Меню', callback_data: 'p:menu' }]] } };
+}
+const NOPLAN = 'Личное меню доступно с активным тарифом Премиум. Оформить или продлить можно в кабинете или у меня здесь.';
+
+// Возвращает true, если обработано
+export async function onCallback(cb) {
+  const dta = cb.data || ''; if (!/^p[:atx]/.test(dta) || !(dta.startsWith('p:') || /^p[atx]:/.test(dta))) return false;
+  const chat = cb.message.chat.id; const mid = cb.message.message_id;
+  await tgM('answerCallbackQuery', { callback_query_id: cb.id });
+  const { d } = await loadUsers(true); const f = findByChat(d, chat); if (!f) return true;
+  const [uid, u] = f;
+  const edit = (t, kb) => tgM('editMessageText', { chat_id: chat, message_id: mid, text: t, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: kb });
+  if (!isPremium(u)) return edit(NOPLAN, undefined), true;
+  if (dta === 'p:menu') return edit(`${HEAD}\n\nВыбери раздел:`, MENU()), true;
+  if (dta === 'p:accts') { const v = await acctsView(u, uid); return edit(v.text, v.kb), true; }
+  if (dta === 'p:notify') { const v = notifyView(u); return edit(v.text, v.kb), true; }
+  if (/^p[ax]:/.test(dta)) {
+    const v0 = await acctsView(u, uid); const s = v0.list[+dta.slice(3)]; if (!s) return true;
+    await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; const c = q.pbot;
+      if (dta[1] === 'a') { const cu = Array.isArray(c.accts) ? c.accts : v0.list.map((z) => z.id); c.accts = cu.includes(s.id) ? cu.filter((i) => i !== s.id) : cu.concat(s.id); }
+      else { c.mult = c.mult || {}; const i = MULTS.indexOf(c.mult[s.id] || 1); c.mult[s.id] = MULTS[(i + 1) % MULTS.length]; }
+      return { ok: true }; }, 'users: pbot cfg');
+    const { d: d2 } = await loadUsers(true); const v = await acctsView(d2.users[uid], uid); return edit(v.text, v.kb), true;
+  }
+  if (dta === 'pt:signals') { await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; q.pbot.signals = q.pbot.signals === false; return { ok: true }; }, 'users: pbot cfg'); const { d: d2 } = await loadUsers(true); const v = notifyView(d2.users[uid]); return edit(v.text, v.kb), true; }
+  const k = dta.slice(2);
+  if (['status', 'today', 'week', 'guard'].includes(k)) {
+    await edit('⏳ Считаю…', BACK);
+    try { await edit(await text(k, uid), { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: dta }, { text: '⬅️ Меню', callback_data: 'p:menu' }]] }); }
+    catch (e) { await edit('Не получилось прочитать данные кабинета. Попробуй чуть позже.', BACK); }
+  }
+  return true;
+}
+// Команды /menu /status ... Возвращает true, если обработано
+export async function onText(m, d) {
+  const cmd = (m.text || '').trim().startsWith('/') ? m.text.trim().split(/\s+/)[0].split('@')[0].slice(1).toLowerCase() : '';
+  if (!['menu', 'status', 'today', 'week', 'guard', 'accounts'].includes(cmd)) return false;
+  const f = findByChat(d, m.chat.id); if (!f) return false;
+  const [uid, u] = f;
+  if (!isPremium(u)) { await tgM('sendMessage', { chat_id: m.chat.id, text: NOPLAN }); return true; }
+  if (cmd === 'menu') { await tgM('sendMessage', { chat_id: m.chat.id, text: `${HEAD}\n\nВыбери раздел:`, parse_mode: 'HTML', reply_markup: MENU() }); return true; }
+  if (cmd === 'accounts') { const v = await acctsView(u, uid); await tgM('sendMessage', { chat_id: m.chat.id, text: v.text, parse_mode: 'HTML', reply_markup: v.kb }); return true; }
+  await tgM('sendMessage', { chat_id: m.chat.id, text: await text(cmd, uid), parse_mode: 'HTML', reply_markup: BACK }); return true;
+}
+
+// Рассылка сигнала Премиум-участникам с лотами по их счетам
+export async function fanout(b) {
+  const { d } = await loadUsers(true); const now = Date.now(); let n = 0;
+  const ids = Object.entries(d.users || {}).filter(([, u]) => u.tgchat && isPremium(u, now) && (u.pbot || {}).signals !== false);
+  await Promise.all(ids.map(async ([uid, u]) => {
+    try {
+      let t = esc(String(b.text || '').slice(0, 3500));
+      if (b.sig) { const lb = await lotsBlock(b.sig, u.pbot || {}, await loadMine(uid), { skipSys: ['GOLD5'] }); if (lb) t += lb; }
+      const r = await tgM('sendMessage', { chat_id: u.tgchat, text: t, parse_mode: 'HTML', disable_web_page_preview: true }); if (r.ok) n++;
+    } catch (e) { /* пропуск */ }
+  }));
+  return n;
+}
