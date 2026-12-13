@@ -81,8 +81,16 @@ export async function who(req, opts) {
   const { d } = await loadUsers();
   const u = d.users[uid];
   if (!u || String(u.pv || 1) !== pv || u.blocked || (u.until && u.until < Date.now())) return null;
+  const now = Date.now();
+  if (!u.last || now - u.last > 600000) {   // «был в кабинете»: пишем не чаще раза в 10 минут
+    if (!seenAt.get(uid) || now - seenAt.get(uid) > 600000) {
+      seenAt.set(uid, now); u.last = now;
+      mutate((x) => { if (x.users[uid]) x.users[uid].last = now; }, 'users: seen').catch(() => {});
+    }
+  }
   return { owner: uid === 'owner', uid, user: u };
 }
+const seenAt = new Map();
 
 // грубое ограничение попыток входа (в памяти инстанса)
 const tries = new Map();

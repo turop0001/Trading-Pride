@@ -73,7 +73,7 @@ export default async function handler(req, res) {
           if (Object.values(d.users).some((u) => u.login === login)) return { error: 'такой логин уже занят' };
           if (tg && !/^[a-z0-9_]{4,32}$/.test(tg)) return { error: 'Telegram-ник: латиница, цифры, _ (от 4 символов)' };
           uid = randomBytes(4).toString('hex');
-          tok = { login, email, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), lg: {}, ...(tg ? { tg } : {}), ...(c.acc ? { until: Date.now() + c.acc * DAYS } : {}) };
+          tok = { login, email, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), last: Date.now(), lg: {}, ...(tg ? { tg } : {}), ...(c.acc ? { until: Date.now() + c.acc * DAYS } : {}) };
           const pkKey = (c.pk && d.paid && d.paid[c.pk]) ? c.pk : (tg ? 'u:' + tg : ''); const pk = pkKey && d.paid && d.paid[pkKey];   // оплата в Tribute до регистрации
           if (pk) { tok.until = Math.max(tok.until || 0, pk.until); tok.plan = pk.plan; tok.auto = pk.auto !== false; if (pk.tgid) tok.tgid = pk.tgid; if (!tok.tg && pk.un) tok.tg = pk.un; tok.pays = pk.pays || []; delete d.paid[pkKey]; }
           d.users[uid] = tok;
