@@ -954,6 +954,7 @@ function recoCard(){
  <div class="bal"><b class="num">${esc(f.big)}</b><span class="dim">доля прибыли трейдера</span></div>
  <div class="rsz">${f.sz.map(x=>`<span class="chip c-off">${esc(x)}</span>`).join("")}</div>
  ${prog(f)}
+ <div class="kv"><span>Правила компании · EA (советники)</span><span class="chip c-fund">разрешены</span></div>
  ${f.tx?`<div class="rbox">${esc(f.tx)}</div>`:""}${f.nt?`<div class="rn dim">${esc(f.nt)}</div>`:""}
  <div class="row" style="margin-top:auto"><a class="btn sm pri" href="${f.u}" target="_blank" rel="noopener" style="text-decoration:none">Перейти на сайт</a></div></div>`).join("");
  return `<div class="card" data-k="reco"><h3>Проп-компании<span class="sp"></span><span class="rs">сверено 13.12.2026</span></h3><div class="note" style="margin-bottom:12px">Цели и лимиты даны в процентах от начального баланса. Дневной лимит — сколько можно потерять за один день, общий лимит — сколько можно потерять за всё время. Фиксированный общий лимит считается от начального баланса, плавающий растёт вместе с прибылью. Условия компаний меняются, перед оплатой проверь их на официальном сайте. Это справка, а не инвестиционная рекомендация.</div><div class="accs rgrid">${cards}</div></div>`;
