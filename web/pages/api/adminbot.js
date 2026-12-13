@@ -83,7 +83,9 @@ export default async function handler(req, res) {
       await mutate((d) => { d.work = d.work || {}; d.work.vip = d.work.vip || {}; d.work.vip[String(m.chat.id)] = pl; return { ok: true }; }, 'work vip');
       const me = await tgA('getChatMember', { chat_id: m.chat.id, user_id: (await tgA('getMe', {})).result.id });
       const adm = me.result && me.result.status === 'administrator' && me.result.can_restrict_members;
-      await reply('🚪 Привратник включён: ' + pl + (adm ? '' : '\n⚠️ Дай боту право «Блокировка пользователей», иначе не сможет выгонять.'));
+      // В самой группе ничего не оставляем: команду удаляем, подтверждение уходит в рабочую группу
+      await tgA('deleteMessage', { chat_id: m.chat.id, message_id: m.message_id }).catch(() => {});
+      await notifyWork('system', '🚪 Привратник включён в «' + (m.chat.title || m.chat.id) + '»: ' + pl + (adm ? '' : '\n⚠️ Дай боту право «Блокировка пользователей», иначе не сможет выгонять.'));
       res.status(200).end(); return;
     }
     if (cmd === '/bind') {
