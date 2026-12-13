@@ -215,6 +215,12 @@ def _weekly_parse(item):
     if item.get('type') in ('R', 'G'):          # RNG / GOLD из журнала ветки rg: r уже в R
         v = float(item.get('r') or 0)
         return ('TP' if v > 0.05 else 'SL' if v < -0.05 else 'BE'), v
+    if item.get('type') == 'F':                 # GOLD5 (12.2026): r в R, % депозита = R × базовый риск модели M1..M5
+        _br = {1: 0.40, 2: 0.30, 3: 0.75, 4: 0.50, 5: 0.35}
+        try: _m = int(str(item.get('model') or '')[-1])
+        except Exception: _m = 5
+        v = float(item.get('r') or 0) * _br.get(_m, 0.35)
+        return ('TP' if v > 0.01 else 'SL' if v < -0.01 else 'BE'), v
     if item.get('type') == 'O':                 # ORB (06.12.2026): r в R, риск 0,2% → в отчёте % депозита
         v = float(item.get('r') or 0) * 0.2
         return ('TP' if v > 0.01 else 'SL' if v < -0.01 else 'BE'), v
@@ -233,14 +239,14 @@ def _weekly_parse(item):
 
 def _rg_closed_by(it, cut_ts):
     """RNG/GOLD: в отчёт идут только сделки, закрытые к моменту отсечки (пятница 22:00 Рига)."""
-    return not (it.get('type') in ('R', 'G', 'O') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
+    return not (it.get('type') in ('R', 'G', 'F', 'O') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
 
 
 def _cut_ts(d, hour=22, minute=0):
     import zoneinfo, datetime as __dt
     return int(__dt.datetime(d.year, d.month, d.day, hour, minute, tzinfo=zoneinfo.ZoneInfo('Europe/Riga')).timestamp())
 
-_TYPE_NM = {'A': 'Тип A', 'C': 'Тип C', 'R': 'RNG', 'G': 'GOLD', 'O': 'ORB'}
+_TYPE_NM = {'A': 'Тип A', 'C': 'Тип C', 'R': 'RNG', 'G': 'GOLD', 'F': 'GOLD5', 'O': 'ORB'}
 
 
 def _fmt_r(x):
@@ -249,7 +255,7 @@ def _fmt_r(x):
 
 def build_weekly(mon, fri, items):
     """mon/fri — datetime.date (понедельник и пятница недели); items — записи state/history.json."""
-    rows = {'A': [], 'R': [], 'G': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов
+    rows = {'A': [], 'R': [], 'G': [], 'F': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов
     for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
         d = it.get('date') or ''
         if not (str(mon) <= d <= str(fri)): continue
@@ -258,12 +264,12 @@ def build_weekly(mon, fri, items):
         if not _rg_closed_by(it, _cut_ts(fri)): continue
         p = _weekly_parse(it)
         if not p: continue
-        rows[t].append((d, it.get('symbol'), it.get('side'), p[0], p[1]))
+        rows[t].append((d, it.get('symbol') if t != 'F' else f"{it.get('symbol')}, {it.get('model') or 'GOLD5'}", it.get('side'), p[0], p[1]))
     out = [f"{E_CHART} Недельный отчёт · {mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}",
            f"(пятница, 22:00 {_tz()} · риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'R', 'G', 'O'):
+    for t in ('A', 'R', 'G', 'F', 'O'):
         r = rows[t]
         nm = _TYPE_NM[t]
         out.append(f"{nm}:")
@@ -272,16 +278,16 @@ def build_weekly(mon, fri, items):
             out.append(f"{E_TARGET} {nm}: 0.0R · 0.0% депозита")
             out.append("")
             continue
-        for d, sym, side, o, x in r:
+        for d, sym, side, o, x in ([] if t == 'O' else r):   # ORB — только общие цифры, без списка по инструментам
             emo = E_ENTRY if o == 'TP' else E_STOP if o == 'SL' else E_BE
             dirr = DIR_LONG if side == 'long' else DIR_SHORT
             word = 'TP' if o == 'TP' else 'SL' if o == 'SL' else '\u0411\u0423'
             out.append(f"{emo} {d[8:10]}.{d[5:7]} {sym} ({dirr}) \u2014 {word} {_fmt_r(x)}%")
         n = len(r); tp = sum(1 for x in r if x[3] == 'TP'); sl = sum(1 for x in r if x[3] == 'SL'); be = n - tp - sl
         rr = sum(x[4] for x in r)
-        out.append("")
+        if t != 'O': out.append("")
         out.append(f"\u0421\u0434\u0435\u043b\u043e\u043a {n} \u00b7 {E_ENTRY} TP {tp} \u00b7 {E_STOP} SL {sl}" + (f" \u00b7 {E_BE} \u0411\u0423 {be}" if be else "") + f" \u00b7 WR {round(tp / n * 100)}%")
-        out.append(f"{E_TARGET} {nm}: {_fmt_r(rr)}{'%' if t == 'O' else 'R'} \u00b7 {_fmt_r(rr)}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
+        out.append(f"{E_TARGET} {nm}: {_fmt_r(rr)}{'%' if t in ('O', 'F') else 'R'} \u00b7 {_fmt_r(rr)}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
         out.append("")
         tot_n += n; tot_tp += tp; tot_sl += sl; tot_be += be; tot_r += rr
     wr = round(tot_tp / tot_n * 100) if tot_n else 0
