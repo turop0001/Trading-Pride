@@ -2,6 +2,7 @@
 // GET -> {rev, state, ea}; POST {state, base} -> {ok, rev} | {conflict, rev, state}; POST ?part=ea {login, ...} — приём от советника.
 import { readBig, writeJson, ensureBranch } from '../../lib/gh';
 import { keyOk } from '../../lib/auth';
+import { onEa } from '../../lib/me';
 const P_STATE = 'feed/cabinet.json', P_EA = 'feed/cabinet_ea.json', BR = 'feed';
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -44,7 +45,9 @@ export default async function handler(req, res) {
           to: +t.to || 0, tc: +t.tc || 0, profit: +t.profit || 0, comm: +t.comm || 0, swap: +t.swap || 0, magic: +t.magic || 0, comment: String(t.comment || '').slice(0, 40),
         })),
       };
-      const r = await writeRetry(P_EA, (d) => { const x = d || { byLogin: {} }; x.byLogin = x.byLogin || {}; x.byLogin[login] = rec; x.rev = (x.rev || 0) + 1; return { data: x }; }, 'cabinet: ea ' + login);
+      let prev = null;
+      const r = await writeRetry(P_EA, (d) => { const x = d || { byLogin: {} }; x.byLogin = x.byLogin || {}; prev = x.byLogin[login] || null; x.byLogin[login] = rec; x.rev = (x.rev || 0) + 1; return { data: x }; }, 'cabinet: ea ' + login);
+      if (r.ok && prev) { try { await onEa(login, prev, rec); } catch (e) { console.error('me hook', String(e.message || e)); } }
       res.status(200).json(r.ok ? { ok: true } : r);
       return;
     }

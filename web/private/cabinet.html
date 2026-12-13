@@ -492,6 +492,19 @@ const FC={};
  return{setTf(t){if(J[t]&&J[t].length){tf=t;fit();draw()}},zoom:f=>zoom(f),reset(){fit();draw()},destroy(){ro.disconnect()}};
 }
 
+/* привязка личного Telegram-бота */
+async function loadTg(b){
+ try{const r=await fetch("/api/me/link",{headers:{"x-pult-key":KEY},cache:"no-store"});const j=await r.json();
+  if(j.error){b.textContent="Бот пока недоступен: "+j.error;return}
+  const on=(k,t)=>`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-tgk="${k}" ${j[k]?"checked":""}>${t}</label>`;
+  b.innerHTML=(j.bound?'<div style="margin-bottom:6px"><b class="up">● Бот привязан</b> - сообщения приходят в личный чат @'+esc(j.bot)+'</div>':'<div style="margin-bottom:8px">Нажми кнопку, в Telegram нажми «Запустить» - бот привяжется к этому кабинету и пришлёт меню и инструкцию.</div>')
+   +'<a class="btn sm up" target="_blank" rel="noopener" href="'+esc(j.url)+'">'+(j.bound?"Открыть бота":"Подключить Telegram")+'</a>'
+   +(j.bound?'<div style="margin-top:10px">Что присылать (то же есть в меню бота):'+on("signals","Сигналы Пульта")+on("deals","Закрытые сделки по счетам")+on("guard","Защита счетов")+on("reports","Итоги дня и недели")+'</div>':'');
+ }catch(e){b.textContent="Не удалось проверить бота"}
+}
+new MutationObserver(()=>{const b=document.getElementById("tgBox");if(b&&!b.dataset.l){b.dataset.l=1;loadTg(b)}}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("change",async e=>{const c=e.target.closest&&e.target.closest("[data-tgk]");if(!c)return;
+ try{await fetch("/api/me/link",{method:"POST",headers:{"x-pult-key":KEY,"Content-Type":"application/json"},body:JSON.stringify({[c.dataset.tgk]:c.checked})});toast(c.checked?"Включено":"Выключено")}catch(x){toast("Не сохранилось")}});
 /* просмотр скринов поверх страницы: M5 / H1, масштаб +/−, Esc */
 let SV=null;
 function shotView(a){const urls={m5:a.dataset.m5||"",h1:a.dataset.h1||""};let k=a.dataset.shot,z=1,CHT=null,JD=null;
@@ -858,6 +871,7 @@ function vSe(){const st=S.set;
  <label>Лестница размеров, через запятую<input data-set="ladder" value="${st.ladder.join(", ")}"></label></div></div>
  <div class="card" data-k="set"><h3>Компании <span class="note">условия программ 2-step - сверь с сайтом компании, они меняются</span><span class="sp"></span><button class="btn sm" data-act="addCo">+ компания</button></h3><div class="tbl"><table><thead><tr><th>Название</th><th>Цель 1, %</th><th>Цель 2, %</th><th>День, %</th><th>Макс., %</th><th>Мин. дней</th><th>Сплит, %</th><th>Советник до, $</th><th>Цвет</th><th></th></tr></thead><tbody>
  ${S.companies.map((c,i)=>`<tr>${["name","p1","p2","daily","max","minDays","split","eaMax"].map(k=>`<td><input ${k==="name"?"":'type="number" step="0.5"'} data-co="${i}" data-k="${k}" value="${esc(c[k])}" style="min-width:${k==="name"?110:70}px"></td>`).join("")}<td><input type="color" data-co="${i}" data-k="color" value="${/^#/.test(coCol(c.id))?coCol(c.id):"#888888"}" style="width:46px;padding:2px;height:34px"></td><td><button class="btn sm dn" data-act="delCo" data-i="${i}">✕</button></td></tr>`).join("")}</tbody></table></div></div>
+ <div class="card" data-k="set"><h3>Telegram-бот <span class="note">личные сигналы, сделки, защита и итоги</span></h3><div id="tgBox" class="note">Загрузка…</div></div>
  <div class="card" data-k="set"><h3>Советник-синхронизатор (автоматически)</h3><div class="note" style="display:flex;flex-direction:column;gap:6px">
  <div>1. Скопируй <code>CabinetSync.mq5</code> в MQL5/Experts, собери в MetaEditor.</div>
  <div>2. В MT5: Сервис → Настройки → Советники → разрешить WebRequest для <code>${esc(location.origin)}</code>.</div>

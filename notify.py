@@ -297,7 +297,55 @@ def build_weekly(mon, fri, items):
 
 
 
+def _sig_from_text(text):
+    """Структура входа/ордера из текста сигнала для личного бота (лоты по счетам). None, если это не вход."""
+    import re
+    head = text.split('\n', 1)[0]
+    sys_ = model = None
+    m = re.search(r'СИГНАЛ · тип ([AC])\b', head)
+    if m: sys_ = m.group(1)
+    elif 'ЗОЛОТО · ВХОД' in head or 'ЗОЛОТО · цена у уровня' in head: sys_ = 'GOLD'
+    elif 'RNG · ВХОД' in head: sys_ = 'RNG'
+    elif 'ORB · ВХОД' in head: sys_ = 'ORB'
+    else:
+        m = re.search(r'GOLD5 · (M\d) · (ВХОД|ЛИМИТКА)', head)
+        if m: sys_, model = 'GOLD5', m.group(1)
+    if not sys_ or 'Вход' not in text: return None
+    me = re.search(r'Вход (?:по лимитке )?(-?[\d.]+)', text); ms = re.search(r'Стоп: (-?[\d.]+)', text)
+    my = re.search(r'\b([A-Z]{2,7}\d{0,3}) \(', text)
+    if not (me and ms and my): return None
+    low = text.upper()
+    side = 'sell' if ('SHORT' in low or 'SELL' in low.split('СТОП')[0]) else 'buy'
+    if 'LONG' in low and 'SHORT' not in low: side = 'buy'
+    return {'sys': sys_, 'model': model, 'sym': my.group(1), 'side': side, 'entry': float(me.group(1)), 'sl': float(ms.group(1))}
+
+
+def _mirror(text, photo_path=None):
+    """Личная копия сообщения в Telegram владельца через Vercel (/api/me/push). Нужен секрет PULT_KEY; без него или без привязки бота — тихо ничего."""
+    key = os.environ.get('PULT_KEY', '').strip()
+    if not key:
+        return False
+    try:
+        import base64
+        kind = 'report' if any(w in text for w in ('Недельный отчёт', 'Месячный отчёт', 'Отчёт дня', 'Итоги недели', 'Итоги месяца')) else 'signal'
+        body = {'text': text, 'kind': kind}
+        try:
+            sg = None if photo_path else _sig_from_text(text)
+            if sg: body['sig'] = sg
+        except Exception:
+            pass
+        if photo_path:
+            body['photo'] = base64.b64encode(open(photo_path, 'rb').read()).decode()
+        site = os.environ.get('PULT_SITE', 'https://trading-pride-three.vercel.app')
+        req = urllib.request.Request(site + '/api/me/push', json.dumps(body).encode(), {'Content-Type': 'application/json', 'x-pult-key': key})
+        return bool(json.load(urllib.request.urlopen(req, timeout=12)).get('ok'))
+    except Exception as e:
+        print('личный бот: не отправлено:', str(e)[:80])
+        return False
+
+
 def send_telegram(text: str) -> bool:
+    _mirror(text)
     tok = os.environ.get('TG_BOT_TOKEN', '')
     chat = os.environ.get('TG_CHAT_ID', '')
     thread_id = os.environ.get('TG_THREAD_ID') or None
@@ -335,6 +383,7 @@ if __name__ == '__main__':
 
 def send_telegram_photo(path: str, caption: str) -> bool:
     """Картинка + подпись одним сообщением (sendPhoto, подпись ≤ 1024). Те же TG_* настройки."""
+    _mirror(caption, path)
     import uuid
     tok = os.environ.get('TG_BOT_TOKEN', '')
     chat = os.environ.get('TG_CHAT_ID', '')
