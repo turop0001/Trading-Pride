@@ -51,10 +51,10 @@ async function publishDue(data, sha, now) {
   return { done };
 }
 
-// Утро (слот 10:00 МСК) = новость; вечер (19:00 МСК) = ротация humor/smart/motiv/story, как в channel_poster/run.py.
+// Утро (слот 10:00 МСК) = новость; вечер (19:00 МСК) = недельный календарь рубрик, как в channel_poster/run.py.
 // Цель (11.11.2026): каждое утро к 07:00 МСК оба черновика у владельца. Окно проверки с 06:30 МСК (03:30 UTC); не хватает одного из двух — дозаказываем именно его.
-const ROT = ['humor', 'smart', 'motiv', 'story'];
-const eveningCat = (now) => ROT[(Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000) + 719163) % 4];
+const WEEK = ['diary', 'smart', 'thought', 'humor', 'review', 'motiv', 'story'];   // пн..вс, как в channel_poster/run.py (план 13.12.2026)
+const eveningCat = (now) => WEEK[(now.getUTCDay() + 6) % 7];
 async function alertOwner(data, text) {
   const chat = process.env.CP_OWNER_ID || (Object.values(data).find((x) => x.owner_chat) || {}).owner_chat;
   if (chat) { try { await tg('sendMessage', { chat_id: chat, text }); } catch (e) {} }

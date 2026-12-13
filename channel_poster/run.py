@@ -22,6 +22,9 @@ DRAFTS = 'channel/drafts.json'
 BRANCH = 'channel'   # не 'state': state_sync.py пересобирает ту ветку одним force-push-коммитом и стирал очередь (09.11.2026)
 CATS = {'news': 'ХАЙПОВАЯ НОВОСТЬ про рынки/трейдинг', 'smart': 'УМНАЯ МЫСЛЬ про трейдинг (механика рынка, риск, дисциплина)',
         'humor': 'СМЕШНОЕ про трейдинг (своя шутка/ситуация, не копия мема)', 'motiv': 'МОТИВАЦИЯ для развития и польза (конкретный совет/привычка)',
+        'diary': 'ДНЕВНИК ЧЕЛЛЕНДЖА: личный отчёт от первого лица по цифрам из блока ДАННЫЕ СЧЁТА (процент этапа, неделя, сколько сделок, просадка), честно, и минус и плюс, спокойно',
+        'review': 'ИТОГ НЕДЕЛИ: что вышло по цифрам из блока ДАННЫЕ СЧЁТА, что сработало, что нет, что в плане на следующую неделю',
+        'thought': 'МЫСЛЬ НА ХОДУ: 1–3 очень короткие строки строчными буквами, как пишут другу в личку (наблюдение с рынка или из дня), без пафоса и без вывода',
         'story': 'ИСТОРИЯ или РАЗБОР: короткий жизненный случай из трейдинга/рынка (типичная ошибка новичка, как сработал или не сработал приём, момент из истории рынка), в конце вопрос к читателям'}
 MODE = os.environ.get('CP_MODE', '')   # urgent: проверка срочных новостей днём
 
@@ -89,8 +92,8 @@ def plan(today):
     """Утро (слот 10:00 МСК) = ВСЕГДА новость. Вечер (19:00) = по кругу смешное / умное / мотивация / история."""
     if ONLY in CATS: return [ONLY]
     if MODE == 'urgent': return ['news']
-    rot = ['humor', 'smart', 'motiv', 'story']
-    return ['news', rot[today.toordinal() % 4]]
+    week = ['diary', 'smart', 'thought', 'humor', 'review', 'motiv', 'story']   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026)
+    return ['news', week[today.weekday()]]
 
 
 def recent_topics():
@@ -176,7 +179,8 @@ BAD = re.compile(r'https?://|t\.me|@\w|гарантир|100\s*%\s*прибыл|�
 
 def valid(p):
     t = p.get('text', '')
-    return p.get('cat') in CATS and 200 <= len(t) <= 800 and not BAD.search(t) and sum(1 for ch in t if ord(ch) > 0x2000) >= 2 and 2 <= len((p.get('card') or {}).get('title', '')) <= 60
+    lo, em = ((30, 0) if p.get('cat') == 'thought' else (200, 2))
+    return p.get('cat') in CATS and lo <= len(t) <= (300 if p.get('cat') == 'thought' else 800) and not BAD.search(t) and sum(1 for ch in t if ord(ch) > 0x2000) >= em and 2 <= len((p.get('card') or {}).get('title', '')) <= 60
 
 
 FMT = {
@@ -208,7 +212,7 @@ def valid_ctx(p, recent_all, recent_nonnews):
     if not valid(p): return False
     t = p.get('text', '')
     if similar(t, recent_all): print('  ~ похоже на недавний пост, пропуск'); return False
-    if p.get('cat') != 'news':
+    if p.get('cat') not in ('news',) + OWN:
         if OLD_STORY_BAD.search(t): print('  ~ заезженный сюжет про стоп, пропуск'); return False
         if sum(1 for x in recent_nonnews[-8:] if STOP_RE.search(x)) >= 2 and STOP_RE.search(t): print('  ~ про стоп уже было, пропуск'); return False
     return True
@@ -237,6 +241,43 @@ def variety_extra(cat, drafts, pools, used_src):
 
 FAILED = []   # (рубрика, причина) для сообщения владельцу
 
+OWN = ('diary', 'review', 'thought')   # рубрики 13.12.2026: картинка всегда своя карточка Trading Pride с логотипом
+
+
+def _raw(path, ref):
+    h = {'Authorization': 'Bearer ' + GH, 'Accept': 'application/vnd.github.raw'}
+    return json.loads(http('https://api.github.com/repos/%s/contents/%s?ref=%s' % (REPO, path, ref), None, h))
+
+
+def cabinet_facts():
+    """Цифры челленджа из кабинета (ветка feed): только проценты, без денег, лотов и номеров счетов. Пусто, если данных нет."""
+    try:
+        from zoneinfo import ZoneInfo
+        st = _raw('feed/cabinet.json', 'feed').get('state') or {}; ea = _raw('feed/cabinet_ea.json', 'feed').get('byLogin') or {}
+    except Exception as e:
+        print('! кабинет недоступен:', str(e)[:100]); return ''
+    tz = ZoneInfo('Europe/Riga'); now = dt.datetime.now(tz)
+    dk = lambda ms: dt.datetime.fromtimestamp(ms / 1000, tz).date()
+    wk0 = now.date() - dt.timedelta(days=now.weekday())
+    cos = {c.get('id'): c for c in st.get('companies', [])}
+    out = []
+    for a in st.get('accounts', []):
+        if a.get('kind') in ('personal', 'funded') or a.get('status') in ('planned', 'closed', 'failed') or not a.get('login'): continue
+        e = ea.get(str(a['login']))
+        if not e: continue
+        sb = float(a.get('startBal') or a.get('size') or 0)
+        if not sb: continue
+        c = cos.get(a.get('co')) or {}; ps = a.get('phaseStart') or a.get('start') or 0
+        tr = [t for t in e.get('trades', []) if t['tc'] * 1000 >= ps and not (a.get('phaseStart0') and t['tc'] * 1000 < a['phaseStart0'])]
+        net = lambda t: t['profit'] + (t.get('comm') or 0) + (t.get('swap') or 0)
+        wins = sum(1 for t in tr if net(t) > 0.005); loss = sum(1 for t in tr if net(t) < -0.005)
+        wk = sum(net(t) for t in tr if dk(t['tc'] * 1000) >= wk0); td = sum(net(t) for t in tr if dk(t['tc'] * 1000) == now.date())
+        bal, eq = float(e['bal']), float(e['eq']); phase = 2 if a.get('phase') == 2 else 1
+        tgt = c.get('p2' if phase == 2 else 'p1', 10); mx = c.get('max', 10)
+        used = max(0.0, min(1.0, (sb - min(eq, sb)) / (sb * mx / 100)))
+        out.append('Челлендж %s, этап %d: %+.2f%% к старту (цель +%s%%), за неделю %+.2f%%, сегодня %+.2f%%, сделок на этапе %d (в плюс %d, в минус %d), использовано общей просадки %d%% лимита.' % (c.get('name', 'проп'), phase, (bal - sb) / sb * 100, tgt, wk / sb * 100, td / sb * 100, len(tr), wins, loss, round(used * 100)))
+    return '\n'.join(out)
+
 
 def gen_posts(cats, pools, today):
     """По одному запросу к модели на пост (до 4 попыток каждый): сырьё своей рубрики, формат, проверка на похожесть. Недостающее потом дозаказывает будильник канала."""
@@ -250,6 +291,11 @@ def gen_posts(cats, pools, today):
         cand = [x for k in POOL_OF.get(c, ['news']) for x in pools.get(k, []) if x[2] not in used_src]
         top = cand[:14]; random.shuffle(top); rows = top[:8] if c != 'news' else cand[:45]
         add, fmt = variety_extra(c, drafts, pools, used_src)
+        if c == 'thought': add += '\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ВСЕ ТРЕБОВАНИЯ К ДЛИНЕ И КРЮЧКУ ВЫШЕ): 1–3 коротких строки, строчными буквами, до 160 символов, эмодзи можно 0–1, без вопроса и без вывода. Пример тона: «строил такие планы утром по us индексам, а день решил по-своему». В card.title дай 2–5 слов сути мысли.'
+        if c in ('diary', 'review'):
+            facts = cabinet_facts()
+            if not facts: FAILED.append((c, 'нет данных кабинета')); continue
+            add += '\nДАННЫЕ СЧЁТА (ЕДИНСТВЕННЫЕ цифры, которые можно использовать, ничего не выдумывай и не округляй в красивую сторону; деньги, лоты и номера счетов не называть, только проценты):\n' + facts + '\nФОРМАТ ЭТОГО ПОСТА: 4–6 коротких строк от первого лица, честно про плюс и минус, спокойный тон, без хвастовства и без обещаний. card.title = главная цифра поста (например «+3,2% за неделю»), card.sub = «этап 1 челленджа».'
         got = None; soft = None; why = []
         for att in range(4):
             r = [p for p in ask_llm([c], rows, today, add)]
@@ -264,6 +310,7 @@ def gen_posts(cats, pools, today):
         if not got: FAILED.append((c, ', '.join(sorted(set(why))) or 'нет ответа'))
         if got:
             got['fmt'] = fmt
+            if c in OWN: got['media'] = {'type': 'card', 'query': ''}
             try:
                 si = int(got.get('src', 0))
                 if c != 'news' and 1 <= si <= len(rows): got['src_id'] = rows[si - 1][2]
@@ -273,7 +320,8 @@ def gen_posts(cats, pools, today):
 
 
 PALETTE = {'news': ((10, 25, 60), (30, 90, 200), 'НОВОСТИ РЫНКА'), 'smart': ((20, 20, 40), (90, 50, 160), 'ТРЕЙДЕРУ НА ЗАМЕТКУ'),
-           'humor': ((70, 30, 10), (230, 120, 30), 'ТРЕЙДЕРСКИЙ ЮМОР'), 'motiv': ((6, 50, 45), (20, 160, 120), 'РОСТ И ДИСЦИПЛИНА')}
+           'humor': ((70, 30, 10), (230, 120, 30), 'ТРЕЙДЕРСКИЙ ЮМОР'),
+           'diary': ((8, 30, 70), (20, 130, 190), 'ДНЕВНИК ЧЕЛЛЕНДЖА'), 'review': ((25, 20, 60), (70, 90, 200), 'ИТОГ НЕДЕЛИ'), 'thought': ((15, 15, 25), (60, 60, 90), 'МЫСЛЬ ДНЯ'), 'story': ((40, 20, 50), (150, 60, 120), 'ИСТОРИЯ'), 'motiv': ((6, 50, 45), (20, 160, 120), 'РОСТ И ДИСЦИПЛИНА')}
 
 
 def add_logo(img, width_frac=0.16, margin_frac=0.035, opacity=0.92):
@@ -294,11 +342,13 @@ def add_logo(img, width_frac=0.16, margin_frac=0.035, opacity=0.92):
     return img.convert('RGB')
 
 
-def make_card(cat, card, path):
+def make_card(cat, card, path, alt=0):
     """Оригинальная картинка 1080x1080: градиент по рубрике + крупный заголовок + свечной узор. Без чужих изображений."""
     from PIL import Image, ImageDraw, ImageFont
     import random
     a, b, tag = PALETTE.get(cat, PALETTE['news']); W = 1080
+    if alt:   # «Другая картинка» для своих карточек: тот же текст, другая палитра и узор
+        a, b, _t = list(PALETTE.values())[(list(PALETTE).index(cat) + alt) % len(PALETTE)] if cat in PALETTE else (a, b, tag); card = dict(card, title=card.get('title', '') + ('' if alt % 2 else ' '))
     img = Image.new('RGB', (W, W)); px = img.load()
     for y in range(W):
         for x in range(W):
@@ -485,6 +535,12 @@ def swap_media():
     drafts, sha = load_drafts(); d = drafts.get(did)
     if not d: print('Черновик не найден:', did); return
     n = int(d.get('nsw', 0)) + 1; d['nsw'] = n
+    if d['cat'] in OWN and d.get('ct'):   # своя карточка Trading Pride с логотипом: меняем палитру и узор
+        kb0 = {'inline_keyboard': [[{'text': '✅ Опубликовать' + (' · утро 10:00' if d['cat'] == 'news' else ' · вечер 19:00'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+        png = '/tmp/card_sw_%s.png' % did; make_card(d['cat'], d['ct'], png, n)
+        r = edit_photo_file(chat, int(mid), png, html_text(d['text']), kb0)
+        if r.get('ok'): d['photo'] = r['result']['photo'][-1]['file_id']; d['status'] = 'pending'
+        save_drafts(drafts, sha); print('Карточка заменена:', did); return
     base = {'type': d.get('mt') or 'photo', 'query': d.get('mq') or ''}
     if not base['query']:
         g = llm_media(d['text']); base = g or {'type': 'photo', 'query': {'news': 'stock market', 'smart': 'business strategy', 'humor': 'funny office', 'motiv': 'sunrise mountain', 'story': 'city night'}.get(d['cat'], 'finance')}
@@ -579,7 +635,7 @@ def main():
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
         kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + (' · утро 10:00' if p['cat'] == 'news' else ' · вечер 19:00'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
         try:
-            drafts[did]['mq'] = (p.get('media') or {}).get('query', ''); drafts[did]['mt'] = (p.get('media') or {}).get('type', 'photo'); drafts[did]['fmt'] = p.get('fmt', ''); drafts[did]['src_id'] = p.get('src_id', '')
+            drafts[did]['mq'] = (p.get('media') or {}).get('query', ''); drafts[did]['mt'] = (p.get('media') or {}).get('type', 'photo'); drafts[did]['ct'] = p.get('card'); drafts[did]['fmt'] = p.get('fmt', ''); drafts[did]['src_id'] = p.get('src_id', '')
             got = find_media(p.get('media'), p['cat'], used)
             if got:
                 try:

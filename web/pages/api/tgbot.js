@@ -8,7 +8,7 @@ import { readJson, writeJson } from '../../lib/gh';
 const TOK = () => process.env.CP_BOT_TOKEN || '';
 const CHANNEL = () => process.env.CP_CHANNEL || '@trading_pride';
 const tg = (m, body) => fetch(`https://api.telegram.org/bot${TOK()}/${m}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
-const CAT = { news: '📰 Новости', smart: '🧠 Умное', humor: '😄 Смешное', motiv: '🚀 Мотивация' };
+const CAT = { news: '📰 Новости', smart: '🧠 Умное', humor: '😄 Смешное', motiv: '🚀 Мотивация', story: '📖 История', diary: '📔 Дневник', review: '📊 Итог недели', thought: '💭 Мысль' };
 const ST = { pending: '⏳ ждёт решения', published: '✅ опубликован', rejected: '❌ отклонён', scheduled: '🕒 запланирован' };
 
 const MENU = { inline_keyboard: [

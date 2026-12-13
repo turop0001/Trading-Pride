@@ -141,6 +141,33 @@
    "subs": 65700,
    "median_views": 22000,
    "reach_pct": 33.5
+  },
+  {
+   "u": "hadiukov",
+   "cat": "smart",
+   "note": "RU, личный голос, до/после по сделкам, свинг, влоги (замер 13.12.2026)",
+   "subs": 4350,
+   "posts_per_day": 0.8,
+   "median_views": 3715,
+   "reach_pct": 85.0
+  },
+  {
+   "u": "themethodfx",
+   "cat": "humor",
+   "note": "RU, строчные мысли как другу, ревью недели, стримы (замер 13.12.2026)",
+   "subs": 7660,
+   "posts_per_day": 1.6,
+   "median_views": 2810,
+   "reach_pct": 37.0
+  },
+  {
+   "u": "darktradereducation",
+   "cat": "edu",
+   "note": "RU, короткий хук + кейс + результат ученика; продажи не копируем (замер 13.12.2026)",
+   "subs": 25900,
+   "posts_per_day": 0.8,
+   "median_views": 10200,
+   "reach_pct": 39.0
   }
  ]
 }
