@@ -9,7 +9,7 @@ const MENU = (cfg) => ({ inline_keyboard: [
   [{ text: '🗓 Неделя', callback_data: 'm:week' }, { text: '🛡 Защита', callback_data: 'm:guard' }],
   [{ text: '💼 Счета для лотов', callback_data: 'm:accts' }, { text: '🔔 Уведомления', callback_data: 'm:notify' }],
   [{ text: '📖 Инструкция', callback_data: 'm:guide' }],
-  [{ text: '🌐 Открыть кабинет', url: `${SITE()}/` }],
+  [{ text: '🌐 Открыть кабинет', url: `${SITE()}/c/${process.env.PULT_KEY}` }],
 ] });
 const BACK = { inline_keyboard: [[{ text: '⬅️ Меню', callback_data: 'm:menu' }]] };
 const WELCOME = `${HEAD}\n\nПривет! Бот привязан к твоему кабинету. Теперь всё важное приходит сюда лично:\n\n` +
