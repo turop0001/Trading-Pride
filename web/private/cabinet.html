@@ -722,7 +722,7 @@ function vOv(T){
  const act=A.filter(a=>a.status==="active"||a.status==="planned");
  const order={funded:0,challenge:1,personal:2};act.sort((x,y)=>(x.status==="planned")-(y.status==="planned")||order[x.kind]-order[y.kind]);
  return `<div class="grid2"><div class="col">
- <div class="card" data-k="todo"><h3>Что делать сейчас</h3>${todoList(T)}</div>
+${ME&&ME.me&&ME.me.owner?`<div class="card" data-k="todo"><h3>Что делать сейчас</h3>${todoList(T)}</div>`:""}
  <div class="card" data-k="accs"><h3>Все счета<span class="sp"></span><button class="btn sm pri" data-act="newAcc">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:'<div class="empty">Счетов нет</div>'}</div>
  <div class="card" data-k="open">${openCard()}</div>
  </div><div class="col">
