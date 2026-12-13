@@ -655,7 +655,7 @@ async function push(){
 }
 
 /* ============ вкладки ============ */
-const TABS=[["ov","Обзор"],["ch","Челленджи"],["fu","Фандед"],["pe","Личный"],["jr","Журнал"],["st","Статистика"],["pl","План"],["se","Настройки"]];
+const TABS=[["ov","Обзор"],["ch","Челленджи"],["fu","Фандед"],["pe","Личный"],["jr","Журнал"],["st","Статистика"],["pl","План"],["pr","Проп-компании"],["se","Настройки"]];
 function tabsNow(){return ME&&ME.me&&ME.me.owner?TABS.concat([["ad","Админ"]]):TABS.filter(t=>t[0]!=="pl")}
 function renderNav(){
  const cnt={ch:S.accounts.filter(a=>a.kind==="challenge"&&a.status==="active").length,fu:S.accounts.filter(a=>a.kind==="funded"&&a.status==="active").length,pe:S.accounts.filter(a=>a.kind==="personal"&&a.status==="active").length};
@@ -663,7 +663,7 @@ function renderNav(){
 }
 function render(){
  if(!S)return;renderNav();renderKpi();
- const T=allTrades();if(UI.tab==="pl"&&!(ME&&ME.me&&ME.me.owner))UI.tab="ov";const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,se:vSe,ad:vAd}[UI.tab]||vOv;
+ const T=allTrades();if(UI.tab==="pl"&&!(ME&&ME.me&&ME.me.owner))UI.tab="ov";const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,pr:()=>recoCard(),se:vSe,ad:vAd}[UI.tab]||vOv;
  $("#main").innerHTML=subBanner()+f(T);LS.set("cab_ui",UI);
  if(UI.tab==="st")drawCharts(T);
 }
@@ -724,7 +724,6 @@ function vOv(T){
  const order={funded:0,challenge:1,personal:2};act.sort((x,y)=>(x.status==="planned")-(y.status==="planned")||order[x.kind]-order[y.kind]);
  return `<div class="grid2"><div class="col">
 ${ME&&ME.me&&ME.me.owner?`<div class="card" data-k="todo"><h3>Что делать сейчас</h3>${todoList(T)}</div>`:""}
-${recoCard()}
  <div class="card" data-k="accs"><h3>Все счета<span class="sp"></span><button class="btn sm pri" data-act="newAcc">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:'<div class="empty">Счетов нет</div>'}</div>
  <div class="card" data-k="open">${openCard()}</div>
  </div><div class="col">
