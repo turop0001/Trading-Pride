@@ -1183,6 +1183,7 @@ function showLogin(){
    $("#lgGo").disabled=true;
    try{const r=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({a},body))});const j=await r.json();
     if(j.token){setTok(j.token);if(RT)history.replaceState(null,"","/cabinet");el.hidden=true;boot()}
+    else if(j.linked){err(j.msg,true);$("#lgGo").disabled=false}
     else if(a==="forgot"&&j.ok){err(j.nomail?"Отправка писем пока не настроена. Напиши админу, он выдаст код сброса.":"Если такой email есть в системе, ссылка уже отправлена. Проверь почту и папку «Спам».",!j.nomail);$("#lgGo").disabled=false}
     else{err(j.error||"Не получилось");$("#lgGo").disabled=false}}catch(e){err("Нет связи");$("#lgGo").disabled=false}};
   $("#lgGo").onclick=go;el.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")go()})};

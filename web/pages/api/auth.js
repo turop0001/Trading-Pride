@@ -57,6 +57,15 @@ export default async function handler(req, res) {
         if (c.reset) {
           const u = d.users[c.reset]; if (!u) return { error: 'пользователь удалён' };
           u.pw = hashPw(b.pass); u.pv = (u.pv || 1) + 1; uid = c.reset; tok = u;
+        } else if (c.pk && d.paid && d.paid[c.pk] && Object.keys(d.users).some((k) => k !== 'owner' && d.users[k].email === email && !d.users[k].tgid && !d.users[k].tg)) {
+          // Продление через Tribute для аккаунта без привязки к Telegram: оплата присоединяется к старому аккаунту (пароль не меняем, токен не выдаём)
+          const eid = Object.keys(d.users).find((k) => k !== 'owner' && d.users[k].email === email && !d.users[k].tgid && !d.users[k].tg);
+          const eu = d.users[eid], pk = d.paid[c.pk];
+          eu.until = Math.max(eu.until || 0, pk.until || 0); eu.plan = pk.plan || eu.plan; eu.auto = pk.auto !== false; eu.blocked = false;
+          if (pk.tgid) eu.tgid = pk.tgid; if (pk.un) eu.tg = pk.un; else if (tg) eu.tg = tg;
+          eu.pays = [...(eu.pays || []), ...(pk.pays || [])].slice(-40);
+          delete d.paid[c.pk]; c.used = Date.now(); c.usedBy = eid;
+          return { ok: true, linked: true };
         } else {
           if (!loginOk(login)) return { error: 'логин: 3-32 символа, латиница, цифры, . _ -' };
           if (!emailOk(email)) return { error: 'укажи рабочий email: на него придёт ссылка, если забудешь пароль' };
@@ -73,6 +82,7 @@ export default async function handler(req, res) {
         return { ok: true };
       }, 'users: redeem');
       if (r.error) { res.status(400).json(r); return; }
+      if (r.linked) { res.status(200).json({ ok: true, linked: true, msg: 'Оплата привязана к твоему старому аккаунту с этим email. Войди со своим прежним логином и паролем: все данные на месте.' }); return; }
       res.status(200).json({ ok: true, token: makeToken(tok, uid) }); return;
     }
 
