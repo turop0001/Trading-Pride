@@ -651,14 +651,14 @@ async function push(){
 
 /* ============ вкладки ============ */
 const TABS=[["ov","Обзор"],["ch","Челленджи"],["fu","Фандед"],["pe","Личный"],["jr","Журнал"],["st","Статистика"],["pl","План"],["se","Настройки"]];
-function tabsNow(){return ME&&ME.me&&ME.me.owner?TABS.concat([["ad","Админ"]]):TABS}
+function tabsNow(){return ME&&ME.me&&ME.me.owner?TABS.concat([["ad","Админ"]]):TABS.filter(t=>t[0]!=="pl")}
 function renderNav(){
  const cnt={ch:S.accounts.filter(a=>a.kind==="challenge"&&a.status==="active").length,fu:S.accounts.filter(a=>a.kind==="funded"&&a.status==="active").length,pe:S.accounts.filter(a=>a.kind==="personal"&&a.status==="active").length};
  $("#nav").innerHTML=tabsNow().map(([k,t])=>`<button data-tab="${k}" class="${UI.tab===k?"on":""}">${t}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:""}</button>`).join("");
 }
 function render(){
  if(!S)return;renderNav();renderKpi();
- const T=allTrades();const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,se:vSe,ad:vAd}[UI.tab]||vOv;
+ const T=allTrades();if(UI.tab==="pl"&&!(ME&&ME.me&&ME.me.owner))UI.tab="ov";const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,se:vSe,ad:vAd}[UI.tab]||vOv;
  $("#main").innerHTML=subBanner()+f(T);LS.set("cab_ui",UI);
  if(UI.tab==="st")drawCharts(T);
 }
@@ -1217,7 +1217,7 @@ boot();
  }
  /* воронка: клик ведёт в раздел, счётчики */
  const TB=["ch","ch","ch","fu","pl"];
- function post(){document.querySelectorAll(".pipe .p").forEach((p,i)=>{if(p.dataset.done)return;p.dataset.done=1;p.dataset.tab=TB[i]||"ov";p.title="Открыть раздел";
+ function post(){document.querySelectorAll(".pipe .p").forEach((p,i)=>{if(p.dataset.done)return;p.dataset.done=1;p.dataset.tab=(TB[i]==="pl"&&!document.querySelector('nav button[data-tab="pl"]'))?"ov":(TB[i]||"ov");p.title="Открыть раздел";
    const b=p.querySelector("b");if(!b||rm)return;const n=parseInt(b.textContent,10);if(!n)return;let t0=null;const f=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/600);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
   document.querySelectorAll("nav button").forEach((b,i)=>{if(!b.querySelector(".keys")){const s=document.createElement("span");s.className="keys";s.textContent=i+1;b.appendChild(s)}})}
  new MutationObserver(post).observe(document.body,{childList:true,subtree:true});post();
