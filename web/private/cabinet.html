@@ -48,7 +48,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line2);color:v
 input[type=checkbox]{width:auto}
 input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-offset:0;border-color:var(--acc)}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
-.btn{background:transparent;border:1px solid var(--line2);color:var(--fg);border-radius:var(--r2);padding:8px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+.pwb{position:relative;display:block}.pwb input{width:100%;padding-right:42px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;padding:6px;line-height:0;border-radius:6px}.eye:hover{color:var(--fg)}.lnk{background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:12px;padding:0}.btn{background:transparent;border:1px solid var(--line2);color:var(--fg);border-radius:var(--r2);padding:8px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
 .btn:hover{border-color:var(--mut)}
 .btn:active{transform:translateY(1px)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:600}
@@ -887,21 +887,36 @@ function drawCharts(T){const L=filtered(T).sort((a,b)=>a.tc-b.tc);const css=getC
 }
 
 /* ---- настройки ---- */
+const EYE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const pwF=(id,t,ac)=>`<label>${t}<span class="pwb"><input id="${id}" type="password" autocomplete="${ac||"new-password"}"><button type="button" class="eye" tabindex="-1" aria-label="Показать пароль" title="Показать / скрыть">${EYE}</button></span></label>`;
+const txF=(id,t,ac,ty)=>`<label>${t}<input id="${id}" type="${ty||"text"}" autocomplete="${ac}" autocapitalize="none"></label>`;
+function subCard(me){if(me.owner)return"";const st=subSt({blocked:me.blocked,until:me.until},Date.now());return `<div class="card" data-k="sub"><h3>Моя подписка<span class="sp"></span><span class="chip ${st[1]}">${st[0]}</span></h3><div class="note" style="margin-bottom:10px">Тариф: <b>${esc(me.plan||"не указан")}</b> · доступ до: <b>${me.until?dfmt(me.until):"без срока"}</b>. Продление: напиши менеджеру.</div>${payRows(me.pays)}</div>`}
 function pwCard(){
- const inp=(id,t,ty)=>`<label>${t}<input id="${id}" type="${ty||"password"}" autocomplete="${ty==="text"?"username":"new-password"}"></label>`;
- if(URLKEY&&!(ME&&ME.me&&ME.me.hasPw))return `<div class="card" data-k="pw"><h3>Мой пароль для входа</h3><div class="note" style="margin-bottom:10px">Сейчас ты входишь по ключу из адреса. Задай свой логин и пароль, и можно будет заходить на /cabinet без длинной ссылки. Пароль минимум 8 символов.</div><div class="f">${inp("pwLogin","Логин (латиница, цифры)","text")}${inp("pwNew","Пароль")}${inp("pwNew2","Повтор пароля")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="setOwner">Сохранить</button></div></div>`;
- if(URLKEY)return `<div class="card" data-k="pw"><h3>Мой пароль для входа</h3><div class="note" style="margin-bottom:10px">Личный пароль задан (логин ${esc(ME.me.login)}). Новый пароль можно задать здесь.</div><div class="f">${inp("pwLogin","Логин","text")}${inp("pwNew","Новый пароль")}${inp("pwNew2","Повтор")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="setOwner">Сменить</button></div></div>`;
- return `<div class="card" data-k="pw"><h3>Пароль и выход<span class="sp"></span><button class="btn sm" data-act="logout">Выйти</button></h3><div class="note" style="margin-bottom:10px">Вход: ${esc(ME&&ME.me?ME.me.login:"")}. Новый пароль минимум 8 символов, на других устройствах придётся войти заново.</div><div class="f">${inp("pwOld","Текущий пароль")}${inp("pwNew","Новый пароль")}${inp("pwNew2","Повтор")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="chgPw">Сменить пароль</button></div></div>`;
+ const me=(ME&&ME.me)||{};
+ const mailNote=me.mail===false?'<div class="note" style="margin-top:8px">Почтовая служба пока не подключена: письма со ссылкой сброса не отправляются, сброс делает админ.</div>':"";
+ const emailBlk=me.hasPw?`<div class="card" data-k="pwm"><h3>Email для восстановления</h3><div class="note" style="margin-bottom:10px">Сейчас: <b>${esc(me.email||"не указан")}</b>. Если забудешь пароль, на этот адрес придёт ссылка для сброса. Для смены нужен текущий пароль.</div><div class="f">${txF("emNew","Новый email","email","email")}${pwF("emOld","Текущий пароль","current-password")}</div><div class="row" style="margin-top:10px"><button class="btn" data-act="setEmail">Сохранить email</button></div>${mailNote}</div>`:"";
+ if(URLKEY&&!me.hasPw)return `<div class="card" data-k="pw"><h3>Мой пароль для входа</h3><div class="note" style="margin-bottom:10px">Сейчас ты входишь по ключу из адреса. Задай логин, email и пароль, и можно будет заходить на /cabinet без длинной ссылки. Пароль минимум 8 символов.</div><div class="f">${txF("pwLogin","Логин (латиница, цифры)","username")}${txF("pwEmail","Email","email","email")}${pwF("pwNew","Пароль")}${pwF("pwNew2","Повтор пароля")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="setOwner">Сохранить</button></div></div>`;
+ if(URLKEY)return `<div class="card" data-k="pw"><h3>Мой пароль для входа</h3><div class="note" style="margin-bottom:10px">Логин: <b>${esc(me.login)}</b>. Для смены пароля введи текущий.</div><div class="f">${pwF("pwOld","Текущий пароль","current-password")}${pwF("pwNew","Новый пароль")}${pwF("pwNew2","Повтор нового")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="setOwner">Сменить пароль</button></div></div>${emailBlk}`;
+ const sub=subCard(me);
+ return sub+`<div class="card" data-k="pw"><h3>Пароль и выход<span class="sp"></span><button class="btn sm" data-act="logout">Выйти</button></h3><div class="note" style="margin-bottom:10px">Логин: <b>${esc(me.login||"")}</b>. Для смены нужен текущий пароль; на других устройствах придётся войти заново.</div><div class="f">${pwF("pwOld","Текущий пароль","current-password")}${pwF("pwNew","Новый пароль")}${pwF("pwNew2","Повтор нового")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="chgPw">Сменить пароль</button></div></div>${emailBlk}`;
 }
+const PLANS=["Пробный","Базовый","Премиум","Копитрейдинг","Менторство"];
+function subSt(u,now){if(u.blocked)return["закрыт","c-fail"];if(!u.until)return["без срока","c-gold"];if(u.until<now)return["истекла","c-fail"];const d=Math.ceil((u.until-now)/864e5);if(d<=7)return["заканчивается · "+d+" дн.","c-gold"];return["оплачено","c-fund"]}
+function payRows(L){return L&&L.length?`<div class="tbl"><table><thead><tr><th>Дата оплаты</th><th>Тариф</th><th class="r">Сумма</th><th>Период</th><th>Заметка</th></tr></thead><tbody>${L.map(p=>`<tr><td class="num">${dfmt(p.ts,true)}</td><td>${esc(p.plan||"-")}</td><td class="r num">${p.amount?money(+p.amount):"-"}</td><td class="num dim">${dfmt(p.from)} → ${dfmt(p.to)} · ${p.days} дн.</td><td style="white-space:normal">${esc(p.note||"")}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Оплат пока нет</div>'}
+function payForm(uid){const u=(AD.users||[]).find(x=>x.uid===uid);if(!u)return;const now=Date.now();const st=subSt(u,now);
+ modal(`<h3>Оплата · ${esc(u.login)}<span class="sp"></span><button class="btn sm" data-act="closeM">Закрыть</button></h3><div class="note" style="margin-bottom:10px">Статус: <span class="chip ${st[1]}">${st[0]}</span> · тариф: ${esc(u.plan||"не указан")} · доступ до: <b>${u.until?dfmt(u.until):"без срока"}</b></div>
+ <div class="f"><label>Тариф<select id="pyPlan">${PLANS.map(x=>`<option${x===(u.plan||"Базовый")?" selected":""}>${x}</option>`).join("")}</select></label><label>Сумма, $<input id="pyAmt" type="number" min="0" step="1"></label><label>Продлить на, дней<select id="pyDays"><option value="14">14 (пробный)</option><option value="30" selected>30 (месяц)</option><option value="180">180 (6 мес)</option><option value="365">365 (год)</option><option value="90">90 (менторство)</option></select></label><label>Заметка<input id="pyNote" placeholder="например, перевод USDT"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn pri" data-act="adPay" data-id="${uid}">Записать оплату и продлить</button></div>
+ <h3 style="margin-top:16px">История оплат</h3>${payRows(u.pays)}`)}
 function vAd(){
  if(!AD){fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(j=>{AD=j;if(UI.tab==="ad")render()}).catch(()=>{});return '<div class="card"><div class="empty">Загрузка…</div></div>'}
  const now=Date.now();
  const code=AD.last?`<div class="card" style="border-color:var(--acc)"><h3>Новый код</h3><div class="cp"><code style="font-size:18px">${esc(AD.last)}</code><button class="btn sm" data-act="cp" data-v="${esc(AD.last)}">Копировать</button></div><div class="note" style="margin-top:6px">Покажу один раз: отправь человеку. Он откроет ${esc(location.origin)}/cabinet, нажмёт «У меня код» и придумает логин и пароль.</div></div>`:"";
- const us=(AD.users||[]).map(u=>`<tr><td>${esc(u.login)}</td><td>${esc(u.name)}</td><td class="num dim">${u.last?dfmt(u.last,true):"не заходил"}</td><td class="num dim">${(u.logins||[]).join(", ")||"-"}</td><td class="r"><button class="btn sm" data-act="adReset" data-id="${u.uid}">Сброс пароля</button> <button class="btn sm" data-act="adBlock" data-id="${u.uid}" data-v="${u.blocked?0:1}">${u.blocked?"Разблокировать":"Заблокировать"}</button> <button class="btn sm dn" data-act="adUserDel" data-id="${u.uid}">✕</button></td></tr>`).join("");
+ const us=(AD.users||[]).map(u=>`<tr><td>${esc(u.login)}${u.name?" · "+esc(u.name):""}<div class="dim" style="font-size:11px">${esc(u.email||"")}</div></td><td><span class="chip ${subSt(u,now)[1]}">${subSt(u,now)[0]}</span><div class="num dim" style="font-size:11px;margin-top:3px">${esc(u.plan||"тариф не указан")} · до ${u.until?dfmt(u.until):"-"}<br>${u.pays&&u.pays.length?"оплата "+dfmt(u.pays[0].ts)+(u.pays[0].amount?" · "+money(+u.pays[0].amount):""):"оплат нет"}</div></td><td class="num dim">${u.last?dfmt(u.last,true):"не заходил"}</td><td class="num dim">${(u.logins||[]).join(", ")||"-"}</td><td class="r"><button class="btn sm pri" data-act="adPayF" data-id="${u.uid}">Оплата / продлить</button> <button class="btn sm" data-act="adReset" data-id="${u.uid}">Сброс пароля</button> <button class="btn sm" data-act="adBlock" data-id="${u.uid}" data-v="${u.blocked?0:1}">${u.blocked?"Открыть доступ":"Закрыть доступ"}</button> <button class="btn sm dn" data-act="adUserDel" data-id="${u.uid}">✕</button></td></tr>`).join("");
  const cs=(AD.codes||[]).filter(c=>!c.used).map(c=>`<tr><td>${esc(c.note||"без пометки")}${c.reset?' <span class="chip c-gold">сброс</span>':""}</td><td class="num dim">до ${dfmt(c.exp)}${c.exp<now?" · истёк":""}</td><td class="r"><button class="btn sm dn" data-act="adCodeDel" data-id="${c.h}">Отозвать</button></td></tr>`).join("");
- return `<div class="grid2"><div class="col">${code}<div class="card" data-k="adn"><h3>Выдать код доступа</h3><div class="f"><label>Кому / пометка<input id="adNote" placeholder="например, Алексей"></label><label>Действует, дней<input id="adDays" type="number" value="14" min="1" max="90"></label></div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="adNew">Создать код</button></div></div>
+ return `<div class="grid2"><div class="col">${code}<div class="card" data-k="adn"><h3>Выдать код доступа</h3><div class="f"><label>Кому / пометка<input id="adNote" placeholder="например, Алексей"></label><label>Код действует, дней<input id="adDays" type="number" value="14" min="1" max="90"></label><label>Доступ после входа, дней (0 = без срока)<input id="adAcc" type="number" value="30" min="0" max="3650"></label></div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="adNew">Создать код</button></div></div>
  <div class="card" data-k="adc"><h3>Неиспользованные коды</h3>${cs?`<div class="tbl"><table><tbody>${cs}</tbody></table></div>`:'<div class="empty">Нет</div>'}</div></div>
- <div class="col"><div class="card" data-k="adu"><h3>Участники</h3>${us?`<div class="tbl"><table><thead><tr><th>Логин</th><th>Имя</th><th>Был</th><th>MT5</th><th></th></tr></thead><tbody>${us}</tbody></table></div>`:'<div class="empty">Пока никого</div>'}</div></div></div>`;
+ <div class="col"><div class="card" data-k="adu"><h3>Участники</h3>${us?`<div class="tbl"><table><thead><tr><th>Логин / email</th><th>Доступ до</th><th>Был</th><th>MT5</th><th></th></tr></thead><tbody>${us}</tbody></table></div>`:'<div class="empty">Пока никого</div>'}</div></div></div>`;
 }
 function vSe(){const st=S.set;
  const url=location.origin+"/api/cabinet?part=ea";
@@ -1084,7 +1099,8 @@ function payoutForm(a){const m=M(a);const amt=Math.max(0,m.pnl*m.c.split/100);
 }
 
 /* ============ события ============ */
-document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data-act],[data-sort]");if(!b)return;
+document.addEventListener("click",e=>{const ey=e.target.closest(".eye");if(ey){const i=ey.parentNode.querySelector("input");const show=i.type==="password";i.type=show?"text":"password";ey.style.color=show?"var(--acc)":"";return}
+const b=e.target.closest("[data-tab],[data-act],[data-sort]");if(!b)return;
  if(b.dataset.tab){UI.tab=b.dataset.tab;render();scrollTo(0,0);return}
  if(b.dataset.sort){const k=b.dataset.sort;UI.sort=UI.sort.k===k?{k,d:-UI.sort.d}:{k,d:k==="tc"||k==="net"?-1:1};render();return}
  const id=b.dataset.id,a=id?accById(id):null;
@@ -1092,13 +1108,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data
  case"closeM":closeM();break;
  case"oacc":UI.oa=id||"";render();break;
  case"logout":clearTok();location.href="/cabinet";break;
- case"setOwner":{const l=($("#pwLogin")||{}).value||"",p1=$("#pwNew").value,p2=$("#pwNew2").value;if(p1!==p2){toast("Пароли не совпадают");break}
-  api("setowner",{login:l,pass:p1,old:""}).then(j=>{if(j.token){setTok(j.token);loadMe().then(()=>{toast("Личный пароль сохранён. Вход: /cabinet");render()})}else toast(j.error||"Не получилось")})}break;
- case"chgPw":{const o=$("#pwOld").value,p1=$("#pwNew").value,p2=$("#pwNew2").value;if(p1!==p2){toast("Пароли не совпадают");break}
+case"setOwner":{const l=($("#pwLogin")||{}).value||(ME.me&&ME.me.login)||"",em=($("#pwEmail")||{}).value||"",o=($("#pwOld")||{}).value||"",p1=$("#pwNew").value,p2=$("#pwNew2").value;if(p1!==p2){toast("Пароли не совпадают");break}
+  api("setowner",{login:l,email:em,pass:p1,old:o}).then(j=>{if(j.token){setTok(j.token);loadMe().then(()=>{toast("Сохранено. Вход: /cabinet");render()})}else toast(j.error||"Не получилось")})}break;
+ case"setEmail":api("setemail",{email:$("#emNew").value,old:$("#emOld").value}).then(j=>{if(j.ok){loadMe().then(()=>{toast("Email сохранён");render()})}else toast(j.error||"Не получилось")});break;
+  case"chgPw":{const o=$("#pwOld").value,p1=$("#pwNew").value,p2=$("#pwNew2").value;if(p1!==p2){toast("Пароли не совпадают");break}
   api("passwd",{old:o,pass:p1}).then(j=>{if(j.token){setTok(j.token);toast("Пароль изменён");render()}else toast(j.error||"Не получилось")})}break;
- case"adNew":api("codeNew",{note:$("#adNote").value,days:+$("#adDays").value||14}).then(j=>{if(!j.code){toast(j.error||"Не получилось");return}AD=null;fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(x=>{AD=x;AD.last=j.code;render()})});break;
+ case"adNew":api("codeNew",{note:$("#adNote").value,days:+$("#adDays").value||14,access:+$("#adAcc").value||0}).then(j=>{if(!j.code){toast(j.error||"Не получилось");return}AD=null;fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(x=>{AD=x;AD.last=j.code;render()})});break;
  case"adCodeDel":api("codeDel",{h:id}).then(()=>{AD=null;render()});break;
  case"adReset":api("codeNew",{note:"сброс пароля",days:3,reset:id}).then(j=>{if(!j.code){toast(j.error||"Не получилось");return}fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(x=>{AD=x;AD.last=j.code;render()})});break;
+ case"adPayF":payForm(id);break;
+ case"adPay":api("userPay",{uid:id,plan:$("#pyPlan").value,amount:+$("#pyAmt").value||0,days:+$("#pyDays").value,note:$("#pyNote").value}).then(j=>{if(!j.ok){toast(j.error||"Не получилось");return}toast("Оплата записана");closeM();AD=null;render()});break;
+ case"adExt":api("userExtend",{uid:id,days:+b.dataset.d}).then(j=>{toast(j.ok?"Продлено":"Не получилось");AD=null;render()});break;
  case"adBlock":api("userBlock",{uid:id,v:b.dataset.v==="1"}).then(()=>{AD=null;render()});break;
  case"adUserDel":if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Точно?";break}api("userDel",{uid:id}).then(()=>{AD=null;render()});break;
  case"mt5":mt5Modal(id);break;
@@ -1140,21 +1160,31 @@ $("#thBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.th
 addEventListener("resize",()=>{if(UI.tab==="st")drawCharts(allTrades())});
 function showLogin(){
  let el=$("#loginBox");if(!el){el=document.createElement("div");el.id="loginBox";el.className="modal";document.body.appendChild(el)}
- el.hidden=false;let mode="in";
- const draw=()=>{el.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3>Trading Pride · Кабинет</h3><div class="row" style="gap:6px;margin-bottom:12px"><button class="btn sm${mode==="in"?" pri":""}" data-m="in">Войти</button><button class="btn sm${mode==="code"?" pri":""}" data-m="code">У меня код</button></div><div class="f" style="grid-template-columns:1fr">${mode==="code"?'<label>Код доступа<input id="lgCode" placeholder="TP-XXXXX-XXXXX" autocomplete="off"></label><label>Имя<input id="lgName" autocomplete="name"></label>':""}<label>Логин<input id="lgLogin" autocomplete="username" autocapitalize="none"></label><label>Пароль${mode==="code"?" (минимум 8 символов)":""}<input id="lgPass" type="password" autocomplete="${mode==="in"?"current-password":"new-password"}"></label>${mode==="code"?'<label>Повтор пароля<input id="lgPass2" type="password" autocomplete="new-password"></label>':""}</div><div class="note" id="lgErr" style="color:var(--dn);min-height:18px;margin-top:8px"></div><div class="row" style="margin-top:6px"><button class="btn pri" id="lgGo">${mode==="in"?"Войти":"Создать доступ"}</button></div></div>`;
+ el.hidden=false;const RT=new URLSearchParams(location.search).get("reset")||"";let mode=RT?"reset":"in";
+ const T={in:["Войти","Войти"],code:["У меня код","Создать доступ"],forgot:["","Отправить ссылку"],reset:["","Сохранить пароль"]};
+ const draw=()=>{const tabs=mode==="in"||mode==="code"?`<div class="row" style="gap:6px;margin-bottom:12px"><button class="btn sm${mode==="in"?" pri":""}" data-m="in">Войти</button><button class="btn sm${mode==="code"?" pri":""}" data-m="code">У меня код</button></div>`:"";
+  const fld={in:txF("lgLogin","Логин","username")+pwF("lgPass","Пароль","current-password"),
+   code:txF("lgCode","Код доступа","off")+txF("lgName","Имя","name")+txF("lgLogin","Логин (латиница, цифры)","username")+txF("lgEmail","Email (для восстановления пароля)","email","email")+pwF("lgPass","Пароль (минимум 8 символов)")+pwF("lgPass2","Повтор пароля"),
+   forgot:`<div class="note">Укажи email из профиля, на него придёт ссылка для создания нового пароля.</div>`+txF("lgEmail","Email","email","email"),
+   reset:`<div class="note">Придумай новый пароль (минимум 8 символов).</div>`+pwF("lgPass","Новый пароль")+pwF("lgPass2","Повтор пароля")}[mode];
+  el.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3>Trading Pride · Кабинет</h3>${tabs}<div class="f" style="grid-template-columns:1fr">${fld}</div><div class="note" id="lgErr" style="color:var(--dn);min-height:18px;margin-top:8px"></div><div class="row" style="margin-top:6px;align-items:center;gap:14px"><button class="btn pri" id="lgGo">${T[mode][1]}</button>${mode==="in"?'<button class="lnk" type="button" data-m="forgot">Забыли пароль?</button>':mode==="forgot"?'<button class="lnk" type="button" data-m="in">Назад</button>':""}</div></div>`;
   el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
-  const go=async()=>{const err=t=>$("#lgErr").textContent=t;const login=$("#lgLogin").value.trim(),pass=$("#lgPass").value;
-   let body={login,pass},a="login";
-   if(mode==="code"){if(pass!==$("#lgPass2").value)return err("Пароли не совпадают");a="redeem";body={code:$("#lgCode").value,name:$("#lgName").value,login,pass}}
+  const go=async()=>{const err=(t,ok)=>{const n=$("#lgErr");n.textContent=t;n.style.color=ok?"var(--up)":"var(--dn)"};const v=i=>($("#"+i)||{value:""}).value;
+   let a="login",body={login:v("lgLogin").trim(),pass:v("lgPass")};
+   if(mode==="code"){if(v("lgPass")!==v("lgPass2"))return err("Пароли не совпадают");a="redeem";body={code:v("lgCode"),name:v("lgName"),login:v("lgLogin").trim(),email:v("lgEmail").trim(),pass:v("lgPass")}}
+   if(mode==="forgot"){a="forgot";body={email:v("lgEmail").trim()}}
+   if(mode==="reset"){if(v("lgPass")!==v("lgPass2"))return err("Пароли не совпадают");a="resetpw";body={token:RT,pass:v("lgPass")}}
    $("#lgGo").disabled=true;
    try{const r=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({a},body))});const j=await r.json();
-    if(j.token){setTok(j.token);el.hidden=true;boot()}else{err(j.error||"Не получилось");$("#lgGo").disabled=false}}catch(e){err("Нет связи");$("#lgGo").disabled=false}};
+    if(j.token){setTok(j.token);if(RT)history.replaceState(null,"","/cabinet");el.hidden=true;boot()}
+    else if(a==="forgot"&&j.ok){err(j.nomail?"Отправка писем пока не настроена. Напиши админу, он выдаст код сброса.":"Если такой email есть в системе, ссылка уже отправлена. Проверь почту и папку «Спам».",!j.nomail);$("#lgGo").disabled=false}
+    else{err(j.error||"Не получилось");$("#lgGo").disabled=false}}catch(e){err("Нет связи");$("#lgGo").disabled=false}};
   $("#lgGo").onclick=go;el.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")go()})};
  draw();
 }
 let TM=null;
 async function boot(){
- if(!KEY){showLogin();return}
+ if(!KEY||new URLSearchParams(location.search).get("reset")){showLogin();return}
  const ok=await loadMe();if(!ok){clearTok();showLogin();return}
  S=null;await pull();if(!S)return;render();clearInterval(TM);
  TM=setInterval(async()=>{await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()},60000);

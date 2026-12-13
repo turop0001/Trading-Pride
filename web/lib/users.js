@@ -72,7 +72,7 @@ export async function who(req, opts) {
   if (sig !== hmac(`tok|${uid}.${pv}.${exp}`) || +exp < Date.now()) return null;
   const { d } = await loadUsers();
   const u = d.users[uid];
-  if (!u || String(u.pv || 1) !== pv || u.blocked) return null;
+  if (!u || String(u.pv || 1) !== pv || u.blocked || (u.until && u.until < Date.now())) return null;
   return { owner: uid === 'owner', uid, user: u };
 }
 

@@ -1,10 +1,19 @@
 // Вход в кабинет по коду доступа и паролю + админка кодов.
 // POST {a:'redeem',code,login,pass,name} | {a:'login',login,pass} | {a:'passwd',old,pass} | {a:'setowner',login,pass}
 // Админ (только владелец): {a:'codeNew',note,days,reset} {a:'codeDel',h} {a:'userDel',uid} {a:'userBlock',uid,v} {a:'userReset',uid}; GET -> {me, admin?}
-import { randomBytes } from 'crypto';
+import { randomBytes, createHash } from 'crypto';
 import { loadUsers, mutate, who, hashPw, checkPw, pwOk, loginOk, newCode, codeHash, makeToken, eaToken, throttle, DAYS } from '../../lib/users';
 
-const pub = (id, u) => ({ uid: id, login: u.login, name: u.name || '', created: u.created, last: u.last || 0, blocked: !!u.blocked, logins: Object.keys(u.lg || {}) });
+const emailOk = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
+const site = () => process.env.PULT_SITE || 'https://trading-pride-three.vercel.app';
+async function mail(to, subject, text) {
+  const key = process.env.RESEND_API_KEY; if (!key) return false;
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.MAIL_FROM || 'Trading Pride <onboarding@resend.dev>', to: [to], subject, text }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+const pub = (id, u) => ({ uid: id, login: u.login, email: u.email || '', name: u.name || '', created: u.created, last: u.last || 0, blocked: !!u.blocked, until: u.until || 0, plan: u.plan || '', pays: (u.pays || []).slice(-20).reverse(), logins: Object.keys(u.lg || {}) });
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -14,7 +23,7 @@ export default async function handler(req, res) {
       if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
       const { d } = await loadUsers(true);
       const u = d.users[w.uid];
-      const out = { me: { uid: w.uid, owner: !!w.owner, login: u ? u.login : '', name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key }, ea: u ? eaToken(w.uid) : '' };
+      const out = { me: { uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
       if (w.owner) {
         out.users = Object.entries(d.users).filter(([id]) => id !== 'owner').map(([id, x]) => pub(id, x));
         out.codes = Object.entries(d.codes).map(([h, c]) => ({ h, note: c.note || '', created: c.created, exp: c.exp, reset: c.reset || '', used: c.used || 0, usedBy: c.usedBy || '' }));
@@ -31,7 +40,9 @@ export default async function handler(req, res) {
       const { d } = await loadUsers(true);
       const id = Object.keys(d.users).find((k) => d.users[k].login === login);
       const u = id && d.users[id];
-      if (!u || u.blocked || !checkPw(String(b.pass || ''), u.pw)) { res.status(401).json({ error: 'неверный логин или пароль' }); return; }
+      if (!u || !checkPw(String(b.pass || ''), u.pw)) { res.status(401).json({ error: 'неверный логин или пароль' }); return; }
+      if (u.blocked) { res.status(403).json({ error: 'доступ закрыт, напиши менеджеру' }); return; }
+      if (u.until && u.until < Date.now()) { res.status(403).json({ error: 'срок доступа закончился, напиши менеджеру для продления' }); return; }
       u.last = Date.now();
       mutate((x) => { if (x.users[id]) x.users[id].last = u.last; }, 'users: login').catch(() => {});
       res.status(200).json({ ok: true, token: makeToken(u, id), owner: id === 'owner' }); return;
@@ -40,6 +51,7 @@ export default async function handler(req, res) {
     if (b.a === 'redeem') {
       if (!throttle('r' + ip)) { res.status(429).json({ error: 'слишком много попыток, подожди 10 минут' }); return; }
       if (!pwOk(b.pass)) { res.status(400).json({ error: 'пароль: минимум 8 символов' }); return; }
+      const email = String(b.email || '').trim().toLowerCase();
       const h = codeHash(b.code || '');
       let uid = '', tok = null;
       const r = await mutate((d) => {
@@ -51,9 +63,11 @@ export default async function handler(req, res) {
           u.pw = hashPw(b.pass); u.pv = (u.pv || 1) + 1; uid = c.reset; tok = u;
         } else {
           if (!loginOk(login)) return { error: 'логин: 3-32 символа, латиница, цифры, . _ -' };
+          if (!emailOk(email)) return { error: 'укажи рабочий email: на него придёт ссылка, если забудешь пароль' };
+          if (Object.values(d.users).some((u) => u.email === email)) return { error: 'этот email уже используется' };
           if (Object.values(d.users).some((u) => u.login === login)) return { error: 'такой логин уже занят' };
           uid = randomBytes(4).toString('hex');
-          tok = { login, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), lg: {} };
+          tok = { login, email, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), lg: {}, ...(c.acc ? { until: Date.now() + c.acc * DAYS } : {}) };
           d.users[uid] = tok;
         }
         c.used = Date.now(); c.usedBy = uid;
@@ -63,7 +77,48 @@ export default async function handler(req, res) {
       res.status(200).json({ ok: true, token: makeToken(tok, uid) }); return;
     }
 
+    if (b.a === 'forgot') {
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!throttle('f' + ip) || !throttle('e' + email)) { res.status(429).json({ error: 'слишком много запросов, подожди 10 минут' }); return; }
+      if (!process.env.RESEND_API_KEY) { res.status(200).json({ ok: true, nomail: true }); return; }
+      const raw = randomBytes(24).toString('hex'); let sendTo = '';
+      await mutate((d) => {
+        const id = Object.keys(d.users).find((k) => d.users[k].email === email && !d.users[k].blocked);
+        if (!id) return { ok: true };
+        d.resets = d.resets || {};
+        for (const k of Object.keys(d.resets)) if (d.resets[k].exp < Date.now()) delete d.resets[k];
+        d.resets[createHash('sha256').update(raw).digest('hex')] = { uid: id, exp: Date.now() + 30 * 60000 };
+        sendTo = email; return { ok: true };
+      }, 'users: forgot');
+      if (sendTo) await mail(sendTo, 'Trading Pride: сброс пароля', 'Чтобы задать новый пароль, открой ссылку (действует 30 минут):\n' + site() + '/cabinet?reset=' + raw + '\n\nЕсли ты не просил сброс, просто проигнорируй письмо: пароль не изменится.');
+      res.status(200).json({ ok: true }); return;   // ответ одинаковый независимо от того, есть ли такой email
+    }
+    if (b.a === 'resetpw') {
+      if (!throttle('p' + ip)) { res.status(429).json({ error: 'слишком много попыток, подожди 10 минут' }); return; }
+      if (!pwOk(b.pass)) { res.status(400).json({ error: 'пароль: минимум 8 символов' }); return; }
+      const h = createHash('sha256').update(String(b.token || '')).digest('hex'); let uid = '', tok = null;
+      const r = await mutate((d) => {
+        const t = d.resets && d.resets[h];
+        if (!t || t.exp < Date.now() || !d.users[t.uid]) return { error: 'ссылка устарела, запроси новую' };
+        const u = d.users[t.uid]; u.pw = hashPw(b.pass); u.pv = (u.pv || 1) + 1; delete d.resets[h]; uid = t.uid; tok = u; return { ok: true };
+      }, 'users: reset');
+      if (r.error) { res.status(400).json(r); return; }
+      res.status(200).json({ ok: true, token: makeToken(tok, uid) }); return;
+    }
+
     if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
+
+    if (b.a === 'setemail') {
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!emailOk(email)) { res.status(400).json({ error: 'некорректный email' }); return; }
+      const r = await mutate((d) => {
+        const u = d.users[w.uid]; if (!u) return { error: 'сначала задай логин и пароль' };
+        if (!checkPw(String(b.old || ''), u.pw)) return { error: 'текущий пароль неверный' };
+        if (Object.entries(d.users).some(([k, x]) => k !== w.uid && x.email === email)) return { error: 'этот email уже используется' };
+        u.email = email; return { ok: true };
+      }, 'users: email');
+      res.status(r.error ? 400 : 200).json(r); return;
+    }
 
     if (b.a === 'setowner') {   // личный пароль владельца (только по ключу из адреса или своей сессии)
       if (!w.owner) { res.status(403).json({ error: 'только владелец' }); return; }
@@ -71,11 +126,14 @@ export default async function handler(req, res) {
       let tok = null;
       const r = await mutate((d) => {
         const ex = d.users.owner;
-        if (ex && !w.key && !checkPw(String(b.old || ''), ex.pw)) return { error: 'текущий пароль неверный' };
+        if (ex && !checkPw(String(b.old || ''), ex.pw)) return { error: 'текущий пароль неверный' };
+        const em = String(b.email || (ex && ex.email) || '').trim().toLowerCase();
+        if (!emailOk(em)) return { error: 'укажи email для восстановления пароля' };
+        if (Object.entries(d.users).some(([k, u]) => k !== 'owner' && u.email === em)) return { error: 'этот email уже используется' };
         const l = login || (ex && ex.login);
         if (!loginOk(l)) return { error: 'логин: 3-32 символа, латиница, цифры, . _ -' };
         if (Object.entries(d.users).some(([k, u]) => k !== 'owner' && u.login === l)) return { error: 'такой логин занят' };
-        d.users.owner = { login: l, name: (ex && ex.name) || 'Владелец', pw: hashPw(b.pass), pv: ex ? (ex.pv || 1) + 1 : 1, created: ex ? ex.created : Date.now(), lg: {} };
+        d.users.owner = { login: l, email: em, name: (ex && ex.name) || 'Владелец', pw: hashPw(b.pass), pv: ex ? (ex.pv || 1) + 1 : 1, created: ex ? ex.created : Date.now(), lg: {} };
         tok = d.users.owner; return { ok: true };
       }, 'users: owner pw');
       if (r.error) { res.status(400).json(r); return; }
@@ -99,10 +157,25 @@ export default async function handler(req, res) {
 
     if (b.a === 'codeNew') {
       const code = newCode(), h = codeHash(code), days = Math.max(1, Math.min(90, +b.days || 14));
-      const r = await mutate((d) => { d.codes[h] = { note: String(b.note || '').slice(0, 60), created: Date.now(), exp: Date.now() + days * DAYS, ...(b.reset ? { reset: String(b.reset) } : {}) }; return { ok: true }; }, 'users: code');
+      const r = await mutate((d) => { d.codes[h] = { note: String(b.note || '').slice(0, 60), created: Date.now(), exp: Date.now() + days * DAYS, acc: Math.max(0, Math.min(3650, +b.access || 0)), ...(b.reset ? { reset: String(b.reset) } : {}) }; return { ok: true }; }, 'users: code');
       res.status(r.error ? 400 : 200).json(r.error ? r : { ok: true, code, h }); return;
     }
     if (b.a === 'codeDel') { const r = await mutate((d) => { delete d.codes[String(b.h)]; return { ok: true }; }, 'users: code del'); res.status(200).json(r); return; }
+    if (b.a === 'userExtend') {   // days>0: продлить от большей из дат (сейчас / текущий срок); days=0: без срока
+      const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u || b.uid === 'owner') return { error: 'нет такого' }; const n = Math.max(0, Math.min(3650, +b.days || 0)); u.until = n ? Math.max(Date.now(), u.until || 0) + n * DAYS : 0; if (n) u.blocked = false; return { ok: true, until: u.until }; }, 'users: extend');
+      res.status(r.error ? 400 : 200).json(r); return;
+    }
+    if (b.a === 'userPay') {   // фиксирует оплату: тариф, сумма, дата, продление срока от большей из дат (сейчас / текущий срок)
+      const r = await mutate((d) => {
+        const u = d.users[String(b.uid)]; if (!u || b.uid === 'owner') return { error: 'нет такого' };
+        const n = Math.max(1, Math.min(3650, +b.days || 0)), amt = Math.max(0, Math.min(1e6, +b.amount || 0));
+        const from = Math.max(Date.now(), u.until || 0); u.until = from + n * DAYS; u.blocked = false;
+        if (b.plan) u.plan = String(b.plan).slice(0, 30);
+        (u.pays = u.pays || []).push({ ts: Date.now(), amount: amt, days: n, plan: u.plan || '', note: String(b.note || '').slice(0, 80), from, to: u.until });
+        return { ok: true, until: u.until };
+      }, 'users: pay');
+      res.status(r.error ? 400 : 200).json(r); return;
+    }
     if (b.a === 'userBlock') { const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u || b.uid === 'owner') return { error: 'нет такого' }; u.blocked = !!b.v; return { ok: true }; }, 'users: block'); res.status(r.error ? 400 : 200).json(r); return; }
     if (b.a === 'userDel') {
       const r = await mutate((d) => {
