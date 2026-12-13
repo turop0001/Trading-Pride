@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       const u = id && d.users[id];
       if (!u || !checkPw(String(b.pass || ''), u.pw)) { res.status(401).json({ error: 'неверный логин или пароль' }); return; }
       if (u.blocked) { res.status(403).json({ error: 'доступ закрыт, напиши менеджеру' }); return; }
-      if (u.until && u.until < Date.now()) { res.status(403).json({ error: 'срок доступа закончился, напиши менеджеру для продления' }); return; }
+      if (u.until && u.until < Date.now()) { res.status(403).json({ error: 'срок доступа закончился. Все твои данные и журнал сохранены: оплати подписку в Tribute (или напиши менеджеру), и кабинет откроется со всей историей' }); return; }
       u.last = Date.now();
       mutate((x) => { if (x.users[id]) x.users[id].last = u.last; }, 'users: login').catch(() => {});
       res.status(200).json({ ok: true, token: makeToken(u, id), owner: id === 'owner' }); return;
