@@ -57,7 +57,14 @@ export default async function handler(req, res) {
       res.status(200).end(); return;
     }
     if (await pText(m, d)) { res.status(200).end(); return; }
-    if (m.text.trim().startsWith('/start')) { await say(HELLO); res.status(200).end(); return; }
+    if (m.text.trim().startsWith('/start')) {
+      const fu = Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === id);
+      if (fu) {
+        const nm = fu[1].name || fu[1].login || '';
+        if (isPremium(fu[1])) { await say('Привет' + (nm ? ', ' + nm : '') + '! Я Томми, ИИ-ассистент клуба Trading Pride. Твой Telegram привязан к кабинету, тариф Премиум активен. Здесь можно открыть личное меню: счета, результат дня и недели, защита счетов и лоты в сигналах. Остальные вопросы пиши сюда, отвечу.', OFFER); res.status(200).end(); return; }
+        await say('Привет' + (nm ? ', ' + nm : '') + '! Я Томми, ИИ-ассистент клуба Trading Pride. Твой Telegram привязан к кабинету, напоминания о подписке придут сюда. Личное меню со счетами и лотами открывается с тарифом Премиум. С вопросами по тарифам, оплате и MT5 пиши сюда.'); res.status(200).end(); return;
+      }
+      await say(HELLO); res.status(200).end(); return; }
 
     // 2. Диалог: если уже эскалирован, Томми молчит, сообщение уходит менеджеру
     const ch = (d.chats && d.chats[id]) || { h: [] };
