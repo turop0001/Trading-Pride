@@ -110,6 +110,31 @@ string BuildTrades()
 }
 
 
+string BuildOpen()
+{
+   string out = "[";
+   int cnt = 0;
+   for(int i = 0; i < PositionsTotal(); i++)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0 || !PositionSelectByTicket(tk)) continue;
+      string sym = PositionGetString(POSITION_SYMBOL);
+      int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS); if(dg <= 0) dg = 5;
+      long pt = PositionGetInteger(POSITION_TYPE);
+      if(cnt > 0) out += ",";
+      out += "{\"pos\":" + JStr(IntegerToString((long)PositionGetInteger(POSITION_IDENTIFIER))) + ",\"sym\":" + JStr(sym)
+           + ",\"side\":" + JStr(pt == POSITION_TYPE_BUY ? "buy" : "sell")
+           + ",\"lot\":" + D(PositionGetDouble(POSITION_VOLUME), 2) + ",\"open\":" + D(PositionGetDouble(POSITION_PRICE_OPEN), dg)
+           + ",\"cur\":" + D(PositionGetDouble(POSITION_PRICE_CURRENT), dg)
+           + ",\"sl\":" + D(PositionGetDouble(POSITION_SL), dg) + ",\"tp\":" + D(PositionGetDouble(POSITION_TP), dg)
+           + ",\"to\":" + IntegerToString((long)PositionGetInteger(POSITION_TIME) - TimeTradeServerOffset())
+           + ",\"profit\":" + D(PositionGetDouble(POSITION_PROFIT), 2) + ",\"swap\":" + D(PositionGetDouble(POSITION_SWAP), 2)
+           + ",\"magic\":" + IntegerToString(PositionGetInteger(POSITION_MAGIC)) + ",\"comment\":" + JStr(PositionGetString(POSITION_COMMENT)) + "}";
+      cnt++;
+   }
+   return out + "]";
+}
+
 void SendNow()
 {
    string body = "{\"login\":" + JStr(IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)))
@@ -118,6 +143,7 @@ void SendNow()
                + ",\"currency\":" + JStr(AccountInfoString(ACCOUNT_CURRENCY))
                + ",\"balance\":" + D(AccountInfoDouble(ACCOUNT_BALANCE), 2)
                + ",\"equity\":" + D(AccountInfoDouble(ACCOUNT_EQUITY), 2)
+               + ",\"open\":" + BuildOpen()
                + ",\"trades\":" + BuildTrades() + "}";
    char data[]; char res[]; string rh;
    StringToCharArray(body, data, 0, StringLen(body), CP_UTF8);

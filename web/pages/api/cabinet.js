@@ -1,7 +1,7 @@
 // Кабинет трейдера: состояние (счета, сделки, выплаты) в feed/cabinet.json и данные советника CabinetSync в feed/cabinet_ea.json (ветка feed — деплой от неё отключён).
 // GET -> {rev, state, ea}; POST {state, base} -> {ok, rev} | {conflict, rev, state}; POST ?part=ea {login, ...} — приём от советника.
 import { readBig, writeJson, ensureBranch } from '../../lib/gh';
-import { keyOk } from '../../lib/auth';
+import { who, mutate, loadUsers } from '../../lib/users';
 import { onEa } from '../../lib/me';
 const P_STATE = 'feed/cabinet.json', P_EA = 'feed/cabinet_ea.json', BR = 'feed';
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
@@ -24,11 +24,15 @@ async function writeRetry(path, build, msg) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!keyOk(req)) { res.status(401).json({ error: 'нет доступа' }); return; }
+  const w = await who(req, { ea: req.query.part === 'ea' });
+  if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
+  const SP = w.owner ? P_STATE : `feed/u/${w.uid}.json`;   // участник — своё состояние
   try {
     if (req.method === 'GET') {
-      const [s, e] = await Promise.all([cur(P_STATE), cur(P_EA)]);
-      res.status(200).json({ rev: s.data ? s.data.rev : 0, state: s.data ? s.data.state : null, ea: e.data || { byLogin: {} } });
+      const [s, e] = await Promise.all([cur(SP).catch(() => ({ data: null })), cur(P_EA)]);
+      let ea = e.data || { byLogin: {} };
+      if (!w.owner) { const by = {}; for (const [l, r] of Object.entries(ea.byLogin || {})) if (r && r.by === w.uid) by[l] = r; ea = { byLogin: by }; }
+      res.status(200).json({ rev: s.data ? s.data.rev : 0, state: s.data ? s.data.state : null, ea });
       return;
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'method' }); return; }
@@ -36,7 +40,22 @@ export default async function handler(req, res) {
     if (req.query.part === 'ea') {
       const login = String(body.login || '').replace(/\D/g, '');
       if (!login) { res.status(400).json({ ok: false, error: 'нет login' }); return; }
+      if (!w.owner) {   // участник: логин закрепляется за ним, чужие записи не трогаем
+        const { d } = await loadUsers(true);
+        const own = d.logins[login];
+        if (own && own !== w.uid) { res.status(403).json({ ok: false, error: 'этот логин MT5 уже подключён другим участником' }); return; }
+        const ex = (await cur(P_EA)).data;
+        const old = ex && ex.byLogin && ex.byLogin[login];
+        if (old && old.by !== w.uid) { res.status(403).json({ ok: false, error: 'этот логин MT5 занят' }); return; }
+        if (!own) { const r0 = await mutate((x) => { if (x.logins[login] && x.logins[login] !== w.uid) return { error: 'занят' }; x.logins[login] = w.uid; if (x.users[w.uid]) (x.users[w.uid].lg = x.users[w.uid].lg || {})[login] = 1; return { ok: true }; }, 'users: claim ' + login); if (r0.error) { res.status(403).json({ ok: false, error: r0.error }); return; } }
+      }
       const rec = {
+        ...(w.owner ? {} : { by: w.uid }),
+        open: (Array.isArray(body.open) ? body.open : []).slice(0, 200).map(t => ({
+          pos: String(t.pos), sym: String(t.sym || '').replace(/[.#].*$/, '').toUpperCase(), side: t.side === 'sell' ? 'sell' : 'buy',
+          lot: +t.lot || 0, open: +t.open || 0, cur: +t.cur || 0, sl: +t.sl || 0, tp: +t.tp || 0, to: +t.to || 0,
+          profit: +t.profit || 0, comm: +t.comm || 0, swap: +t.swap || 0, magic: +t.magic || 0, comment: String(t.comment || '').slice(0, 40),
+        })),
         ts: Math.floor(Date.now() / 1000), server: String(body.server || ''), company: String(body.company || ''), cur: String(body.currency || ''),
         bal: Number(body.balance), eq: Number(body.equity),
         trades: (Array.isArray(body.trades) ? body.trades : []).slice(-3000).map(t => ({
@@ -47,17 +66,17 @@ export default async function handler(req, res) {
       };
       let prev = null;
       const r = await writeRetry(P_EA, (d) => { const x = d || { byLogin: {} }; x.byLogin = x.byLogin || {}; prev = x.byLogin[login] || null; x.byLogin[login] = rec; x.rev = (x.rev || 0) + 1; return { data: x }; }, 'cabinet: ea ' + login);
-      if (r.ok && prev) { try { await onEa(login, prev, rec); } catch (e) { console.error('me hook', String(e.message || e)); } }
+      if (r.ok && prev && w.owner) { try { await onEa(login, prev, rec); } catch (e) { console.error('me hook', String(e.message || e)); } }
       res.status(200).json(r.ok ? { ok: true } : r);
       return;
     }
     const { state, base, force } = body;
     if (!state || typeof state !== 'object' || !Array.isArray(state.accounts)) { res.status(400).json({ error: 'bad state' }); return; }
-    const r = await writeRetry(P_STATE, (d) => {
+    const r = await writeRetry(SP, (d) => {
       const rev = d ? d.rev : 0;
       if (!force && d && (base || 0) !== rev) return { stop: { conflict: true, rev, state: d.state } };
       return { data: { rev: rev + 1, ts: Date.now(), state } };
-    }, 'cabinet: sync');
+    }, w.owner ? 'cabinet: sync' : 'cabinet: sync ' + w.uid);
     res.status(200).json(r);
   } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); }
 }

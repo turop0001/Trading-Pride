@@ -16,7 +16,8 @@ export default function handler(req, res) {
     return;
   }
   if (req.query.p === 'cabinet') {
-    if (!keyOk(req)) { res.status(404).send(html.friend); return; }
+    // без ключа — страница входа по логину и паролю (данные закрыты на уровне API); неверный ключ — витрина
+    if (req.query.k && !keyOk(req)) { res.status(404).send(html.friend); return; }
     res.status(200).send(html.cabinet);
     return;
   }

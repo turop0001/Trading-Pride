@@ -321,7 +321,7 @@ function seed(){
    {id:"the5ers",name:"The5ers",p1:8,p2:5,daily:5,max:10,minDays:3,split:80,eaMax:100000,sizes:[5000,10000,20000,60000,100000]},
    {id:"fundednext",name:"FundedNext",p1:8,p2:5,daily:5,max:10,minDays:5,split:80,eaMax:50000,sizes:[6000,15000,25000,50000,100000,200000]},
    {id:"blueguardian",name:"Blue Guardian",p1:8,p2:4,daily:4,max:8,minDays:3,split:85,eaMax:100000,sizes:[5000,10000,25000,50000,100000,200000]}],
-  accounts:[
+  accounts:MEM()?[]:[
    {id:uid(),co:"ftmo",kind:"challenge",size:10000,phase:1,status:"active",start:now,phaseStart:now,startBal:10000,cost:0,mode:"ea",login:"",name:""},
    {id:uid(),co:"the5ers",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+14*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""},
    {id:uid(),co:"fundednext",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+28*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""},
@@ -335,8 +335,16 @@ function migBG(s){if(!s||(s.mig&&s.mig.bg))return s;s.mig=Object.assign(s.mig||{
  return s}
 let S=null, EA={byLogin:{}}, rev=0, dirty=false, busy=false;
 const UI=LS.get("cab_ui",{tab:"ov",f:{sec:"all",co:"",acc:"",sym:"",side:"",sys:"",res:"",per:"all",from:"",to:""},sort:{k:"tc",d:-1}});
-const KEY=(location.pathname.match(/\/c\/([^\/?#]+)/)||[])[1]||(new URLSearchParams(location.search).get("k")||"");
+const URLKEY=(location.pathname.match(/\/c\/([^\/?#]+)/)||[])[1]||(new URLSearchParams(location.search).get("k")||"");
+let TOK="";try{TOK=localStorage.getItem("cab_tok")||""}catch(e){}
+let KEY=URLKEY||TOK,ME=null,AD=null;
 const HD={"x-pult-key":KEY,"content-type":"application/json"};
+function setTok(t){TOK=t;try{localStorage.setItem("cab_tok",t)}catch(e){}KEY=URLKEY||t;HD["x-pult-key"]=KEY}
+function clearTok(){TOK="";try{localStorage.removeItem("cab_tok")}catch(e){}if(!URLKEY){KEY="";HD["x-pult-key"]=""}}
+async function api(a,body){try{const r=await fetch("/api/auth",{method:"POST",headers:HD,body:JSON.stringify(Object.assign({a},body||{}))});return await r.json()}catch(e){return{error:"нет связи"}}}
+async function loadMe(){try{const r=await fetch("/api/auth",{headers:HD,cache:"no-store"});if(r.status===401)return false;ME=await r.json();return true}catch(e){return true}}
+const MEM=()=>!!(ME&&ME.me&&!ME.me.owner);
+const LSK=()=>"cab_state"+(MEM()?"_m":"");
 const co=id=>(S.companies.find(c=>c.id===id)||{id,name:id,p1:10,p2:5,daily:5,max:10,minDays:0,split:80,eaMax:0,sizes:[]});
 const accById=id=>S.accounts.find(a=>a.id===id);
 function logEv(t){S.log.unshift({ts:Date.now(),t});S.log=S.log.slice(0,200)}
@@ -619,16 +627,16 @@ function nextAct(a,m){
 /* ============ загрузка / сохранение ============ */
 function setSync(t){$("#sync").textContent=t}
 async function pull(){loadShots();
- if(!KEY){S=migBG(LS.get("cab_state",null))||seed();setSync("локально (без ключа)");return}
+ if(!KEY){S=migBG(LS.get(LSK(),null))||seed();setSync("локально (без ключа)");return}
  try{const r=await fetch("/api/cabinet",{headers:HD,cache:"no-store"});
-  if(r.status===401){setSync("нет доступа");S=S||seed();return}
+  if(r.status===401){setSync("нет доступа");if(!URLKEY){clearTok();showLogin();return}S=S||seed();return}
   const j=await r.json();EA=j.ea||{byLogin:{}};
   if(!dirty&&!busy){if(j.state){S=j.state;rev=j.rev;if(!(S.mig&&S.mig.bg)){migBG(S);dirty=true;push()}}else if(!S){S=seed();rev=0;dirty=true;push()}}
-  LS.set("cab_state",S);setSync("синхр. "+dfmt(Date.now(),true).slice(-5));
- }catch(e){S=S||LS.get("cab_state",null)||seed();setSync("офлайн")}
+  LS.set(LSK(),S);setSync("синхр. "+dfmt(Date.now(),true).slice(-5));
+ }catch(e){S=S||LS.get(LSK(),null)||seed();setSync("офлайн")}
 }
 let pT=null;
-function save(){LS.set("cab_state",S);dirty=true;clearTimeout(pT);pT=setTimeout(push,700);render()}
+function save(){LS.set(LSK(),S);dirty=true;clearTimeout(pT);pT=setTimeout(push,700);render()}
 async function push(){
  if(!KEY){dirty=false;setSync("сохранено локально");return}
  if(busy){pT=setTimeout(push,800);return}
@@ -643,13 +651,14 @@ async function push(){
 
 /* ============ вкладки ============ */
 const TABS=[["ov","Обзор"],["ch","Челленджи"],["fu","Фандед"],["pe","Личный"],["jr","Журнал"],["st","Статистика"],["pl","План"],["se","Настройки"]];
+function tabsNow(){return ME&&ME.me&&ME.me.owner?TABS.concat([["ad","Админ"]]):TABS}
 function renderNav(){
  const cnt={ch:S.accounts.filter(a=>a.kind==="challenge"&&a.status==="active").length,fu:S.accounts.filter(a=>a.kind==="funded"&&a.status==="active").length,pe:S.accounts.filter(a=>a.kind==="personal"&&a.status==="active").length};
- $("#nav").innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" class="${UI.tab===k?"on":""}">${t}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:""}</button>`).join("");
+ $("#nav").innerHTML=tabsNow().map(([k,t])=>`<button data-tab="${k}" class="${UI.tab===k?"on":""}">${t}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:""}</button>`).join("");
 }
 function render(){
  if(!S)return;renderNav();renderKpi();
- const T=allTrades();const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,se:vSe}[UI.tab]||vOv;
+ const T=allTrades();const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,se:vSe,ad:vAd}[UI.tab]||vOv;
  $("#main").innerHTML=f(T);LS.set("cab_ui",UI);
  if(UI.tab==="st")drawCharts(T);
 }
@@ -709,11 +718,27 @@ function vOv(T){
  return `<div class="grid2"><div class="col">
  <div class="card" data-k="todo"><h3>Что делать сейчас</h3>${todoList(T)}</div>
  <div class="card" data-k="accs"><h3>Все счета<span class="sp"></span><button class="btn sm pri" data-act="newAcc">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:'<div class="empty">Счетов нет</div>'}</div>
+ <div class="card" data-k="open">${openCard()}</div>
  </div><div class="col">
  <div class="card" data-k="pipe"><h3>Воронка</h3><div class="pipe">${p.map(x=>`<div class="p ${x[2]}"><b class="num">${x[1]}</b><small>${x[0]}</small></div>`).join("")}</div>${goalBar()}</div>
  <div class="card" data-k="plan"><h3>Компании</h3><div class="cos">${S.companies.map(c=>coCard(c,T,true)).join("")}</div></div>
  <div class="card" data-k="st"><h3>Последние сделки<span class="sp"></span><button class="btn sm" data-tab="jr">весь журнал</button></h3>${miniTrades(T)}</div>
  </div></div>`;
+}
+function openCard(){
+ const accs=S.accounts.filter(a=>a.login&&a.status!=="planned"&&a.status!=="closed"&&a.status!=="failed");
+ const rows=[];let tot=0,have=0;
+ for(const a of accs){const e=EA.byLogin[String(a.login)];if(!e)continue;have++;
+  for(const o of (e.open||[])){const net=(+o.profit||0)+(+o.comm||0)+(+o.swap||0);rows.push({a,o,net,fresh:eaFresh(e)})}}
+ const sel=UI.oa&&accs.some(a=>a.id===UI.oa)?UI.oa:"";
+ const L=rows.filter(r=>!sel||r.a.id===sel).sort((x,y)=>(y.o.to||0)-(x.o.to||0));
+ for(const r of L)tot+=r.net;
+ const cnt=a=>rows.filter(r=>r.a.id===a.id).length;
+ const chips=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn sm${sel?"":" pri"}" data-act="oacc" data-id="">Все · ${rows.length}</button>${accs.filter(a=>EA.byLogin[String(a.login)]).map(a=>`<button class="btn sm${sel===a.id?" pri":""}" data-act="oacc" data-id="${a.id}">${esc(accName(a))} · ${cnt(a)}</button>`).join("")}</div>`;
+ const head=`<h3>Открытые сделки<span class="sp"></span>${L.length?`<span class="num ${cls(tot)}">${money(tot,true)}</span>`:""}</h3>`;
+ if(!have)return head+'<div class="empty">Нет данных от советника. Подключи MT5 (кнопка вверху) и обнови CabinetSync до новой версии: он начнёт присылать открытые позиции.</div>';
+ const fx=v=>v?(+v).toLocaleString("en-US",{maximumFractionDigits:5}):"-";
+ return head+chips+(L.length?`<div class="tbl"><table><thead><tr><th>Счёт</th><th>Инструмент</th><th></th><th class="r">Лот</th><th class="r">Вход</th><th class="r">Сейчас</th><th class="r">SL</th><th class="r">TP</th><th class="r">Плавающий</th><th>Открыта</th></tr></thead><tbody>${L.map(r=>{const o=r.o;return`<tr${r.fresh?"":' style="opacity:.55"'}><td><span class="ctag" style="--cc:${coCol(r.a.co)}"><i class="cdot"></i>${esc(accName(r.a))}</span></td><td>${esc(o.sym)}</td><td class="${o.side==="buy"?"up":"dn"}">${o.side==="buy"?"▲":"▼"}</td><td class="r num">${o.lot}</td><td class="r num">${fx(o.open)}</td><td class="r num">${fx(o.cur)}</td><td class="r num dim">${fx(o.sl)}</td><td class="r num dim">${fx(o.tp)}</td><td class="r num ${cls(r.net)}">${money(r.net,true)}</td><td class="num dim">${o.to?dfmt(o.to*1000,true):"-"}</td></tr>`}).join("")}</tbody></table></div><div class="note" style="margin-top:6px">Закрытые сделки - во вкладке «Журнал».</div>`:'<div class="empty">Открытых сделок нет</div>');
 }
 function goalBar(){const g=S.set.goalCount*S.companies.length;const have=S.accounts.filter(a=>a.kind==="funded"&&a.status==="active"&&+a.size>=S.set.goalSize).length;
  return `<div class="note" style="margin-top:12px">Цель: по ${S.set.goalCount} фандеда ${kfmt(S.set.goalSize)} в каждой компании - ${have} из ${g}</div><div class="slots" style="margin-top:6px">${Array.from({length:g},(_,i)=>`<i class="${i<have?"on":""}"></i>`).join("")}</div>`}
@@ -862,9 +887,25 @@ function drawCharts(T){const L=filtered(T).sort((a,b)=>a.tc-b.tc);const css=getC
 }
 
 /* ---- настройки ---- */
+function pwCard(){
+ const inp=(id,t,ty)=>`<label>${t}<input id="${id}" type="${ty||"password"}" autocomplete="${ty==="text"?"username":"new-password"}"></label>`;
+ if(URLKEY&&!(ME&&ME.me&&ME.me.hasPw))return `<div class="card" data-k="pw"><h3>Мой пароль для входа</h3><div class="note" style="margin-bottom:10px">Сейчас ты входишь по ключу из адреса. Задай свой логин и пароль, и можно будет заходить на /cabinet без длинной ссылки. Пароль минимум 8 символов.</div><div class="f">${inp("pwLogin","Логин (латиница, цифры)","text")}${inp("pwNew","Пароль")}${inp("pwNew2","Повтор пароля")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="setOwner">Сохранить</button></div></div>`;
+ if(URLKEY)return `<div class="card" data-k="pw"><h3>Мой пароль для входа</h3><div class="note" style="margin-bottom:10px">Личный пароль задан (логин ${esc(ME.me.login)}). Новый пароль можно задать здесь.</div><div class="f">${inp("pwLogin","Логин","text")}${inp("pwNew","Новый пароль")}${inp("pwNew2","Повтор")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="setOwner">Сменить</button></div></div>`;
+ return `<div class="card" data-k="pw"><h3>Пароль и выход<span class="sp"></span><button class="btn sm" data-act="logout">Выйти</button></h3><div class="note" style="margin-bottom:10px">Вход: ${esc(ME&&ME.me?ME.me.login:"")}. Новый пароль минимум 8 символов, на других устройствах придётся войти заново.</div><div class="f">${inp("pwOld","Текущий пароль")}${inp("pwNew","Новый пароль")}${inp("pwNew2","Повтор")}</div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="chgPw">Сменить пароль</button></div></div>`;
+}
+function vAd(){
+ if(!AD){fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(j=>{AD=j;if(UI.tab==="ad")render()}).catch(()=>{});return '<div class="card"><div class="empty">Загрузка…</div></div>'}
+ const now=Date.now();
+ const code=AD.last?`<div class="card" style="border-color:var(--acc)"><h3>Новый код</h3><div class="cp"><code style="font-size:18px">${esc(AD.last)}</code><button class="btn sm" data-act="cp" data-v="${esc(AD.last)}">Копировать</button></div><div class="note" style="margin-top:6px">Покажу один раз: отправь человеку. Он откроет ${esc(location.origin)}/cabinet, нажмёт «У меня код» и придумает логин и пароль.</div></div>`:"";
+ const us=(AD.users||[]).map(u=>`<tr><td>${esc(u.login)}</td><td>${esc(u.name)}</td><td class="num dim">${u.last?dfmt(u.last,true):"не заходил"}</td><td class="num dim">${(u.logins||[]).join(", ")||"-"}</td><td class="r"><button class="btn sm" data-act="adReset" data-id="${u.uid}">Сброс пароля</button> <button class="btn sm" data-act="adBlock" data-id="${u.uid}" data-v="${u.blocked?0:1}">${u.blocked?"Разблокировать":"Заблокировать"}</button> <button class="btn sm dn" data-act="adUserDel" data-id="${u.uid}">✕</button></td></tr>`).join("");
+ const cs=(AD.codes||[]).filter(c=>!c.used).map(c=>`<tr><td>${esc(c.note||"без пометки")}${c.reset?' <span class="chip c-gold">сброс</span>':""}</td><td class="num dim">до ${dfmt(c.exp)}${c.exp<now?" · истёк":""}</td><td class="r"><button class="btn sm dn" data-act="adCodeDel" data-id="${c.h}">Отозвать</button></td></tr>`).join("");
+ return `<div class="grid2"><div class="col">${code}<div class="card" data-k="adn"><h3>Выдать код доступа</h3><div class="f"><label>Кому / пометка<input id="adNote" placeholder="например, Алексей"></label><label>Действует, дней<input id="adDays" type="number" value="14" min="1" max="90"></label></div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="adNew">Создать код</button></div></div>
+ <div class="card" data-k="adc"><h3>Неиспользованные коды</h3>${cs?`<div class="tbl"><table><tbody>${cs}</tbody></table></div>`:'<div class="empty">Нет</div>'}</div></div>
+ <div class="col"><div class="card" data-k="adu"><h3>Участники</h3>${us?`<div class="tbl"><table><thead><tr><th>Логин</th><th>Имя</th><th>Был</th><th>MT5</th><th></th></tr></thead><tbody>${us}</tbody></table></div>`:'<div class="empty">Пока никого</div>'}</div></div></div>`;
+}
 function vSe(){const st=S.set;
  const url=location.origin+"/api/cabinet?part=ea";
- return `<div class="card" data-k="set"><h3>Цели</h3><div class="f">
+ return pwCard()+`<div class="card" data-k="set"><h3>Цели</h3><div class="f">
  <label>Цель вывода на фандеде, %<input type="number" step="0.1" data-set="wd" value="${st.wd}"></label>
  <label>Фандедов в каждой компании<input type="number" min="1" max="5" data-set="goalCount" value="${st.goalCount}"></label>
  <label>Размер целевого фандеда, $<input type="number" step="1000" data-set="goalSize" value="${st.goalSize}"></label>
@@ -898,7 +939,7 @@ function mt5Modal(focusId){
   <div><div class="note">2. MT5: Сервис → Настройки → Советники → «Разрешить WebRequest для следующих URL», добавь</div><div class="cp" style="margin-top:6px"><code>${esc(location.origin)}</code><button class="btn sm" data-act="cp" data-v="${esc(location.origin)}">Копировать</button></div></div>
   <div><div class="note">3. Повесь советник на любой график и впиши параметры</div>
    <div class="cp" style="margin-top:6px"><code>${esc(url)}</code><button class="btn sm" data-act="cp" data-v="${esc(url)}">Копировать</button></div>
-   <div class="cp" style="margin-top:6px"><code>${esc(KEY||"(ключ из адреса страницы)")}</code><button class="btn sm" data-act="cp" data-v="${esc(KEY)}">Копировать</button></div>
+   <div class="cp" style="margin-top:6px"><code>${esc(URLKEY||(ME&&ME.ea)||"(ключ из адреса страницы)")}</code><button class="btn sm" data-act="cp" data-v="${esc(URLKEY||(ME&&ME.ea)||"")}">Копировать</button></div>
    <div class="note" style="margin-top:4px">URL → CabinetURL, ключ → CabinetKey. Включи «Алготрейдинг» в терминале.</div></div>
   <div><div class="note">4. В карточке счёта впиши логин MT5 (кнопка «Изменить»). Связка идёт по логину.</div></div>
  </div>
@@ -1049,6 +1090,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-tab],[data
  const id=b.dataset.id,a=id?accById(id):null;
  switch(b.dataset.act){
  case"closeM":closeM();break;
+ case"oacc":UI.oa=id||"";render();break;
+ case"logout":clearTok();location.href="/cabinet";break;
+ case"setOwner":{const l=($("#pwLogin")||{}).value||"",p1=$("#pwNew").value,p2=$("#pwNew2").value;if(p1!==p2){toast("Пароли не совпадают");break}
+  api("setowner",{login:l,pass:p1,old:""}).then(j=>{if(j.token){setTok(j.token);loadMe().then(()=>{toast("Личный пароль сохранён. Вход: /cabinet");render()})}else toast(j.error||"Не получилось")})}break;
+ case"chgPw":{const o=$("#pwOld").value,p1=$("#pwNew").value,p2=$("#pwNew2").value;if(p1!==p2){toast("Пароли не совпадают");break}
+  api("passwd",{old:o,pass:p1}).then(j=>{if(j.token){setTok(j.token);toast("Пароль изменён");render()}else toast(j.error||"Не получилось")})}break;
+ case"adNew":api("codeNew",{note:$("#adNote").value,days:+$("#adDays").value||14}).then(j=>{if(!j.code){toast(j.error||"Не получилось");return}AD=null;fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(x=>{AD=x;AD.last=j.code;render()})});break;
+ case"adCodeDel":api("codeDel",{h:id}).then(()=>{AD=null;render()});break;
+ case"adReset":api("codeNew",{note:"сброс пароля",days:3,reset:id}).then(j=>{if(!j.code){toast(j.error||"Не получилось");return}fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(x=>{AD=x;AD.last=j.code;render()})});break;
+ case"adBlock":api("userBlock",{uid:id,v:b.dataset.v==="1"}).then(()=>{AD=null;render()});break;
+ case"adUserDel":if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Точно?";break}api("userDel",{uid:id}).then(()=>{AD=null;render()});break;
  case"mt5":mt5Modal(id);break;
  case"mt5chk":mt5Check(b);break;
  case"cp":{const v=b.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast("Скопировано")).catch(()=>{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const g=getSelection();g.removeAllRanges();g.addRange(r);toast("Выдели и скопируй (Ctrl+C)")})}break;
@@ -1086,7 +1138,28 @@ document.addEventListener("change",e=>{const t=e.target;
 $("#thBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");r.dataset.theme=cur==="light"?"dark":"light";LS.set("cab_theme",r.dataset.theme);render()};
 (function(){const t=LS.get("cab_theme",null);document.documentElement.dataset.theme=t||"dark"})();
 addEventListener("resize",()=>{if(UI.tab==="st")drawCharts(allTrades())});
-(async()=>{await pull();render();setInterval(async()=>{await pull();if(!dirty&&!busy&&$("#modal").hidden)render()},60000)})();
+function showLogin(){
+ let el=$("#loginBox");if(!el){el=document.createElement("div");el.id="loginBox";el.className="modal";document.body.appendChild(el)}
+ el.hidden=false;let mode="in";
+ const draw=()=>{el.innerHTML=`<div class="card" style="max-width:380px;width:100%"><h3>Trading Pride · Кабинет</h3><div class="row" style="gap:6px;margin-bottom:12px"><button class="btn sm${mode==="in"?" pri":""}" data-m="in">Войти</button><button class="btn sm${mode==="code"?" pri":""}" data-m="code">У меня код</button></div><div class="f" style="grid-template-columns:1fr">${mode==="code"?'<label>Код доступа<input id="lgCode" placeholder="TP-XXXXX-XXXXX" autocomplete="off"></label><label>Имя<input id="lgName" autocomplete="name"></label>':""}<label>Логин<input id="lgLogin" autocomplete="username" autocapitalize="none"></label><label>Пароль${mode==="code"?" (минимум 8 символов)":""}<input id="lgPass" type="password" autocomplete="${mode==="in"?"current-password":"new-password"}"></label>${mode==="code"?'<label>Повтор пароля<input id="lgPass2" type="password" autocomplete="new-password"></label>':""}</div><div class="note" id="lgErr" style="color:var(--dn);min-height:18px;margin-top:8px"></div><div class="row" style="margin-top:6px"><button class="btn pri" id="lgGo">${mode==="in"?"Войти":"Создать доступ"}</button></div></div>`;
+  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+  const go=async()=>{const err=t=>$("#lgErr").textContent=t;const login=$("#lgLogin").value.trim(),pass=$("#lgPass").value;
+   let body={login,pass},a="login";
+   if(mode==="code"){if(pass!==$("#lgPass2").value)return err("Пароли не совпадают");a="redeem";body={code:$("#lgCode").value,name:$("#lgName").value,login,pass}}
+   $("#lgGo").disabled=true;
+   try{const r=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({a},body))});const j=await r.json();
+    if(j.token){setTok(j.token);el.hidden=true;boot()}else{err(j.error||"Не получилось");$("#lgGo").disabled=false}}catch(e){err("Нет связи");$("#lgGo").disabled=false}};
+  $("#lgGo").onclick=go;el.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")go()})};
+ draw();
+}
+let TM=null;
+async function boot(){
+ if(!KEY){showLogin();return}
+ const ok=await loadMe();if(!ok){clearTok();showLogin();return}
+ S=null;await pull();if(!S)return;render();clearInterval(TM);
+ TM=setInterval(async()=>{await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()},60000);
+}
+boot();
 /* ---- пульт: слои фона, интерактив ---- */
 (function(){
  const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
