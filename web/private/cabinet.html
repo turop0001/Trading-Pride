@@ -396,7 +396,7 @@ const FC={};
    if(!z||z.hi-z.lo<av*.35)continue;z.t=t;z.tb=a[0];z.tf=c[0];z.te=1e12;for(let k=i+2;k<A.length;k++){if(z.dir>0?A[k][3]<=z.lo:A[k][2]>=z.hi){z.te=A[k][0];break}}fv.push(z)}
   return FC[t]=fv}
  const PP={h4:14400,h1:3600,m5:300};
- function entFvg(){let best=null,bd=1e18;for(const t of["h4","h1"]){for(const z of fvOf(t)){if(z.dir!==side||z.tf+PP[z.t]>J.to||z.te+PP[z.t]<=J.to)continue;const d=J.open>=z.lo&&J.open<=z.hi?0:Math.min(Math.abs(J.open-z.lo),Math.abs(J.open-z.hi));if(d>R0*.8)continue;if(d<bd||(d===bd&&z.tf>best.tf)){best=z;bd=d}}}return best}
+ function entFvg(){let best=null,bd=1e18;for(const t of["h4","h1","m5"]){for(const z of fvOf(t)){if(z.dir!==side||z.tf+PP[z.t]>J.to||z.te+PP[z.t]<=J.to)continue;const d=J.open>=z.lo&&J.open<=z.hi?0:Math.min(Math.abs(J.open-z.lo),Math.abs(J.open-z.hi));if(d>R0*.8)continue;if(d<bd||(d===bd&&z.tf>best.tf)){best=z;bd=d}}}return best}
  const PC={};
  function pre(t){if(PC[t])return PC[t];const A=J[t]||[],bx=[],fv=[];let cur=null;
   for(let i=0;i<A.length;i++){const s=ses(A[i][0]),dk=Math.floor((A[i][0]+off)/86400);
