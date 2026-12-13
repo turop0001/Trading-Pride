@@ -181,6 +181,7 @@ nav button.on{color:var(--fg);border-bottom:3px solid var(--acc)}
 .btn.dn{background:var(--dnbg);color:var(--dn);border-color:color-mix(in srgb,var(--dn) 55%,transparent)}
 .btn.gold{background:var(--goldbg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
 .chip{font-weight:600;border-width:1px}
+.rc{border:1px solid var(--bd,#8883);border-radius:8px;margin:8px 0;overflow:hidden}.rc>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;font-weight:700;font-size:15px}.rc>summary::-webkit-details-marker{display:none}.rc[open]>summary{border-bottom:1px solid var(--bd,#8883)}.rc .rb{padding:8px 12px 12px}.rc table{width:100%;font-size:12px}.rc td,.rc th{padding:4px 6px;white-space:normal}.rc .rn{font-size:12px;line-height:1.5;margin-top:6px}.rc .rn b{color:var(--fg)}.rc .rs{font-weight:400;font-size:11px;color:var(--mu)}.rc a{color:var(--acc)}
 .pb{display:inline-block;padding:4px 12px;border-radius:6px;font-size:14px;font-weight:700;letter-spacing:.02em}.pb-prem{background:var(--accbg);color:var(--acc);border:1px solid var(--acc)}.pb-base{background:var(--bluebg);color:var(--blue);border:1px solid var(--blue)}.pb-oth{background:var(--bg);color:var(--mu);border:1px solid var(--bd,#8884)}.ex{display:inline-block;padding:3px 10px;border-radius:6px;font-size:13px;font-weight:700}.ex-fail{background:color-mix(in srgb,#d33 18%,transparent);color:#d33}.ex-soon{background:color-mix(in srgb,#f80 22%,transparent);color:#e67700}.ex-wk{background:color-mix(in srgb,#eb0 22%,transparent);color:#a07800}.ex-ok{background:color-mix(in srgb,#2a7 18%,transparent);color:#2a7}.ur-fail td:first-child{box-shadow:inset 4px 0 #d33}.ur-soon td:first-child{box-shadow:inset 4px 0 #f80}.ur-wk td:first-child{box-shadow:inset 4px 0 #eb0}.ur-ok td:first-child{box-shadow:inset 4px 0 #2a7}.ur-fail{background:color-mix(in srgb,#d33 7%,transparent)}.ur-soon{background:color-mix(in srgb,#f80 8%,transparent)}.afb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.afb b{font-size:12px;min-width:92px;color:var(--mu)}.afb .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .c-p1{background:var(--bluebg);color:var(--blue)}.c-p2{background:var(--warnbg);color:var(--warn)}.c-acc,.c-gold{background:var(--accbg);color:var(--acc)}.c-off{background:var(--bg);color:var(--mut)}.c-pers{background:var(--viobg);color:var(--vio)}
 .pp1{color:var(--blue)}.pp2{color:var(--warn)}.pp3{color:var(--up)}.pp4{color:var(--fg)}
@@ -723,6 +724,7 @@ function vOv(T){
  const order={funded:0,challenge:1,personal:2};act.sort((x,y)=>(x.status==="planned")-(y.status==="planned")||order[x.kind]-order[y.kind]);
  return `<div class="grid2"><div class="col">
 ${ME&&ME.me&&ME.me.owner?`<div class="card" data-k="todo"><h3>Что делать сейчас</h3>${todoList(T)}</div>`:""}
+${recoCard()}
  <div class="card" data-k="accs"><h3>Все счета<span class="sp"></span><button class="btn sm pri" data-act="newAcc">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:'<div class="empty">Счетов нет</div>'}</div>
  <div class="card" data-k="open">${openCard()}</div>
  </div><div class="col">
@@ -916,6 +918,34 @@ function payForm(uid){const u=(AD.users||[]).find(x=>x.uid===uid);if(!u)return;c
  <div class="row" style="margin-top:10px;gap:8px;align-items:end"><label style="flex:1">Telegram-ник (должен совпадать с ником, с которого платят в Tribute)<input id="pyTg" value="${esc(u.tg||"")}" placeholder="без @"></label><button class="btn" data-act="adTg" data-id="${uid}">Сохранить ник</button></div>
  <div class="row" style="margin-top:10px"><button class="btn pri" data-act="adPay" data-id="${uid}">Записать оплату и продлить</button></div>
  <h3 style="margin-top:16px">История оплат</h3>${payRows(u.pays)}`)}
+
+const RECO=[
+ {n:"FTMO",t:"Официальный сайт",c:"c-fund",u:"https://ftmo.com",sz:"$10k · $25k · $50k · $100k · $200k",sp:"до 90%",
+  pr:[["2-Step: этап 1 + верификация","10% + 5%","5%","10%","4","без лимита времени"],["1-Step","цель и лимиты смотри на сайте","","","",""]],
+  ea:"Советники разрешены; на челлендже без новостных ограничений. Новости и переносы через выходные ограничены только на funded-счёте типа Standard (у Swing их нет). Плата за челлендж возвращается после успеха.",
+  nt:"Для нашего советника это самый удобный вариант."},
+ {n:"The5ers",t:"Официальный сайт",c:"c-fund",u:"https://the5ers.com",sz:"High Stakes $2.5k–$100k · Hyper Growth $5k–$50k",sp:"от 80% до 100% по масштабированию",
+  pr:[["High Stakes (2 шага)","10% + 5%","5%","10%","3","без лимита времени"],["Hyper Growth (1 шаг)","10%","3%","6%","3 (или без минимума, страницы расходятся)","без лимита времени"],["Bootcamp (3 шага)","6% на каждом шаге","нет на шагах","5%","нет","без лимита времени"]],
+  ea:"Советник только свой и с письменным согласием компании (Terms от 20.10.2026), перед покупкой напиши им. На High Stakes нельзя открывать и закрывать сделки за 2 минуты до и после важных новостей. Нет активности 30 дней — счёт закрывается.",
+  nt:"Условия на страницах The5ers местами противоречат друг другу, точные цифры смотри в личном кабинете перед оплатой."},
+ {n:"FundedNext",t:"Официальный сайт",c:"c-fund",u:"https://fundednext.com",sz:"2-Step и 1-Step $6k–$200k · Lite $5k–$200k · Instant $2k–$20k",sp:"80% стандарт, до 90–95% с опциями",
+  pr:[["Stellar 2-Step","8% + 5%","5%","10% статика","5","без лимита времени"],["Stellar 1-Step","10%","3%","6% статика","2","без лимита времени"],["Stellar Lite","8% + 4%","4%","8% статика","2","без лимита времени"],["Stellar Instant","нет","нет","6% трейлинг","нет","без лимита времени"]],
+  ea:"Советники по нашим записям разрешены на счетах до $50k, плюс платная опция; на funded суммарный риск не больше 3%. Риск на одну сделку не больше 3%. Новости разрешены, но с прибыли от новостной сделки удерживается 40%. Нет сделок 60 дней — счёт отключается.",
+  nt:"Наш набор систем на funded может превышать суммарный риск 3%, смотри лоты в личном меню и сверяй с правилами."},
+ {n:"Blue Guardian",t:"Обзоры, цифры расходятся",c:"c-gold",u:"https://www.blueguardian.com",sz:"$5k–$200k",sp:"85–90%",
+  pr:[["2-Step","8% + 4–5%","4–5%","8% (в кабинете)","3","без лимита времени"],["1-Step","8–10%","4–5%","6% трейлинг","3","без лимита времени"],["Instant","нет","3%","6% трейлинг (по концу дня)","5 прибыльных дней по 0,5%","без лимита времени"]],
+  ea:"Советники по обзорам разрешены, стратегия должна быть своя. Для счетов, купленных после 13.11.2025, нельзя открывать и закрывать сделки за 5 минут до и после красных новостей. Тик-скальпинг до 2 минут, высокочастотная торговля и арбитраж запрещены.",
+  nt:"Источники по Blue Guardian спорят друг с другом, поэтому цифры в таблице ориентировочные: перед покупкой проверь их на blueguardian.com."},
+ {n:"Funding Pips",t:"Обзоры, официальная страница недоступна",c:"c-gold",u:"https://fundingpips.com",sz:"$5k–$200k",sp:"60% на старте, до 100%; Zero 95%",
+  pr:[["2-Step Standard","8% + 5%","5%","10% статика","3","нет данных"],["2-Step Pro","6% + 6%","3%","6% статика","0–3 (источники расходятся)","нет данных"],["2-Step Flex","10% + 8%","4%","12% статика","1","нет данных"],["Zero (без этапов)","нет","3%","5% трейлинг","7 прибыльных дней по 0,25%","без лимита времени"]],
+  ea:"Автоматическая торговля разрешена только по своей стратегии, нужно подтверждение авторства. Чужие советники допускаются лишь для управления сделками, копирование чужих сигналов запрещено. Окно новостей на funded от 5 до 20 минут в разных источниках. На Zero нельзя держать позицию через выходные.",
+  nt:"Условия собраны по обзорам, официальную страницу правил открыть не удалось. Перед покупкой сверь всё в личном кабинете Funding Pips."}
+];
+function recoCard(){
+ const rows=f=>`<div class="tbl"><table><thead><tr><th>Программа</th><th>Цель</th><th>Дневной лимит</th><th>Общий лимит</th><th>Мин. дней</th><th>Время</th></tr></thead><tbody>${f.pr.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join("")}</tbody></table></div>`;
+ const items=RECO.map((f,i)=>`<details class="rc"${i===0?" open":""}><summary>${esc(f.n)}<span class="chip ${f.c}">${esc(f.t)}</span><span class="rs">доля прибыли: ${esc(f.sp)}</span></summary><div class="rb"><div class="rn"><b>Размеры счёта:</b> ${esc(f.sz)}</div>${rows(f)}<div class="rn"><b>Советники и новости:</b> ${esc(f.ea)}</div><div class="rn dim">${esc(f.nt)}</div><div class="rn"><a href="${f.u}" target="_blank" rel="noopener">Официальный сайт: ${esc(f.u.replace("https://",""))}</a></div></div></details>`).join("");
+ return `<div class="card" data-k="reco"><h3>Рекомендуемые пропы для покупки<span class="sp"></span><span class="rs">сверено 13.12.2026</span></h3><div class="note" style="margin-bottom:6px">Все цели и лимиты даны в процентах от начального баланса. Условия компаний меняются, перед оплатой проверь их на официальном сайте. Это справка, а не инвестиционная рекомендация.</div>${items}</div>`;
+}
 function vAd(){
  if(!AD){fetch("/api/auth",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(j=>{AD=j;if(UI.tab==="ad")render()}).catch(()=>{});return '<div class="card"><div class="empty">Загрузка…</div></div>'}
  const now=Date.now();
