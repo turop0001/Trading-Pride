@@ -1,7 +1,7 @@
 // Клиентский бот «TP | Менеджер»: Томми (Claude), выдача кода доступа по /start, эскалация в «Срочное» рабочей группы.
 // Окружение Vercel: TG_MANAGER_BOT_TOKEN, ANTHROPIC_API_KEY, PULT_KEY. Один раз открыть: /api/mgrbot?setup=1&k=<ключ кабинета>
 import { keyOk } from '../../lib/auth';
-import { loadUsers, mutate, siteUrl } from '../../lib/users';
+import { loadUsers, mutate, siteUrl, who } from '../../lib/users';
 import { mgrTok, mgrSecret, tgM, codeText, tgBindCheck } from '../../lib/mgr';
 import { TOMMY_SYS, LINKS, askClaude, cleanMsgs } from '../../lib/tommy';
 import { notifyWork } from '../../lib/work';
@@ -11,7 +11,7 @@ const HELLO = 'Привет! Я Томми, ИИ-ассистент клуба T
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    if (req.query.setup && keyOk(req)) {
+    if (req.query.setup && (keyOk(req) || ((await who(req)) || {}).owner)) {
       if (!mgrTok()) { res.status(200).json({ error: 'TG_MANAGER_BOT_TOKEN не задан' }); return; }
       const a = await tgM('setWebhook', { url: siteUrl() + '/api/mgrbot', secret_token: mgrSecret(), allowed_updates: ['message'] });
       const b = await tgM('setMyCommands', { commands: [{ command: 'start', description: 'Начать и получить код доступа' }] });

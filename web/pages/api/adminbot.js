@@ -3,7 +3,7 @@
 // В каждой теме группы владелец пишет /bind urgent | clients | pay | system — бот запоминает id группы и темы.
 import { keyOk } from '../../lib/auth';
 import { adminTok, hookSecret, tgA, bindTopic, getWork, KINDS } from '../../lib/work';
-import { mutate, loadUsers } from '../../lib/users';
+import { mutate, loadUsers, who } from '../../lib/users';
 import { notifyWork } from '../../lib/work';
 import { tgM } from '../../lib/mgr';
 
@@ -11,7 +11,7 @@ const OWNER = () => String(process.env.CP_OWNER_ID || '');
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    if (req.query.setup && keyOk(req)) {
+    if (req.query.setup && (keyOk(req) || ((await who(req)) || {}).owner)) {
       if (!adminTok()) { res.status(200).json({ error: 'TG_ADMIN_BOT_TOKEN не задан' }); return; }
       const site = process.env.PULT_SITE || 'https://trading-pride-three.vercel.app';
       const a = await tgA('setWebhook', { url: site + '/api/adminbot', secret_token: hookSecret(), allowed_updates: ['message', 'callback_query', 'chat_member'] });
