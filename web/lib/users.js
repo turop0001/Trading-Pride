@@ -9,6 +9,14 @@ const secret = () => process.env.PULT_KEY || '';
 const hmac = (s) => crypto.createHmac('sha256', secret()).update(s).digest('base64url').slice(0, 32);
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 export const DAYS = 86400000;
+export const siteUrl = () => process.env.PULT_SITE || 'https://trading-pride-three.vercel.app';
+export async function mail(to, subject, text) {
+  const key = process.env.RESEND_API_KEY; if (!key) return false;
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.MAIL_FROM || 'Trading Pride <onboarding@resend.dev>', to: [to], subject, text }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
 
 let cache = null, cacheAt = 0;
 export async function loadUsers(fresh) {

@@ -659,9 +659,11 @@ function renderNav(){
 function render(){
  if(!S)return;renderNav();renderKpi();
  const T=allTrades();const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,se:vSe,ad:vAd}[UI.tab]||vOv;
- $("#main").innerHTML=f(T);LS.set("cab_ui",UI);
+ $("#main").innerHTML=subBanner()+f(T);LS.set("cab_ui",UI);
  if(UI.tab==="st")drawCharts(T);
 }
+function subBanner(){const m=ME&&ME.me;if(!m||m.owner||!m.until)return"";const left=Math.ceil((m.until-Date.now())/864e5);if(left>7)return"";
+ return `<div class="card" style="border-color:var(--warn);margin-bottom:14px"><b>Подписка заканчивается ${dfmt(m.until)}</b> (осталось дней: ${Math.max(0,left)}). После этой даты доступ к кабинету будет отключён. Чтобы продлить, напиши менеджеру в Telegram.</div>`}
 function renderKpi(){
  const T=allTrades();const act=S.accounts.filter(a=>a.status==="active");
  const ch=act.filter(a=>a.kind==="challenge"),fu=act.filter(a=>a.kind==="funded"),pe=act.filter(a=>a.kind==="personal");

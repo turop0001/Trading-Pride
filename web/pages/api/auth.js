@@ -2,17 +2,10 @@
 // POST {a:'redeem',code,login,pass,name} | {a:'login',login,pass} | {a:'passwd',old,pass} | {a:'setowner',login,pass}
 // Админ (только владелец): {a:'codeNew',note,days,reset} {a:'codeDel',h} {a:'userDel',uid} {a:'userBlock',uid,v} {a:'userReset',uid}; GET -> {me, admin?}
 import { randomBytes, createHash } from 'crypto';
-import { loadUsers, mutate, who, hashPw, checkPw, pwOk, loginOk, newCode, codeHash, makeToken, eaToken, throttle, DAYS } from '../../lib/users';
+import { loadUsers, mutate, who, hashPw, checkPw, pwOk, loginOk, newCode, codeHash, makeToken, eaToken, throttle, DAYS, mail, siteUrl } from '../../lib/users';
 
 const emailOk = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
-const site = () => process.env.PULT_SITE || 'https://trading-pride-three.vercel.app';
-async function mail(to, subject, text) {
-  const key = process.env.RESEND_API_KEY; if (!key) return false;
-  try {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.MAIL_FROM || 'Trading Pride <onboarding@resend.dev>', to: [to], subject, text }) });
-    return r.ok;
-  } catch (e) { return false; }
-}
+const site = siteUrl;
 const pub = (id, u) => ({ uid: id, login: u.login, email: u.email || '', name: u.name || '', created: u.created, last: u.last || 0, blocked: !!u.blocked, until: u.until || 0, plan: u.plan || '', pays: (u.pays || []).slice(-20).reverse(), logins: Object.keys(u.lg || {}) });
 
 export default async function handler(req, res) {
