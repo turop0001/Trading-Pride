@@ -110,15 +110,16 @@ export async function onEa(login, prev, rec) {
 // Риск модуля в % баланса по типу счёта (профили из Пульта: A 2% / 1,5%, RNG, GOLD, ORB, GOLD5 = база модели × вес счёта)
 const GF_BASE = { M1: 0.40, M2: 0.30, M3: 0.75, M4: 0.50, M5: 0.35 };
 const GF_W = { challenge: 2, funded: 1, personal: 3 };
+// Риски из финальных сетов советника (ОСНОВНАЯ, 11.12.2026): Challenge ORB11+GOLD5 ×2, Funded F1V2+GOLD5 ×1, Личный L3 ×5 + GOLD5 ×3 (без ORB).
+const RISK = {
+  challenge: { A: 1.5, C: 1.5, RNG: 0.7875, GOLD: 0.375, ORB: 0.2 },
+  funded: { A: 1.575, C: 1.575, RNG: 0.590625, GOLD: 0.375, ORB: 0.2 },
+  personal: { A: 7.875, C: 7.875, RNG: 2.95312, GOLD: 1.875, ORB: 0 },
+};
 export function riskPct(sys, kind, model, sym) {
-  const ch = kind === 'challenge';
-  if (sys === 'A') return (ch ? 2.0 : 1.5) * (sym === 'USDJPY' ? 1.5 : 1);
-  if (sys === 'C') return ch ? 1.0 : 0.7;
-  if (sys === 'RNG') return ch ? 0.7875 : 0.590625;
-  if (sys === 'GOLD') return 0.375;
-  if (sys === 'ORB') return 0.2;
+  const t = RISK[kind] || RISK.challenge;
   if (sys === 'GOLD5') return (GF_BASE[model] || 0.35) * (GF_W[kind] || 1);
-  return 0;
+  return (t[sys] || 0) * (sys === 'A' && sym === 'USDJPY' ? 1.5 : 1);
 }
 // Доллары за 1.0 хода цены на 1 лот. Лучше всего — по собственным закрытым сделкам счёта (точно для брокера), иначе оценка.
 const PV_FALLBACK = { XAUUSD: 100, NAS100: 1, US30: 1, US500: 1, GER40: 1.1, UK100: 1.3, EURUSD: 100000, AUDUSD: 100000, GBPUSD: 100000, USDJPY: 640 };
@@ -151,7 +152,8 @@ export async function lotsBlock(sig, cfg) {
     const mult = (cfg.mult || {})[s.id] || 1;
     const rp = riskPct(sig.sys, kind, sig.model, sig.sym) * mult;
     const pv = pointValue(sig.sym, (ea[s.login] || {}).trades);
-    if (!pv || !rp) { rows.push(`• ${esc(s.name)} — нет данных по ${esc(sig.sym)}`); continue; }
+    if (!rp) { rows.push(`• ${esc(s.name)} — ${esc(sig.sys)} на этом типе счёта не торгуется`); continue; }
+    if (!pv) { rows.push(`• ${esc(s.name)} — нет данных по ${esc(sig.sym)}`); continue; }
     const risk = s.bal * rp / 100;
     const lot = Math.floor(risk / (dist * pv.pv) / 0.01 + 1e-9) * 0.01;
     const m = mult !== 1 ? ` ×${mult}` : '';
