@@ -25,7 +25,9 @@ CATS = {'news': 'ХАЙПОВАЯ НОВОСТЬ про рынки/трейди�
         'diary': 'ДНЕВНИК ЧЕЛЛЕНДЖА: личный отчёт от первого лица по цифрам из блока ДАННЫЕ СЧЁТА (процент этапа, неделя, сколько сделок, просадка), честно, и минус и плюс, спокойно',
         'review': 'ИТОГ НЕДЕЛИ: что вышло по цифрам из блока ДАННЫЕ СЧЁТА, что сработало, что нет, что в плане на следующую неделю',
         'thought': 'МЫСЛЬ НА ХОДУ: 1–3 очень короткие строки строчными буквами, как пишут другу в личку (наблюдение с рынка или из дня), без пафоса и без вывода',
-        'story': 'ИСТОРИЯ или РАЗБОР: короткий жизненный случай из трейдинга/рынка (типичная ошибка новичка, как сработал или не сработал приём, момент из истории рынка), в конце вопрос к читателям'}
+        'story': 'ИСТОРИЯ или РАЗБОР: короткий жизненный случай из трейдинга/рынка (типичная ошибка новичка, как сработал или не сработал приём, момент из истории рынка), в конце вопрос к читателям',
+        'trade': 'РАЗБОР СДЕЛКИ: почему был вход (тезисы без цифр), по данным блока ДАННЫЕ СДЕЛКИ',
+        'poll': 'ОПРОС'}
 MODE = os.environ.get('CP_MODE', '')   # urgent: проверка срочных новостей днём
 
 
@@ -68,7 +70,7 @@ def fetch(u):
     return out
 
 
-POOL_OF = {'news': ['news', 'analysis'], 'humor': ['humor', 'smart'], 'smart': ['smart', 'edu', 'analysis'], 'motiv': ['edu', 'smart', 'analysis'], 'story': ['analysis', 'edu', 'smart']}
+POOL_OF = {'news': ['news', 'analysis'], 'humor': ['humor', 'smart'], 'smart': ['smart', 'edu', 'analysis'], 'motiv': ['edu', 'smart', 'analysis'], 'story': ['analysis', 'edu', 'smart'], 'trade': ['analysis']}
 WIN_H = {'news': 36, 'analysis': 72, 'edu': 24 * 10, 'humor': 24 * 10, 'smart': 24 * 10}   # окно давности (часы) по рубрике канала
 
 
@@ -92,8 +94,8 @@ def plan(today):
     """Утро (слот 10:00 МСК) = ВСЕГДА новость. Вечер (19:00) = по кругу смешное / умное / мотивация / история."""
     if ONLY in CATS: return [ONLY]
     if MODE == 'urgent': return ['news']
-    week = ['diary', 'smart', 'thought', 'humor', 'review', 'motiv', 'story']   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026)
-    return ['news', week[today.weekday()]]
+    week = ['diary', 'trade', 'smart', 'trade', 'review', 'humor', 'story']   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026); trade без плюсовой сделки заменяется на thought/motiv
+    return ['news'] + (['poll'] if today.weekday() in POLL_DAYS else []) + [week[today.weekday()]]
 
 
 def recent_topics():
@@ -133,6 +135,7 @@ def ask_llm(cats, rows, today, extra_add=''):
 
 ГЛАВНОЕ — ГОЛОС. Ты пишешь так, будто объясняешь другу-трейдеру в личке или за кофе. Просто, по-человечески, как говорят, а не как пишут. На «ты» или от «я/мы». Короткие рубленые фразы вперемешку с чуть более длинными. Можно сленг трейдеров (стоп, лонг, шорт, пробой, ложный пробой, депозит, слив) и лёгкую самоиронию. Есть мнение и эмоция: удивило, смешно, бесит, респект. Пиши как реально пишут сильные телеграм-каналы: цепляющая первая строка, дальше по делу, без вступлений.
 ЖЁСТКИЕ ПРАВИЛА:
+- ЧЕЛОВЕЧНОСТЬ: пост должен читаться так, будто его написал живой трейдер, а не нейросеть. Простые слова, разговорный ритм, лексика русскоязычных трейдинг-чатов (ATH, FVG, хаи и лои, PDH/PDL, фракталы, зоны ликвидности, снятие ликвидности, SMT, слом структуры, поддержка и сопротивление, лонги и шорты, «зажали позицию» = открыли), по делу и без перебора. Без списков с маркерами и нумерации.
 - Пиши с нуля своими словами. Источники — только сырьё: что обсуждают сегодня. Не повторяй их формулировки, шутки и порядок мысли.
 - Новость: только мировые события, которые двигают ФОРЕКС и ИНДЕКСЫ (ФРС и другие ЦБ, макростатистика США/ЕС/Британии/Японии/Китая, нефть, золото, доллар, отчёты мегакомпаний, геополитика с реальным рыночным эффектом). Без крипты и локальной российской повестки. Источники бывают на английском: пересказывай факты по-русски своими словами. Бери тему, которая встречается в нескольких источниках или набрала много просмотров.
 - Новость: только факты из сырья. Никаких выдуманных цифр, дат, имён. Не уверен — выбери другую тему или напиши «пишут, что…». В конце одна строка простыми словами, что это значит для трейдера, без прогноза цены.
@@ -178,12 +181,16 @@ BAD = re.compile(r'https?://|t\.me|@\w|гарантир|100\s*%\s*прибыл|�
 
 
 def valid(p):
+    if p.get('cat') == 'poll':
+        pl = p.get('poll') or {}; o = pl.get('opts') or []; q = pl.get('q', '')
+        return 8 <= len(q) <= 150 and 2 <= len(o) <= 4 and all(1 <= len(x) <= 40 for x in o) and not BAD.search(q + ' ' + ' '.join(o))
     t = p.get('text', '')
     lo, em = ((30, 0) if p.get('cat') == 'thought' else (200, 2))
     return p.get('cat') in CATS and lo <= len(t) <= (300 if p.get('cat') == 'thought' else 800) and not BAD.search(t) and sum(1 for ch in t if ord(ch) > 0x2000) >= em and 2 <= len((p.get('card') or {}).get('title', '')) <= 60
 
 
 FMT = {
+    'trade': ['тезисами: 3–4 причины входа и чем закончилось', 'сделка по шагам: ждали, увидели, зажали позицию, вышли', 'коротко, 2–3 строки: одна главная причина входа и результат', 'один главный сигнал, на который смотрели, и что почти заставило пропустить сделку', 'логика входа и вопрос читателям в конце: как бы вы это прочитали', 'сравнение с похожей сделкой, где такого сигнала не было (без цифр)'],
     'news': ['главная новость, реакция рынка, что смотреть дальше', 'цифры против прогноза: что вышло и что ждали', 'кто выиграл и кто проиграл на этой новости', 'что случилось, почему, какие инструменты заденет', 'коротко и сухо: факт, цифра, одна мысль', 'контекст: что было раньше и чем это отличается от прошлых раз'],
     'humor': ['ожидание и реальность', 'диалог трейдера с самим собой', 'виды трейдеров по поведению', 'совет наоборот (сарказм)', 'сравнение трейдинга с бытовой ситуацией (кухня, пробки, спортзал)', 'мини-история из трёх строк с неожиданной концовкой', 'если бы рынок был человеком', 'мысли в понедельник утром, в пятницу вечером', 'подборка из 4 коротких шуток-наблюдений'],
     'smart': ['термин простыми словами с примером', 'частая ошибка и как её исправить', 'одна цифра или факт и что из него следует', 'правило из практики с коротким примером', 'мини-чек-лист из 4–5 пунктов', 'вопрос новичка и ответ на него', 'как читать одну конкретную вещь на графике или в календаре'],
@@ -212,7 +219,7 @@ def valid_ctx(p, recent_all, recent_nonnews):
     if not valid(p): return False
     t = p.get('text', '')
     if similar(t, recent_all): print('  ~ похоже на недавний пост, пропуск'); return False
-    if p.get('cat') not in ('news',) + OWN:
+    if p.get('cat') not in ('news',) + OWN + EXTRA:
         if OLD_STORY_BAD.search(t): print('  ~ заезженный сюжет про стоп, пропуск'); return False
         if sum(1 for x in recent_nonnews[-8:] if STOP_RE.search(x)) >= 2 and STOP_RE.search(t): print('  ~ про стоп уже было, пропуск'); return False
     return True
@@ -279,6 +286,142 @@ def cabinet_facts():
     return '\n'.join(out)
 
 
+EXTRA = ('trade', 'poll')   # 13.12.2026: разбор сделки со своим скрином и опрос/вопрос к читателям
+POLL_DAYS = (0, 2, 4, 6)    # пн, ср, пт, вс: опрос в дневном слоте 14:00 МСК
+
+
+def slot_tag(c):
+    return ' · утро 10:00' if c == 'news' else (' · день 14:00' if c == 'poll' else ' · вечер 19:00')
+
+
+HUMAN = ('ТОН: пиши как живой трейдер, который сам сидел в этой сделке и пересказывает другу в личке или в трейдерском чате. На «ты» или ко всем, коротко, разговорно, можно «смотри», «короче», «ну и», лёгкая самоирония. '
+         'Говори словарём, который реально используют в русскоязычных трейдинг-чатах: ATH, FVG, хаи и лои, PDH и PDL (хай и лой прошлого дня), фракталы, зоны ликвидности, снятие ликвидности, SMT, слом структуры, поддержка и сопротивление (S&R), ретест, инверсия FVG, лонги и шорты, тренд, сессии (Азия, Лондон, Нью-Йорк). '
+         'Про вход говори как в чатах: «зажали позицию», «зашли в лонг», «взяли шорт», «сидим в позе». Термины ставь по делу, без перебора: 2–4 на пост, и если термин редкий, в одну фразу объясни простыми словами. '
+         'Никаких списков с маркерами или нумерацией, никаких заголовков и жирного, никаких слов-штампов нейросетей. Должно быть видно, что пишет человек, а не робот.')
+
+SYS_HINT = {
+    'A': 'вход после снятия ликвидности азиатского диапазона и возврата цены обратно; допустимые тезисы: снятие хая или лоя азиатской сессии (зона ликвидности), возврат в диапазон, снятие PDH или PDL, направление старшего таймфрейма, окно лондонской или нью-йоркской сессии',
+    'C': 'вход от зоны после снятия ликвидности; допустимые тезисы: снятие фрактала или PDH/PDL, реакция цены от зоны или от S&R, слом структуры после снятия, SMT с коррелирующим индексом (только если уместно), тренд на старшем таймфрейме, окно сессии',
+    'GOLD5': 'золото, вход от FVG после снятия ликвидности; допустимые тезисы: ретест FVG, инверсия FVG, снятие фрактала или PDH/PDL перед входом, слом структуры, тренд на H1 в сторону сделки, окно сессии',
+    'GOLD': 'золото, вход от FVG; допустимые тезисы: ретест FVG, инверсия FVG, снятие фрактала, тренд на H1, окно сессии',
+    'ORB': 'пробой диапазона открытия сессии; допустимые тезисы: диапазон первых минут сессии, пробой и удержание, направление дня, окно сессии',
+    'RNG': 'торговля от границ диапазона; допустимые тезисы: граница диапазона, реакция цены, снятие ликвидности',
+}
+SYM_RU = {'XAUUSD': 'золото', 'NAS100': 'Nasdaq 100', 'US100': 'Nasdaq 100', 'US500': 'S&P 500', 'US30': 'Dow Jones', 'GER40': 'DAX', 'UK100': 'FTSE 100', 'EURUSD': 'евро к доллару', 'GBPUSD': 'фунт к доллару', 'USDJPY': 'доллар к иене', 'XAGUSD': 'серебро'}
+
+
+def _sess(ts):
+    h = dt.datetime.fromtimestamp(ts, dt.timezone.utc).hour
+    return 'азиатская' if (h < 7 or h >= 21) else ('лондонская' if h < 13 else 'нью-йоркская')
+
+
+def trade_pick(drafts):
+    """Плюсовая сделка последних ~40 часов (челлендж и фанд, не личные) с готовыми данными для скрина из ветки trade-shots. None, если нет."""
+    import time as _t
+    try:
+        st = _raw('feed/cabinet.json', 'feed').get('state') or {}; ea = _raw('feed/cabinet_ea.json', 'feed').get('byLogin') or {}
+        idx = _raw('trade_shots/index.json', 'trade-shots')
+    except Exception as e:
+        print('! сделки недоступны:', str(e)[:100]); return None
+    used = set(v.get('tkey') for v in drafts.values() if v.get('tkey'))
+    ok = set(str(a['login']) for a in st.get('accounts', []) if a.get('login') and a.get('kind') != 'personal' and a.get('status') not in ('planned', 'closed', 'failed'))
+    now = _t.time(); best = None
+    for login, e in ea.items():
+        if login not in ok: continue
+        for t in e.get('trades', []):
+            key = '%s_%s' % (login, t.get('pos'))
+            net = t['profit'] + (t.get('comm') or 0) + (t.get('swap') or 0)
+            if net <= 0.005 or key in used or not t.get('tc') or now - t['tc'] > 40 * 3600 or not t.get('sl'): continue
+            if not (idx.get(key) or {}).get('json'): continue
+            risk = abs(t['open'] - t['sl'])
+            if not risk: continue
+            r = ((t['close'] - t['open']) if t['side'] == 'buy' else (t['open'] - t['close'])) / risk
+            if r < 0.3: continue
+            if not best or random.random() < 0.5: best = {'key': key, 'r': r, 't': t, 'json': idx[key]['json']}
+    if not best: return None
+    try: best['J'] = _raw(best['json'], 'trade-shots')
+    except Exception as e:
+        print('! нет данных для скрина:', str(e)[:100]); return None
+    return best
+
+
+def trade_prompt(pk):
+    t, J = pk['t'], pk['J']
+    sysn = J.get('sys') or ''; hint = next((v for k, v in SYS_HINT.items() if sysn.startswith(k)), 'тезисы только общие: направление, окно сессии')
+    sym = SYM_RU.get(J.get('sym'), J.get('sym'))
+    return ('\nЭТО ПОСТ «РАЗБОР СДЕЛКИ». ДАННЫЕ СДЕЛКИ (больше ничего не выдумывай):\n'
+            '- инструмент: %s\n- направление: %s\n- сессия входа: %s\n- результат: в плюс, примерно %.1fR (можно назвать один раз, округлённо)\n- логика системы, из неё и только из неё бери тезисы: %s\n'
+            'ФОРМАТ: длина и подача заданы выше строкой «ФОРМАТ ЭТОГО ПОСТА», держись её (длину 2–7 коротких строк связным текстом, ПЕРЕБИВАЕТ требования к длине выше). Первая строка: крючок с одним эмодзи. Логика входа только из допустимых тезисов, без цифр, не перечисляй все подряд, выбери нужные. Не начинай каждый раз одинаково. '
+            'ЗАПРЕЩЕНО: цены и уровни, лоты, деньги в долларах, номера счетов, точное время, параметры и настройки системы, названия фильтров, слова «наша система использует». Это разбор «на что смотрели», а не инструкция как повторить. Без призыва входить. '
+            'В card.title дай «%s · %s», card.sub можно пусто. ' % (sym, 'лонг' if t['side'] == 'buy' else 'шорт', _sess(t['to']), pk['r'], hint, sym, 'лонг' if t['side'] == 'buy' else 'шорт')) + HUMAN
+
+
+def render_trade_png(pk_or_J, frame, path):
+    """Чистый скрин сделки в стиле Trading Pride: свечи, вход, стоп и цель зонами, выход. Без ценовой оси, лотов, долларов и номеров счёта; результат только в R."""
+    J = pk_or_J['J'] if 'J' in pk_or_J else pk_or_J
+    try: import matplotlib
+    except ImportError:
+        import subprocess, sys; subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'matplotlib'], check=True); import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+    from PIL import Image
+    c = J.get(frame) or J.get('m5') or J.get('h1'); frame = frame if J.get(frame) else ('m5' if J.get('m5') else 'h1')
+    long_ = J['side'] == 'buy'; op, cl, sl, tp = J['open'], J['close'], J['sl'], J.get('tp') or J['close']
+    ie = max(i for i, k in enumerate(c) if k[0] <= J['to']) if any(k[0] <= J['to'] for k in c) else 0
+    ix = max(i for i, k in enumerate(c) if k[0] <= J['tc']) if any(k[0] <= J['tc'] for k in c) else len(c) - 1
+    risk = abs(op - sl) or 1e-9; rr = ((cl - op) if long_ else (op - cl)) / risk
+    BG, FG = '#0a1c3c', '#e8eefc'
+    fig, ax = plt.subplots(figsize=(10.8, 8.1), dpi=100); fig.patch.set_facecolor(BG); ax.set_facecolor(BG)
+    ax.add_patch(Rectangle((ie, min(op, sl)), max(ix - ie, 1), abs(op - sl), color='#ff5d6c', alpha=0.16, lw=0))
+    ax.add_patch(Rectangle((ie, min(op, tp)), max(ix - ie, 1), abs(tp - op), color='#3ddc97', alpha=0.16, lw=0))
+    for i, (t, o, h, l, k) in enumerate(c):
+        col = '#3ddc97' if k >= o else '#ff5d6c'
+        ax.plot([i, i], [l, h], color=col, lw=1.1, zorder=3); ax.add_patch(Rectangle((i - 0.32, min(o, k)), 0.64, max(abs(k - o), risk * 0.01), color=col, zorder=4))
+    ax.scatter([ie], [op], marker='^' if long_ else 'v', s=230, color='#ffd166', zorder=6, edgecolor='white')
+    ax.scatter([ix], [cl], marker='X', s=200, color='white', zorder=7, edgecolor='#111')
+    ax.annotate('вход', (ie, op), xytext=(0, -26 if long_ else 22), textcoords='offset points', ha='center', color='#ffd166', fontsize=15, fontweight='bold')
+    ax.annotate('%+.1fR' % rr, (ix, cl), xytext=(0, 22), textcoords='offset points', ha='center', color='white', fontsize=17, fontweight='bold')
+    lo = min(k[3] for k in c); hi = max(k[2] for k in c); pad = (hi - lo) * 0.08; ax.set_ylim(lo - pad, hi + pad * 2.5); ax.set_xlim(-1, len(c) + 1)
+    off = J.get('off', 2); n = 6; xs = [int(i * (len(c) - 1) / (n - 1)) for i in range(n)]
+    ax.set_xticks(xs); ax.set_xticklabels([dt.datetime.fromtimestamp(c[i][0] + off * 3600, dt.timezone.utc).strftime('%H:%M' if frame == 'm5' else '%d.%m') for i in xs], color='#9fb0d8', fontsize=12)
+    ax.set_yticks([]); [s.set_visible(False) for s in ax.spines.values()]; ax.tick_params(length=0)
+    sym = SYM_RU.get(J.get('sym'), J.get('sym')); ttl = '%s · %s' % (sym[:1].upper() + sym[1:], 'лонг' if long_ else 'шорт')
+    fig.text(0.04, 0.945, ttl, color=FG, fontsize=26, fontweight='bold', va='center')
+    fig.text(0.04, 0.9, '%s · время UTC+%d' % ('M5' if frame == 'm5' else 'H1', off), color='#9fb0d8', fontsize=13, va='center')
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.86, bottom=0.1)
+    fig.savefig(path, facecolor=BG); plt.close(fig)
+    img = add_logo(Image.open(path).convert('RGB')); img.save(path, 'PNG')
+
+
+def llm_text(prompt, max_tokens=900):
+    resp = None
+    for mdl in [MODEL] + [m for m in FALLBACK_MODELS if m != MODEL]:
+        try:
+            resp = json.loads(http('https://api.anthropic.com/v1/messages', json.dumps({'model': mdl, 'max_tokens': max_tokens, 'messages': [{'role': 'user', 'content': prompt}]}).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120)); break
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+    if resp is None: raise RuntimeError('нет модели')
+    return ''.join(b.get('text', '') for b in resp.get('content', []))
+
+
+POLL_ANGLES = ['рынок сегодня или на этой неделе: куда пойдёт доллар, золото или индексы, где вы сидите перед важной новостью', 'привычки трейдера: сколько сделок в день, любимая сессия, на какой риск на сделку вы согласны',
+               'сетапы: что вы чаще ловите (ретест FVG, снятие ликвидности, пробой уровня, откат по тренду)', 'психология: что делаешь после серии минусов, как переживаешь сделку против себя',
+               'мини-викторина про термин трейдинга с одним правильным ответом среди вариантов', 'как торгуешь: по одному инструменту или по нескольким, со стопом в плюс или без, фиксируешь частями или целиком']
+
+
+def gen_poll(today, drafts, pools):
+    old = [v['text'][:90] for v in sorted(drafts.values(), key=lambda v: v.get('ts', '')) if v.get('cat') == 'poll'][-8:]
+    ang = random.choice(POLL_ANGLES); heads = ' | '.join(x[1][:90] for x in pools.get('news', [])[:6])
+    p = ('Ты ведёшь телеграм-канал @trading_pride (трейдинг: форекс, индексы, золото). Придумай ОДИН короткий вопрос-опрос для подписчиков на русском. Дата %s.\nУГОЛ: %s.\n'
+         'Свежие заголовки рынка для идеи (если угол про рынок): %s\n'
+         'Правила: вопрос до 110 символов, звучит как спросил бы человек в чате, на «ты» или ко всем, максимум один эмодзи в начале. Вариантов от 2 до 4, каждый до 28 символов, короткие, по-разному по смыслу, можно по одному эмодзи, без варианта «другое». '
+         'Без призывов и советов, без точных цен. Не повторяй уже бывшие: %s\n%s\n'
+         'Верни ТОЛЬКО JSON: {"q":"вопрос","opts":["вариант 1","вариант 2","вариант 3"]}') % (today, ang, heads or '(нет)', ' | '.join(old) or '(нет)', HUMAN)
+    txt = llm_text(p, 500); j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
+    return {'q': str(j.get('q', '')).strip(), 'opts': [str(x).strip() for x in j.get('opts', [])]}
+
+
 def gen_posts(cats, pools, today):
     """По одному запросу к модели на пост (до 4 попыток каждый): сырьё своей рубрики, формат, проверка на похожесть. Недостающее потом дозаказывает будильник канала."""
     try: drafts, _ = load_drafts()
@@ -288,6 +431,20 @@ def gen_posts(cats, pools, today):
     used_src = set(v.get('src_id') for v in drafts.values() if v.get('src_id'))
     out = []
     for c in cats:
+        if c == 'poll':
+            pl = None
+            for att in range(4):
+                try: pl = gen_poll(today, drafts, pools)
+                except Exception as e: print('  опрос: сбой', repr(e)[:120]); pl = None
+                if pl and valid({'cat': 'poll', 'poll': pl}) and not similar(pl['q'], recent_all): break
+                pl = None
+            if not pl: FAILED.append((c, 'опрос не получился')); continue
+            out.append({'cat': 'poll', 'poll': pl, 'text': pl['q'] + ' | ' + ' / '.join(pl['opts'])}); recent_all.append(pl['q']); continue
+        tpick = None
+        if c == 'trade':
+            tpick = trade_pick(drafts)
+            if not tpick:
+                c = 'thought' if today.weekday() == 1 else 'motiv'; print('  нет плюсовой сделки со скрином, беру рубрику', c)
         cand = [x for k in POOL_OF.get(c, ['news']) for x in pools.get(k, []) if x[2] not in used_src]
         top = cand[:14]; random.shuffle(top); rows = top[:8] if c != 'news' else cand[:45]
         add, fmt = variety_extra(c, drafts, pools, used_src)
@@ -296,6 +453,7 @@ def gen_posts(cats, pools, today):
             facts = cabinet_facts()
             if not facts: FAILED.append((c, 'нет данных кабинета')); continue
             add += '\nДАННЫЕ СЧЁТА (ЕДИНСТВЕННЫЕ цифры, которые можно использовать, ничего не выдумывай и не округляй в красивую сторону; деньги, лоты и номера счетов не называть, только проценты):\n' + facts + '\nФОРМАТ ЭТОГО ПОСТА: 4–6 коротких строк от первого лица, честно про плюс и минус, спокойный тон, без хвастовства и без обещаний. card.title = главная цифра поста (например «+3,2% за неделю»), card.sub = «этап 1 челленджа».'
+        if c == 'trade': add += trade_prompt(tpick)
         got = None; soft = None; why = []
         for att in range(4):
             r = [p for p in ask_llm([c], rows, today, add)]
@@ -310,7 +468,8 @@ def gen_posts(cats, pools, today):
         if not got: FAILED.append((c, ', '.join(sorted(set(why))) or 'нет ответа'))
         if got:
             got['fmt'] = fmt
-            if c in OWN: got['media'] = {'type': 'card', 'query': ''}
+            if c in OWN or c == 'trade': got['media'] = {'type': 'card', 'query': ''}
+            if c == 'trade': got['tpick'] = tpick
             try:
                 si = int(got.get('src', 0))
                 if c != 'news' and 1 <= si <= len(rows): got['src_id'] = rows[si - 1][2]
@@ -319,7 +478,7 @@ def gen_posts(cats, pools, today):
     return out
 
 
-PALETTE = {'news': ((10, 25, 60), (30, 90, 200), 'НОВОСТИ РЫНКА'), 'smart': ((20, 20, 40), (90, 50, 160), 'ТРЕЙДЕРУ НА ЗАМЕТКУ'),
+PALETTE = {'trade': ((10, 40, 55), (20, 150, 120), 'РАЗБОР СДЕЛКИ'), 'poll': ((30, 20, 60), (120, 70, 200), 'ОПРОС'), 'news': ((10, 25, 60), (30, 90, 200), 'НОВОСТИ РЫНКА'), 'smart': ((20, 20, 40), (90, 50, 160), 'ТРЕЙДЕРУ НА ЗАМЕТКУ'),
            'humor': ((70, 30, 10), (230, 120, 30), 'ТРЕЙДЕРСКИЙ ЮМОР'),
            'diary': ((8, 30, 70), (20, 130, 190), 'ДНЕВНИК ЧЕЛЛЕНДЖА'), 'review': ((25, 20, 60), (70, 90, 200), 'ИТОГ НЕДЕЛИ'), 'thought': ((15, 15, 25), (60, 60, 90), 'МЫСЛЬ ДНЯ'), 'story': ((40, 20, 50), (150, 60, 120), 'ИСТОРИЯ'), 'motiv': ((6, 50, 45), (20, 160, 120), 'РОСТ И ДИСЦИПЛИНА')}
 
@@ -535,8 +694,15 @@ def swap_media():
     drafts, sha = load_drafts(); d = drafts.get(did)
     if not d: print('Черновик не найден:', did); return
     n = int(d.get('nsw', 0)) + 1; d['nsw'] = n
+    if d['cat'] == 'trade' and d.get('tkey'):   # другой таймфрейм того же скрина сделки
+        fr = 'h1' if d.get('tframe', 'm5') == 'm5' else 'm5'
+        kbt = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag('trade'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+        J = _raw('trade_shots/%s.json' % d['tkey'], 'trade-shots'); png = '/tmp/trade_sw_%s.png' % did; render_trade_png(J, fr, png)
+        r = edit_photo_file(chat, int(mid), png, html_text(d['text']), kbt)
+        if r.get('ok'): d['photo'] = r['result']['photo'][-1]['file_id']; d['tframe'] = fr; d['status'] = 'pending'
+        save_drafts(drafts, sha); print('Скрин сделки заменён:', did, fr); return
     if d['cat'] in OWN and d.get('ct'):   # своя карточка Trading Pride с логотипом: меняем палитру и узор
-        kb0 = {'inline_keyboard': [[{'text': '✅ Опубликовать' + (' · утро 10:00' if d['cat'] == 'news' else ' · вечер 19:00'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+        kb0 = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(d['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
         png = '/tmp/card_sw_%s.png' % did; make_card(d['cat'], d['ct'], png, n)
         r = edit_photo_file(chat, int(mid), png, html_text(d['text']), kb0)
         if r.get('ok'): d['photo'] = r['result']['photo'][-1]['file_id']; d['status'] = 'pending'
@@ -555,7 +721,7 @@ def swap_media():
         for qv in variants:   # если нужного вида нет, пробуем обычное фото
             got = find_media({'type': 'photo', 'query': qv}, d['cat'], used, n)
             if got: break
-    kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + (' · утро 10:00' if d['cat'] == 'news' else ' · вечер 19:00'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+    kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(d['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
     if not got:
         tg('editMessageReplyMarkup', {'chat_id': chat, 'message_id': int(mid), 'reply_markup': kb})
         tg('sendMessage', {'chat_id': chat, 'text': 'Не нашёл новую картинку (сток ничего не вернул). Попробуй ещё раз позже.'}); save_drafts(drafts, sha); return
@@ -631,18 +797,34 @@ def main():
     if MODE == 'urgent' and not CUSTOM and any(v.get('urgent') and v.get('ts', '')[:10] == today.isoformat() for v in drafts.values()): print('Срочная за сегодня уже была'); return
     used = used_media(drafts)
     for i, p in enumerate(posts):
-        did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '2'))
+        did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '3' if p['cat'] == 'poll' else '2'))
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
-        kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + (' · утро 10:00' if p['cat'] == 'news' else ' · вечер 19:00'), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+        kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(p['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+        if p['cat'] == 'poll':
+            kbp = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag('poll'), 'callback_data': 'ap:' + did}], [{'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+            try:
+                r = tg('sendPoll', {'chat_id': OWNER, 'question': p['poll']['q'], 'options': p['poll']['opts'], 'is_anonymous': True, 'reply_markup': kbp})
+                if not r.get('ok'): raise RuntimeError(str(r)[:150])
+                drafts[did]['poll'] = p['poll']
+            except Exception as e:
+                print('! опрос не отправился:', str(e)[:150]); drafts.pop(did, None)
+            continue
         try:
             drafts[did]['mq'] = (p.get('media') or {}).get('query', ''); drafts[did]['mt'] = (p.get('media') or {}).get('type', 'photo'); drafts[did]['ct'] = p.get('card'); drafts[did]['fmt'] = p.get('fmt', ''); drafts[did]['src_id'] = p.get('src_id', '')
-            got = find_media(p.get('media'), p['cat'], used)
+            tdone = False
+            if p['cat'] == 'trade' and p.get('tpick'):
+                try:
+                    png = '/tmp/trade_%s.png' % did; fr0 = random.choice(['m5', 'm5', 'h1']); render_trade_png(p['tpick'], fr0, png)
+                    r = send_photo(OWNER, png, html_text(p['text']), kb)
+                    drafts[did]['photo'] = r['result']['photo'][-1]['file_id']; drafts[did]['kind'] = 'photo'; drafts[did]['tkey'] = p['tpick']['key']; drafts[did]['tframe'] = fr0; tdone = True
+                except Exception as e: print('! скрин сделки не вышел, делаю карточку:', repr(e)[:150])
+            got = None if tdone else find_media(p.get('media'), p['cat'], used)
             if got:
                 try:
                     drafts[did]['photo'] = send_url_media(OWNER, got[0], got[1], html_text(p['text']), kb); drafts[did]['kind'] = got[0]; drafts[did]['murl'] = got[1]; used.add(got[1])
                 except Exception as e:
                     print('! стоковое медиа не отправилось, делаю карточку:', str(e)[:100]); got = None
-            if not got:
+            if not got and not tdone:
                 png = '/tmp/card_%s.png' % did; make_card(p['cat'], p['card'], png)
                 r = send_photo(OWNER, png, html_text(p['text']), kb)
                 drafts[did]['photo'] = r['result']['photo'][-1]['file_id']; drafts[did]['kind'] = 'photo'

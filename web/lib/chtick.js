@@ -28,7 +28,7 @@ async function publishDue(data, sha, now) {
     const cap = htmlText(d.text);
     const m = d.photo ? MK[d.kind] || MK.photo : null;
     let r;
-    try { r = m ? await tg(m[0], { chat_id: CHANNEL(), [m[1]]: d.photo, caption: cap.slice(0, 1024), parse_mode: 'HTML' }) : await tg('sendMessage', { chat_id: CHANNEL(), text: cap, parse_mode: 'HTML' }); } catch (e) { r = { ok: false, description: String(e.message || e) }; }
+    try { r = d.poll ? await tg('sendPoll', { chat_id: CHANNEL(), question: d.poll.q, options: d.poll.opts, is_anonymous: true }) : m ? await tg(m[0], { chat_id: CHANNEL(), [m[1]]: d.photo, caption: cap.slice(0, 1024), parse_mode: 'HTML' }) : await tg('sendMessage', { chat_id: CHANNEL(), text: cap, parse_mode: 'HTML' }); } catch (e) { r = { ok: false, description: String(e.message || e) }; }
     if (!r.ok) {
       d.status = 'scheduled'; d.err = String(r.description || '').slice(0, 120);
       try { w = await writeJson(DR, data, sha, 'channel: ' + id + ' не опубликован', BR, true); sha = w.content.sha; } catch (e) {}
@@ -53,8 +53,9 @@ async function publishDue(data, sha, now) {
 
 // Утро (слот 10:00 МСК) = новость; вечер (19:00 МСК) = недельный календарь рубрик, как в channel_poster/run.py.
 // Цель (11.11.2026): каждое утро к 07:00 МСК оба черновика у владельца. Окно проверки с 06:30 МСК (03:30 UTC); не хватает одного из двух — дозаказываем именно его.
-const WEEK = ['diary', 'smart', 'thought', 'humor', 'review', 'motiv', 'story'];   // пн..вс, как в channel_poster/run.py (план 13.12.2026)
+const WEEK = ['diary', 'trade', 'smart', 'trade', 'review', 'humor', 'story'];   // пн..вс, как в channel_poster/run.py (план 13.12.2026)
 const eveningCat = (now) => WEEK[(now.getUTCDay() + 6) % 7];
+const pollDay = (now) => [0, 2, 4, 6].includes((now.getUTCDay() + 6) % 7);   // опрос в слоте 14:00 МСК: пн, ср, пт, вс
 async function alertOwner(data, text) {
   const chat = process.env.CP_OWNER_ID || (Object.values(data).find((x) => x.owner_chat) || {}).owner_chat;
   if (chat) { try { await tg('sendMessage', { chat_id: chat, text }); } catch (e) {} }
@@ -66,16 +67,18 @@ async function ensureDrafts(data, now) {
   const today = now.toISOString().slice(0, 10);
   const mine = Object.values(data).filter((x) => !x.urgent && String(x.ts || '').slice(0, 10) === today);
   const needNews = !mine.some((x) => x.cat === 'news');
-  const needEve = !mine.some((x) => x.cat !== 'news');
-  if (!needNews && !needEve) return 'have';
+  const needEve = !mine.some((x) => x.cat !== 'news' && x.cat !== 'poll');
+  const needPoll = pollDay(now) && !mine.some((x) => x.cat === 'poll');
+  if (!needNews && !needEve && !needPoll) return 'have';
   const r = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/channel_posts.yml/runs?created=%3E%3D${today}&per_page=20`, { headers: ghh(), cache: 'no-store' });
   if (!r.ok) return 'api' + r.status;
   const runs = (await r.json()).workflow_runs || [];
   if (runs.some((x) => x.status !== 'completed')) return 'running';                                   // запуск уже идёт
   const last = runs.reduce((m, x) => Math.max(m, new Date(x.updated_at).getTime()), 0);
   if (last && now.getTime() - last < 8 * 60e3) return 'wait';                                          // дать данным подтянуться после завершённого запуска
-  if (runs.length >= 6) return 'limit';                                                                // не больше 6 запусков в сутки
-  const only = needNews && needEve ? '' : needNews ? 'news' : eveningCat(now);
+  if (runs.length >= 8) return 'limit';                                                                // не больше 6 запусков в сутки
+  const miss = [needNews && 'news', needPoll && 'poll', needEve && eveningCat(now)].filter(Boolean);
+  const only = miss.length === (pollDay(now) ? 3 : 2) ? '' : miss[0];   // не хватает всего: полный запуск; иначе по одной рубрике за раз
   const d = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/channel_posts.yml/dispatches`, { method: 'POST', headers: { ...ghh(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: only ? { dry: '0', cat: only } : { dry: '0' } }) });
   if (d.status !== 204) return 'dispatch' + d.status;
   if (runs.length === 1 || runs.length === 4) await alertOwner(data, '⚠️ К 07:30 МСК черновики на сегодня не готовы' + (only ? ' (не хватает: ' + (only === 'news' ? 'утренней новости' : 'вечернего поста') + ')' : '') + '. Запустил подготовку повторно, пришлю через 1–3 минуты.');

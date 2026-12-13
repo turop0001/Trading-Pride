@@ -15,7 +15,9 @@ def main():
         if d.get('status') != 'scheduled' or not d.get('at'): continue
         if dt.datetime.fromisoformat(d['at'].replace('Z', '+00:00')) > now: continue
         cap = run.html_text(d['text'])
-        if d.get('photo'):
+        if d.get('poll'):
+            r = run.tg('sendPoll', {'chat_id': CHANNEL, 'question': d['poll']['q'], 'options': d['poll']['opts'], 'is_anonymous': True})
+        elif d.get('photo'):
             m, f = MK.get(d.get('kind'), MK['photo'])
             r = run.tg(m, {'chat_id': CHANNEL, f: d['photo'], 'caption': cap[:1024], 'parse_mode': 'HTML'})
         else:
