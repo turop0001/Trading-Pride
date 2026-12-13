@@ -193,7 +193,7 @@ nav button.on{color:var(--fg);border-bottom:3px solid var(--acc)}
 .cch{display:grid;grid-template-columns:28px 38px minmax(0,1fr) auto auto 18px;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}.cch .tn{color:var(--mut);font-weight:700;font-size:14px;text-align:center}
 .cnm{display:flex;flex-direction:column;gap:3px;min-width:0}.cnm b{font-size:16px}.cnm .dim{font-size:13px;display:flex;align-items:center;gap:6px}.flg{border-radius:2px;box-shadow:0 0 0 1px rgba(128,128,128,.35);flex:0 0 auto}
 .cpd{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12px}.cpd b{font-size:15px}.csc{display:flex;align-items:center;gap:5px;min-width:56px;justify-content:flex-end}.csc b{font-size:17px}.chv{color:var(--mut);font-size:13px;text-align:center}
-.cc .lgo{width:38px;height:38px;flex-basis:38px;position:relative;overflow:hidden}.cc .lgo img[src*="cft"]{background:#111}.cc .lgo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:4px;border-radius:inherit}
+.cc .lgo{width:38px;height:38px;flex-basis:38px;position:relative;overflow:hidden}.cc .lgo img[src$=".jpg"]{padding:0;object-fit:cover;transform:scale(1.25)}.cc .lgo img[src$="equityedge.jpg"]{transform:none}.cc .lgo img[src*="cft"]{background:#111}.cc .lgo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:4px;border-radius:inherit}
 .ccb{padding:4px 14px 16px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line)}.cgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;padding-top:12px}.cs{display:flex;flex-direction:column;gap:8px;min-width:0}.cs h4{margin:0 0 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
 .cs .pkv{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.cs .rbox,.cs .rn{font-size:13px;line-height:1.55}.cs .pgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cs .ps{font-size:12.5px;padding:9px 11px}.cs .ps b{font-size:16px}.pnm{font-weight:600;font-size:14px}
 @media(max-width:640px){.cch{grid-template-columns:24px 34px minmax(0,1fr) auto;gap:10px;padding:11px 12px}.cch .cpd{display:none}.cch .chv{display:none}.cc .lgo{width:34px;height:34px;flex-basis:34px}.cnm b{font-size:15px}.cch .csc{min-width:0}.ccb{padding:4px 12px 14px}}
@@ -977,10 +977,11 @@ const FLAG={
  "Швейцария":'<rect width="24" height="16" fill="#d52b1e"/><path d="M12 3.5v9M7.5 8h9" stroke="#fff" stroke-width="3"/>',
  "Сент-Люсия":'<rect width="24" height="16" fill="#66c0e8"/><path d="M12 2.5L17.5 13H6.5z" fill="#fff"/><path d="M12 5.5L15.5 13H8.5z" fill="#111"/><path d="M12 9.5L14 13H10z" fill="#fcd116"/>'
 };
-const LOGO={"FTMO":"ftmo","The 5%ers":"the5ers","Topstep":"topstep","E8 Funding":"e8","SpiceProp":"spiceprop","Funding Pips":"fundingpips","Crypto Fund Trader":"cft"};
+const LOGO={"FTMO":"ftmo","The 5%ers":"the5ers","Topstep":"topstep","E8 Funding":"e8","SpiceProp":"spiceprop","Funding Pips":"fundingpips","Crypto Fund Trader":"cft","FundedNext":"fundednext","Blue Guardian":"blueguardian","EquityEdge":"equityedge"};
+const JPG={fundednext:1,blueguardian:1,equityedge:1};
 const SITE={"Topstep":"https://www.topstep.com","E8 Funding":"https://e8markets.com","Crypto Fund Trader":"https://cryptofundtrader.com","SpiceProp":"https://spiceprop.com"};
 function flag(cy){return FLAG[cy]?`<svg class="flg" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true">${FLAG[cy]}</svg>`:""}
-function logo(f,big){const k=LOGO[f.n];return `<span class="lgo${big?" big":""}" style="--lc:${f.lc}">${esc(f.ab)}${k?`<img src="/logos/${k}.${k==="cft"?"svg":"png"}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`}
+function logo(f,big){const k=LOGO[f.n];return `<span class="lgo${big?" big":""}" style="--lc:${f.lc}">${esc(f.ab)}${k?`<img src="/logos/${k}.${k==="cft"?"svg":JPG[k]?"jpg":"png"}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`}
 function recoProg(f){
  UI.rp=UI.rp||{};
  const bar=(v,cl)=>`<div class="pbr ${cl||""}"><i style="width:${Math.max(3,Math.min(100,v/12*100))}%"></i></div>`;
