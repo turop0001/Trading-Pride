@@ -389,7 +389,15 @@ function iChart(box,J){
  const stop0=J.open-side*R0,res=(J.close-J.open)*side/R0,stMoved=J.sl&&Math.abs(J.sl-stop0)>R0*.08&&(J.sl-J.open)*side>-R0*.92;
  const cTP="#9ccc65",cBE="#a1887f",cSL="#ff7043",oc=res>.05?cTP:(res>-.95?cBE:cSL),rtx=res>.05?"✔ TP +"+res.toFixed(1)+"R":(res>-.95?"БУ 0R":"✖ SL −1R");
  const idx=t=>{let k=0;for(let i=0;i<B.length;i++){if(B[i][0]<=t)k=i;else break}return k};
-const PC={};
+const FC={};
+ function h4(){const A=J.h1||[],o=[];let cur=null;for(const b of A){const k=Math.floor((b[0]+off)/14400);if(cur&&cur.k===k){cur.b[2]=Math.max(cur.b[2],b[2]);cur.b[3]=Math.min(cur.b[3],b[3]);cur.b[4]=b[4]}else{cur={k,b:[b[0],b[1],b[2],b[3],b[4]]};o.push(cur)}}return o.map(x=>x.b)}
+ function fvOf(t){if(FC[t])return FC[t];const A=t==="h4"?h4():(J[t]||[]),fv=[];const av=A.length?A.reduce((q,b)=>q+b[2]-b[3],0)/A.length:0;
+  for(let i=1;i<A.length-1;i++){const a=A[i-1],c=A[i+1];let z=null;if(c[3]>a[2])z={dir:1,lo:a[2],hi:c[3]};else if(c[2]<a[3])z={dir:-1,lo:c[2],hi:a[3]};
+   if(!z||z.hi-z.lo<av*.35)continue;z.t=t;z.tb=a[0];z.tf=c[0];z.te=1e12;for(let k=i+2;k<A.length;k++){if(z.dir>0?A[k][3]<=z.lo:A[k][2]>=z.hi){z.te=A[k][0];break}}fv.push(z)}
+  return FC[t]=fv}
+ const PP={h4:14400,h1:3600,m5:300};
+ function entFvg(){let best=null,bd=1e18;for(const t of["h4","h1","m5"]){for(const z of fvOf(t)){if(z.dir!==side||z.tf+PP[z.t]>J.to||z.te+PP[z.t]<=J.to)continue;const d=J.open>=z.lo&&J.open<=z.hi?0:Math.min(Math.abs(J.open-z.lo),Math.abs(J.open-z.hi));if(d>R0*.8)continue;if(d<bd||(d===bd&&z.tf>best.tf)){best=z;bd=d}}}return best}
+ const PC={};
  function pre(t){if(PC[t])return PC[t];const A=J[t]||[],bx=[],fv=[];let cur=null;
   for(let i=0;i<A.length;i++){const s=ses(A[i][0]),dk=Math.floor((A[i][0]+off)/86400);
    if(s&&cur&&cur.s===s&&cur.d===dk){cur.e=i;cur.hi=Math.max(cur.hi,A[i][2]);cur.lo=Math.min(cur.lo,A[i][3])}
@@ -426,14 +434,10 @@ const PC={};
   const st=nice((hi-lo)/6);
   /* зоны позиции */
   const ie=idx(J.to),ix=Math.max(ie,idx(J.tc)),xa=X(ie),xb=Math.max(X(ix)+bw/2,xa+8);
-  /* FVG до входа: подсвечен тот, от которого вход */
-  {const cand=P.fv.filter(z=>z.f<=ie&&(!z.mit||z.end>=ie)),dist=z=>J.open>=z.lo&&J.open<=z.hi?0:Math.min(Math.abs(J.open-z.lo),Math.abs(J.open-z.hi));
-   let ent=null;for(const z of cand)if(z.dir===side&&dist(z)<=P.av*3&&(!ent||dist(z)<dist(ent)||(dist(z)===dist(ent)&&z.f>ent.f)))ent=z;
-   const oth=cand.filter(z=>z!==ent).sort((p,q)=>dist(p)-dist(q)).slice(0,3);
-   const dz=(z,main)=>{const x0=X(z.b)-bw/2,x1=main?xb:xa+bw/2,y0=Y(z.hi),y1=Y(z.lo),c=z.dir>0?"#049981":"#e53935";
-    ctx.globalAlpha=main?.30:.14;ctx.fillStyle=c;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=main?1:.5;ctx.strokeStyle=c;ctx.lineWidth=main?1.6:1;ctx.setLineDash(main?[]:[4,3]);ctx.strokeRect(Math.round(x0)+.5,Math.round(y0)+.5,x1-x0,y1-y0);ctx.setLineDash([]);ctx.globalAlpha=1;
-    if(main){ctx.fillStyle=c;ctx.font="bold 11px system-ui,sans-serif";ctx.fillText("FVG входа "+(z.dir>0?"▲":"▼"),Math.max(x0,0)+2,z.dir>0?y1+12:y0-4)}};
-   for(const z of oth)dz(z,0);if(ent)dz(ent,1)}
+  /* FVG, от которого вход: ищем на H4, H1 и M5, подписываем таймфрейм */
+  {const ent=entFvg();if(ent){const z=ent,x0=Math.max(0,X(firstIdx(z.tf+PP[z.t]))-bw/2),y0=Y(z.hi),y1=Y(z.lo),c=side>0?"#049981":"#e53935";
+    ctx.globalAlpha=.20;ctx.fillStyle=c;ctx.fillRect(x0,y0,xb-x0,y1-y0);ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1.8;ctx.strokeRect(Math.round(x0)+.5,Math.round(y0)+.5,xb-x0,y1-y0);
+    ctx.font="bold 12px system-ui,sans-serif";ctx.lineJoin="round";ctx.lineWidth=3;ctx.strokeStyle=card;const tx="FVG "+z.t.toUpperCase()+(z.dir>0?" ▲":" ▼"),ty=Math.max(PT+11,y0-5),ax=Math.max(x0,0)+4;ctx.strokeText(tx,ax,ty);ctx.fillStyle=c;ctx.fillText(tx,ax,ty)}}
   /* ORB: диапазон открытия */
   if(J.orb){const o=J.orb,i0b=firstIdx(o.t0),i1b=idx(o.t1-1),x0=X(i0b)-bw/2,x1=X(i1b)+bw/2,y0=Y(o.hi),y1=Y(o.lo),xe=Math.max(x1,X(idx(o.end))+bw/2);
    ctx.globalAlpha=.12;ctx.fillStyle="#6d4c41";ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.globalAlpha=1;ctx.strokeStyle="#6d4c41";ctx.lineWidth=1.4;ctx.strokeRect(Math.round(x0)+.5,Math.round(y0)+.5,x1-x0,y1-y0);
