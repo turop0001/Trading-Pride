@@ -558,7 +558,7 @@ function M(a,TR){
  const ddUsed=a.kind==="personal"?0:clamp((base-Math.min(eq,base))/(base*c.max/100),0,1);
  const paid=S.payouts.filter(p=>p.acc===a.id&&p.status==="paid").reduce((s,p)=>s+(+p.amount||0),0);
  const req=S.payouts.filter(p=>p.acc===a.id&&p.status==="requested");
- return {c,tr,ph,cy,sb:base,bal,eq,pnl,pct,today,tgt,tgtBal,toT,floorMax,roomMax,floorDay,roomDay,days,prog,ddUsed,paid,req,ea:e,wins:ph.filter(t=>t.net>0).length,n:ph.length};
+ return {c,tr,ph,cy,sb:base,bal,eq,pnl,pct,today,tgt,tgtBal,toT,floorMax,roomMax,floorDay,roomDay,days,prog,ddUsed,paid,req,ea:e,wins:ph.filter(t=>t.net>0).length,gp:ph.reduce((q,t)=>q+(t.net>0?t.net:0),0),gl:ph.reduce((q,t)=>q-(t.net<0?t.net:0),0),n:ph.length};
 }
 function statusChip(a){
  if(a.status==="planned")return'<span class="chip c-off">план</span>';
@@ -664,7 +664,7 @@ function accCard(a,T){
   const risk=a.kind==="personal"?"":`<div class="kv"><span>Запас до макс. просадки (−${c.max}%)</span><b class="num ${m.roomMax<m.sb*0.03?"dn":""}">${money(m.roomMax)}</b></div><div class="kv"><span>Запас на сегодня (−${c.daily}%)</span><b class="num ${m.roomDay<m.sb*0.015?"dn":""}">${money(m.roomDay)}</b></div>`;
   const days=a.kind==="challenge"?`<div class="kv"><span>Торговых дней</span><span class="num">${m.days} / ${c.minDays}</span></div>`:"";
   const pay=a.kind==="funded"?`<div class="kv"><span>Выплачено</span><b class="num gold" style="color:var(--gold)">${money(m.paid)}</b></div>`:"";
-  body=`<div class="bal"><b class="num">${money(m.bal)}</b><span class="num ${cls(m.pnl)}">${money(m.pnl,true)} · ${pc(m.pct)}</span>${m.today?`<span class="num ${cls(m.today)}" title="Сегодня">сегодня ${money(m.today,true)}</span>`:""}</div>${tg}${risk}${days}${pay}<div class="kv"><span>Сделок · прибыльных</span><span class="num">${m.n} · ${m.n?Math.round(m.wins/m.n*100):0}%</span></div>`;
+  body=`<div class="bal"><b class="num">${money(m.bal)}</b><span class="num ${cls(m.pnl)}">${money(m.pnl,true)} · ${pc(m.pct)}</span>${m.today?`<span class="num ${cls(m.today)}" title="Сегодня">сегодня ${money(m.today,true)}</span>`:""}</div>${tg}${risk}${days}${pay}<div class="kv"><span>Сделок · прибыльных</span><span class="num">${m.n} · ${m.n?Math.round(m.wins/m.n*100):0}%</span></div><div class="kv"><span>Профит-фактор</span><span class="num ${m.gl?(m.gp/m.gl>=1?"up":"dn"):(m.gp?"up":"")}">${m.gl?(m.gp/m.gl).toFixed(2):(m.gp?"∞":"-")}</span></div>`;
  }
  const acts=[];
  if(a.status==="planned")acts.push(`<button class="btn sm up" data-act="bought" data-id="${a.id}">Куплен</button>`);
