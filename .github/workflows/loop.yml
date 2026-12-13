@@ -42,6 +42,7 @@ jobs:
       - name: Loop
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          PULT_KEY: ${{ secrets.PULT_KEY }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
