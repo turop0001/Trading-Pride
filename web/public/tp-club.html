@@ -504,7 +504,7 @@ html.rvj .rv.in{opacity:1;transform:none}
 <script>
 (function(){
   /* ЕДИНСТВЕННОЕ место для ссылки менеджера: замени на https://t.me/ТВОЙ_НИК */
-  var MANAGER='https://t.me/trading_pride';
+  var MANAGER='https://t.me/tradingpride_manager_bot';
   var root=document.documentElement;
   try{ if(sessionStorage.getItem('tp_seen')) root.classList.add('seen'); else sessionStorage.setItem('tp_seen','1'); }catch(e){}
   document.getElementById('intro').addEventListener('click',function(){this.style.display='none'});
@@ -689,6 +689,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   var first=document.querySelector('[data-mgr]'); var TG=(first&&first.getAttribute('href')&&first.getAttribute('href')!=='#')?first.href:'https://t.me/trading_pride';
   var LK={premium:'https://web.tribute.tg/s/1g2L',basic:'https://web.tribute.tg/s/1g2v'};
   var hist=[],busy=false,greeted=false,unread=1;
+  function sid(){try{var s=sessionStorage.getItem('tpc_s');if(!s){s=Math.random().toString(36).slice(2,10);sessionStorage.setItem('tpc_s',s)}return s}catch(e){return 'anon'}}
   function ld(){try{var j=JSON.parse(sessionStorage.getItem('tpc_h')||'[]');if(Array.isArray(j))hist=j}catch(e){}}
   function sv(){try{sessionStorage.setItem('tpc_h',JSON.stringify(hist.slice(-30)))}catch(e){}}
   function scr(){B.scrollTop=B.scrollHeight}
@@ -710,7 +711,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   function send(text){text=String(text||'').trim();if(!text||busy)return;var q=document.getElementById('tpc-q');if(q)q.remove();
     busy=true;S.disabled=true;I.value='';I.style.height='42px';add('user',text);
     var t0=Date.now();wait(700+Math.random()*500).then(function(){typing(true)});
-    fetch('/api/site-chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:hist.slice(-20)})}).then(function(r){return r.json()}).catch(function(){return{error:'net'}}).then(function(j){
+    fetch('/api/site-chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sid:sid(),messages:hist.slice(-20)})}).then(function(r){return r.json()}).catch(function(){return{error:'net'}}).then(function(j){
       var ok=j&&j.ok&&j.reply,txt=ok?j.reply:'Что-то со связью. Напиши Томми в Telegram, он на связи 24/7 и поможет.',acts=ok?(j.actions||[]):['TELEGRAM'];
       var need=Math.min(3800,900+txt.length*22),el=Date.now()-t0;return wait(Math.max(0,need-el)).then(function(){typing(true);return txt}).then(function(x){return x}).then(function(x){typing(false);add('assistant',x);actions(acts)})
     }).then(function(){busy=false;S.disabled=false;I.focus()})}

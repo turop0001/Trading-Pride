@@ -1,0 +1,80 @@
+// Клиентский бот «TP | Менеджер»: Томми (Claude), выдача кода доступа по /start, эскалация в «Срочное» рабочей группы.
+// Окружение Vercel: TG_MANAGER_BOT_TOKEN, ANTHROPIC_API_KEY, PULT_KEY. Один раз открыть: /api/mgrbot?setup=1&k=<ключ кабинета>
+import { keyOk } from '../../lib/auth';
+import { loadUsers, mutate, siteUrl } from '../../lib/users';
+import { mgrTok, mgrSecret, tgM, codeText, tgBindCheck } from '../../lib/mgr';
+import { TOMMY_SYS, LINKS, askClaude, cleanMsgs } from '../../lib/tommy';
+import { notifyWork } from '../../lib/work';
+
+const hits = new Map();
+const HELLO = 'Привет! Я Томми, ИИ-ассистент клуба Trading Pride. Помогу с пакетами, оплатой, кабинетом и MT5. Что тебя интересует?';
+
+export default async function handler(req, res) {
+  if (req.method === 'GET') {
+    if (req.query.setup && keyOk(req)) {
+      if (!mgrTok()) { res.status(200).json({ error: 'TG_MANAGER_BOT_TOKEN не задан' }); return; }
+      const a = await tgM('setWebhook', { url: siteUrl() + '/api/mgrbot', secret_token: mgrSecret(), allowed_updates: ['message'] });
+      const b = await tgM('setMyCommands', { commands: [{ command: 'start', description: 'Начать и получить код доступа' }] });
+      res.status(200).json({ webhook: a, commands: b }); return;
+    }
+    res.status(200).json({ ok: true }); return;
+  }
+  if (req.method !== 'POST') { res.status(405).end(); return; }
+  if (req.headers['x-telegram-bot-api-secret-token'] !== mgrSecret()) { res.status(401).end(); return; }
+  try {
+    const m = (req.body || {}).message;
+    if (!m || !m.text || !m.from || m.chat.type !== 'private') { res.status(200).end(); return; }
+    const id = String(m.from.id), un = String(m.from.username || '').toLowerCase();
+    const say = (text, markup) => tgM('sendMessage', { chat_id: m.chat.id, text, reply_markup: markup, disable_web_page_preview: true });
+    const now = Date.now(); const arr = (hits.get(id) || []).filter((t) => now - t < 600000);
+    if (arr.length >= 30) { res.status(200).end(); return; }
+    arr.push(now); hits.set(id, arr); if (hits.size > 2000) hits.clear();
+
+    // 0. Привязка личного Telegram из кабинета: /start b_<uid>_<подпись>
+    const bm = /^\/start\s+b_(\S+)/.exec(m.text.trim());
+    if (bm) {
+      const uid = tgBindCheck(bm[1]);
+      if (!uid) { await say('Ссылка привязки неверная или устарела. Открой кабинет и нажми «Подключить Telegram» заново.'); res.status(200).end(); return; }
+      const r = await mutate((x) => { const u = x.users && x.users[uid]; if (!u) return { error: 1 }; u.tgchat = id; if (!u.tgid) u.tgid = id; return { ok: true, name: u.name || u.login }; }, 'users: tg bind');
+      await say(r.ok ? 'Готово, Telegram привязан к кабинету' + (r.name ? ' (' + r.name + ')' : '') + '. Сюда будут приходить напоминания о подписке и важные сообщения клуба. Вопросы можно писать прямо здесь.' : 'Не нашёл твой кабинет. Напиши менеджеру.');
+      if (r.ok) await notifyWork('clients', '🔗 Участник привязал Telegram: ' + (r.name || uid) + (un ? ' @' + un : ''));
+      res.status(200).end(); return;
+    }
+
+    // 1. Код доступа: /start (или любое сообщение), если есть оплата без выданного кода
+    const { d } = await loadUsers(true);
+    const pkKey = Object.keys(d.paid || {}).find((k) => { const v = d.paid[k]; return v.code && ((v.tgid && String(v.tgid) === id) || (un && v.un === un)); });
+    if (pkKey) {
+      const code = d.paid[pkKey].code;
+      const ok = await say(codeText(code));
+      if (ok.ok) {
+        await mutate((x) => { const v = x.paid && x.paid[pkKey]; if (v) { v.tgid = v.tgid || id; delete v.code; v.codeSent = Date.now(); } return { ok: true }; }, 'users: code sent');
+        await notifyWork('pay', '🔑 Код доступа отправлен клиенту ' + (un ? '@' + un : id) + ' (он нажал /start у Томми).');
+      }
+      res.status(200).end(); return;
+    }
+    if (m.text.trim().startsWith('/start')) { await say(HELLO); res.status(200).end(); return; }
+
+    // 2. Диалог: если уже эскалирован, Томми молчит, сообщение уходит менеджеру
+    const ch = (d.chats && d.chats[id]) || { h: [] };
+    const who = (m.from.first_name || '') + (un ? ' @' + un : '') + ' · tg:' + id;
+    const kb = { inline_keyboard: [[{ text: '🤖 Вернуть Томми', callback_data: 'w:ret:' + id }, { text: '✔ Решено', callback_data: 'w:done' }]] };
+    if (ch.esc) {
+      await notifyWork('urgent', '💬 Новое сообщение в эскалированном диалоге\n' + who + '\n\n' + m.text.slice(0, 800) + '\n\nОтветь на это сообщение реплаем, и ответ уйдёт клиенту.', kb);
+      res.status(200).end(); return;
+    }
+    const msgs = cleanMsgs([...(ch.h || []), { role: 'user', content: m.text }]);
+    await tgM('sendChatAction', { chat_id: m.chat.id, action: 'typing' });
+    const a = await askClaude(TOMMY_SYS, msgs, 500);
+    if (a.error) { await say('Что-то со связью. Напиши ещё раз через минуту, а если срочно, менеджер скоро ответит.'); await notifyWork('system', '⚠️ Томми не ответил: ' + String(a.error).slice(0, 200)); res.status(200).end(); return; }
+    const rows = [];
+    if (a.actions.includes('PAY_PREMIUM')) rows.push([{ text: 'Оформить Премиум', url: LINKS.premium }]);
+    if (a.actions.includes('PAY_BASIC')) rows.push([{ text: 'Базовый: 7 дней бесплатно', url: LINKS.basic }]);
+    await say(a.reply || '...', rows.length ? { inline_keyboard: rows } : undefined);
+    const esc = a.actions.includes('ESCALATE');
+    await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[id] || { h: [] }; c.h = [...(c.h || []), { role: 'user', content: m.text.slice(0, 600) }, { role: 'assistant', content: (a.reply || '').slice(0, 600) }].slice(-12); if (esc) c.esc = true; c.un = un; c.ts = Date.now(); x.chats[id] = c; return { ok: true }; }, 'chat tommy');
+    if (esc) await notifyWork('urgent', '🔥 Томми зовёт менеджера\n' + who + '\n\nКлиент: ' + m.text.slice(0, 500) + '\nТомми: ' + (a.reply || '').slice(0, 400) + '\n\nОтветь на это сообщение реплаем, и ответ уйдёт клиенту.', kb);
+    else if (a.actions.some((x) => x.startsWith('PAY'))) await notifyWork('clients', '👥 Клиент готов оплатить (Томми)\n' + who);
+  } catch (e) { /* 200, чтобы Telegram не повторял */ }
+  res.status(200).end();
+}

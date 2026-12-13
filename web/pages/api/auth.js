@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
       const { d } = await loadUsers(true);
       const u = d.users[w.uid];
-      const out = { me: { uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
+      const out = { me: { tgbound: !!(u && u.tgchat), uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
       if (w.owner) {
         out.users = Object.entries(d.users).filter(([id]) => id !== 'owner').map(([id, x]) => pub(id, x));
         out.paid = Object.entries(d.paid || {}).map(([k, v]) => ({ k, until: v.until, plan: v.plan, tg: v.un || '', tgid: v.tgid || '' }));
@@ -53,6 +53,7 @@ export default async function handler(req, res) {
         const c = d.codes[h];
         if (!c || c.used) return { error: 'код не найден или уже использован' };
         if (c.exp && c.exp < Date.now()) return { error: 'срок кода истёк' };
+        if (c.un && !c.reset && tg !== c.un) return { error: 'Ник не совпадает с тем, с которого прошла оплата. Укажи свой ник из Telegram (Настройки → Имя пользователя): он начинается на «' + c.un.slice(0, 2) + '», всего ' + c.un.length + ' символов, без @.' };
         if (c.reset) {
           const u = d.users[c.reset]; if (!u) return { error: 'пользователь удалён' };
           u.pw = hashPw(b.pass); u.pv = (u.pv || 1) + 1; uid = c.reset; tok = u;
@@ -64,8 +65,8 @@ export default async function handler(req, res) {
           if (tg && !/^[a-z0-9_]{4,32}$/.test(tg)) return { error: 'Telegram-ник: латиница, цифры, _ (от 4 символов)' };
           uid = randomBytes(4).toString('hex');
           tok = { login, email, name: String(b.name || '').slice(0, 40), pw: hashPw(b.pass), pv: 1, created: Date.now(), lg: {}, ...(tg ? { tg } : {}), ...(c.acc ? { until: Date.now() + c.acc * DAYS } : {}) };
-          const pk = tg && d.paid && d.paid['u:' + tg];   // оплата в Tribute до регистрации
-          if (pk) { tok.until = Math.max(tok.until || 0, pk.until); tok.plan = pk.plan; tok.auto = pk.auto !== false; if (pk.tgid) tok.tgid = pk.tgid; tok.pays = pk.pays || []; delete d.paid['u:' + tg]; }
+          const pkKey = (c.pk && d.paid && d.paid[c.pk]) ? c.pk : (tg ? 'u:' + tg : ''); const pk = pkKey && d.paid && d.paid[pkKey];   // оплата в Tribute до регистрации
+          if (pk) { tok.until = Math.max(tok.until || 0, pk.until); tok.plan = pk.plan; tok.auto = pk.auto !== false; if (pk.tgid) tok.tgid = pk.tgid; if (!tok.tg && pk.un) tok.tg = pk.un; tok.pays = pk.pays || []; delete d.paid[pkKey]; }
           d.users[uid] = tok;
         }
         c.used = Date.now(); c.usedBy = uid;
@@ -106,6 +107,10 @@ export default async function handler(req, res) {
 
     if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
 
+    if (b.a === 'tglink') {   // ссылка привязки личного Telegram (бот «TP | Менеджер»)
+      const { tgBindToken, MGR_USER } = await import('../../lib/mgr');
+      res.status(200).json({ ok: true, url: 'https://t.me/' + MGR_USER() + '?start=b_' + tgBindToken(w.uid) }); return;
+    }
     if (b.a === 'setemail') {
       const email = String(b.email || '').trim().toLowerCase();
       if (!emailOk(email)) { res.status(400).json({ error: 'некорректный email' }); return; }

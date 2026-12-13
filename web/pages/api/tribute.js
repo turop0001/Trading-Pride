@@ -3,7 +3,9 @@
 // URL вебхука в Tribute: https://<сайт>/api/tribute. Подпись: заголовок trbt-signature = HMAC-SHA256(тело запроса, ключ), hex или base64.
 // Участник находится по Telegram: @ник (поле при регистрации) или числовой id. Оплата без аккаунта ждёт регистрации (d.paid).
 import crypto from 'crypto';
-import { mutate } from '../../lib/users';
+import { mutate, newCode, codeHash, DAYS } from '../../lib/users';
+import { sendCode } from '../../lib/mgr';
+import { notifyWork } from '../../lib/work';
 
 export const config = { api: { bodyParser: false } };
 
@@ -47,8 +49,28 @@ export default async function handler(req, res) {
       d.paid = d.paid || {}; const k = un ? 'u:' + un : 'i:' + tgid;
       d.paid[k] = { until: Math.max((d.paid[k] && d.paid[k].until) || 0, exp), plan, tgid, un, auto: true, pays: [...((d.paid[k] && d.paid[k].pays) || []), pay].slice(-20) };
     }
-    return { ok: true, matched: !!id };
+    const out = { ok: true, matched: !!id };
+    // Премиум без кабинета: сразу выдаём код доступа (клиенту уйдёт от Томми)
+    if (!id && plan === 'Премиум' && name === 'new_subscription') {
+      const k = un ? 'u:' + un : 'i:' + tgid, pk = d.paid[k];
+      if (pk && !pk.codeSent && !(pk.codeHash && d.codes[pk.codeHash] && !d.codes[pk.codeHash].used)) {
+        const code = newCode(), h = codeHash(code);
+        d.codes[h] = { note: 'Tribute авто ' + (un ? '@' + un : tgid), created: Date.now(), exp: Date.now() + 30 * DAYS, acc: 0, auto: true, pk: k, ...(un ? { un } : {}), ...(tgid ? { tgid } : {}) };
+        pk.code = code; pk.codeHash = h; out.code = code; out.h = h; out.k = k;
+      }
+    }
+    return out;
   }, 'users: tribute ' + name);
   if (r.error) { res.status(500).json({ error: r.error }); return; }   // Tribute повторит доставку
+  // После записи: код клиенту (если он уже нажимал /start у Томми) и карточка в «Оплаты»
+  try {
+    let sentNow = false;
+    if (r.code && tgid) { sentNow = await sendCode(tgid, r.code); if (sentNow) await mutate((d) => { const v = d.paid && d.paid[r.k]; if (v) { delete v.code; v.codeSent = Date.now(); } return { ok: true }; }, 'users: code sent'); }
+    const who = un ? '@' + un : 'id ' + tgid;
+    const ttl = name === 'new_subscription' ? '💰 Новая подписка' : name === 'renewed_subscription' ? '🔁 Продление' : '🚫 Отмена подписки';
+    const line = ttl + ': ' + plan + '\n' + who + (name === 'cancelled_subscription' ? '\nПричина: ' + String(p.cancel_reason || '—').slice(0, 80) : '\nСумма из Tribute: ' + p.amount + ' ' + (p.currency || '') + ' (проверь единицы)\nДо: ' + new Date(exp).toISOString().slice(0, 10)) + (r.matched ? '\nКабинет: найден' : '\nКабинет: ещё не зарегистрирован');
+    const extra = r.code ? (sentNow ? '\n🔑 Код отправлен клиенту автоматически.' : '\n🔑 Код выдан и ждёт: клиент получит его, когда нажмёт /start у Томми.') : '';
+    await notifyWork('pay', line + extra, r.h ? { inline_keyboard: [[{ text: '↩ Отозвать код', callback_data: 'w:rv:' + r.h.slice(0, 20) }]] } : undefined);
+  } catch (e) { /* уведомления не ломают приём оплаты */ }
   res.status(200).json({ status: 'ok' });
 }
