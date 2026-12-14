@@ -18,10 +18,11 @@ export default async function handler(req, res) {
     const people = [{ uid: 'owner', u: d.users.owner || { login: 'owner', created: null }, st: owner && owner.state }];
     await Promise.all(Object.entries(d.users || {}).filter(([id, u]) => id !== 'owner' && !u.blocked).map(async ([id, u]) => { const x = await rd(`feed/u/${id}.json`); people.push({ uid: id, u, st: x && x.state }); }));
     const now = Date.now(), nd = new Date(now), y0 = Date.UTC(nd.getUTCFullYear(), 0, 1), m0 = Date.UTC(nd.getUTCFullYear(), nd.getUTCMonth(), 1), q0 = Date.UTC(nd.getUTCFullYear(), Math.floor(nd.getUTCMonth() / 3) * 3, 1);
-    const R = { participants: 0, withAccounts: 0, ch1: 0, ch2: 0, funded: 0, personal: 0, passed1: { all: 0 }, passed2: { all: 0 }, paid: { month: 0, year: 0, all: 0 }, payoutsN: 0, avgPayout: 0, wr: null, trades: 0, cos: {}, personalRet: null, proofs: [], upd: now };
+    const R = { participants: 0, withAccounts: 0, ch1: 0, ch2: 0, funded: 0, personal: 0, passed1: { all: 0 }, passed2: { all: 0 }, paid: { month: 0, year: 0, all: 0 }, payoutsN: 0, avgPayout: 0, wr: null, trades: 0, cos: {}, personalRet: null, proofs: [], kinds: { challenge: 0, funded: 0, personal: 0 }, chTotal: 0, series: { pay: {}, join: {} }, upd: now };
     let w1 = 0, tn = 0; const prs = { m: [], q: [], y: [] }, personalPeople = new Set(), members = [];
     for (const { uid, u, st } of people) {
       R.participants++;
+      if (u.created) { const dj = new Date(+u.created), kj = dj.getUTCFullYear() + '-' + String(dj.getUTCMonth() + 1).padStart(2, '0'); R.series.join[kj] = (R.series.join[kj] || 0) + 1; }
       const A = ((st && st.accounts) || []).filter((a) => a.status !== 'planned');
       if (A.length) R.withAccounts++;
       const rows = [];
@@ -29,6 +30,7 @@ export default async function handler(req, res) {
         const e = a.login ? ea[String(a.login)] : null, sb = +a.startBal || +a.size || 0;
         const c = R.cos[a.co] = R.cos[a.co] || { ch: 0, f: 0, p1: 0, p2: 0, pay: 0 };
         const act = a.status === 'active';
+        if (R.kinds[a.kind] !== undefined) R.kinds[a.kind]++; if (a.kind === 'challenge') R.chTotal++;
         if (a.kind === 'challenge') { c.ch++; if (act) { if (a.phase === 2) R.ch2++; else R.ch1++; } if (a.phase === 2) { R.passed1.all++; c.p1++; } }
         if (a.kind === 'funded') { c.f++; R.passed1.all++; R.passed2.all++; c.p1++; c.p2++; if (act) R.funded++; }
         if (a.kind === 'personal') { R.personal++; personalPeople.add(uid); }
@@ -40,6 +42,7 @@ export default async function handler(req, res) {
       const pays = ((st && st.payouts) || []).filter((p) => p.status === 'paid');
       for (const p of pays) {
         const t = +p.paidAt || +p.ts || 0, amt = +p.amount || 0; R.paid.all += amt; R.payoutsN++;
+        if (t) { const dp = new Date(t), kp = dp.getUTCFullYear() + '-' + String(dp.getUTCMonth() + 1).padStart(2, '0'); R.series.pay[kp] = (R.series.pay[kp] || 0) + amt; }
         if (t >= y0) R.paid.year += amt; if (t >= m0) R.paid.month += amt;
         const a = A.find((x) => x.id === p.acc); if (a && R.cos[a.co]) R.cos[a.co].pay += amt;
         if (p.proof && p.proofOk !== false) R.proofs.push({ co: a ? a.co : '', amount: Math.round(amt), ts: t, img: p.proof });
@@ -51,6 +54,7 @@ export default async function handler(req, res) {
     for (const k of ['month', 'year', 'all']) R.paid[k] = Math.round(R.paid[k]);
     const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : null);
     R.personalRet = personalPeople.size >= MIN_PERSONAL ? { n: personalPeople.size, month: avg(prs.m), quarter: avg(prs.q), year: avg(prs.y) } : { n: personalPeople.size, min: MIN_PERSONAL };
+    for (const k of Object.keys(R.series.pay)) R.series.pay[k] = Math.round(R.series.pay[k]);
     R.proofs.sort((a, b) => b.ts - a.ts);
     R.proofsN = R.proofs.length;
     if (R.proofs.length < MIN_PROOF) R.proofs = []; else R.proofs = R.proofs.slice(0, 12);
