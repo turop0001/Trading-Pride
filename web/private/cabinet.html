@@ -90,6 +90,7 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-off
 .mt.dn{background:color-mix(in srgb,var(--dn) 10%,transparent);border-color:color-mix(in srgb,var(--dn) 38%,transparent)}.mt.dn b{color:var(--dn)}
 .mt.gd{background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}.mt.gd b{color:var(--acc)}
 .mt .bar{margin-top:6px}
+.mg.hd{margin-bottom:10px}.mg.hd .mt.w2:first-child b{font-size:26px;letter-spacing:-.01em}
 .mt .tx{font-size:12.5px;font-weight:500;line-height:1.4;font-family:inherit}
 .kvr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;padding:7px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--card)}
 .kvr span:first-child{color:var(--mut);display:inline-flex;align-items:center;gap:6px}.kvr .num{font-weight:700}
@@ -191,9 +192,6 @@ nav button.on{color:var(--fg);border-bottom:3px solid var(--acc)}
 .pipe .p small{font-weight:600}
 .slots i{height:5px}.slots i.on{background:var(--acc)}
 .next{background:var(--card);border-color:var(--line2);color:var(--fg);font-weight:500}
-.acc .next,.co .next{border-left:4px solid var(--acc);background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 35%,transparent);border-left-color:var(--acc);color:var(--fg);font-weight:600;border-radius:10px;padding:10px 12px}
-.acc .next.hot,.co .next.hot{border-left-color:var(--up);background:var(--upbg);border-color:color-mix(in srgb,var(--up) 35%,transparent)}
-.acc .next.alarm{border-left-color:var(--dn);background:color-mix(in srgb,var(--dn) 10%,transparent);border-color:color-mix(in srgb,var(--dn) 38%,transparent)}
 .next.hot{border-color:var(--acc);color:var(--acc);font-weight:600}.next.alarm{border-color:var(--dn);color:var(--dn);font-weight:600}
 .btn{border-color:var(--line2);background:var(--card2);box-shadow:var(--sh2);font-weight:600;color:var(--fg)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 35%,transparent)}
@@ -761,14 +759,13 @@ function accCard(a,T){
  const sync=m.ea?`<span class="chip c-fund" title="Данные от советника ${dfmt(m.ea.ts*1000,true)}">● ${dfmt(m.ea.ts*1000,true).slice(-5)}</span>`:"";
  let body="";
  if(a.status==="planned"){
-  body=`<div class="mg">${MT("Покупка",dfmt(a.planAt),"gd")}${MT("Этап 1 / этап 2","+"+c.p1+"% / +"+c.p2+"%")}${MT("Лимит дня","−"+c.daily+"%")}${MT("Макс. просадка","−"+c.max+"%")}</div>`;
+  body=`<div class="kv"><span>Покупка</span><b>${dfmt(a.planAt)}</b></div><div class="kv"><span>Правила</span><span>этап 1 +${c.p1}% · этап 2 +${c.p2}% · день −${c.daily}% · макс −${c.max}%</span></div>`;
  }else{
-  const tg=a.kind==="personal"?"":MT(a.kind==="funded"?"До вывода (+"+m.tgt+"%)":"До цели (+"+m.tgt+"%)",m.toT<=0?"✔ есть":money(m.toT),m.toT<=0?"up":"",{w:1,bar:`<div class="bar ${m.pnl<0?"neg":""}"><i style="width:${(m.pnl<0?clamp(-m.pnl/(m.sb*c.max/100),0,1):m.prog)*100}%"></i></div>`});
-  const risk=a.kind==="personal"?"":MT("Запас просадки −"+c.max+"%",money(m.roomMax),m.roomMax<m.sb*0.03?"dn":"")+MT("Запас на день −"+c.daily+"%",money(m.roomDay),m.roomDay<m.sb*0.015?"dn":"");
-  const days=a.kind==="challenge"?MT("Торговых дней",m.days+" / "+c.minDays,m.days>=c.minDays?"up":""):"";
-  const depr=a.kind==="personal"&&(a.dep||[]).length?MT("Внесено сверху",money(m.dep||0)):"";const pay=a.kind==="funded"?MT("Выплачено",money(m.paid),"gd"):"";
-  const pfv=m.gl?(m.gp/m.gl):(m.gp?Infinity:null);
-  body=`<div class="bal"><b class="num">${money(m.bal)}</b><span class="num ${cls(m.pnl)}">${money(m.pnl,true)} · ${pc(m.pct)}</span>${m.today?`<span class="num ${cls(m.today)}" title="Сегодня">сегодня ${money(m.today,true)}</span>`:""}</div><div class="mg">${tg}${risk}${days}${depr}${pay}${MT("Сделок / в плюс",m.n+" · "+(m.n?Math.round(m.wins/m.n*100):0)+"%")}${MT("Профит-фактор этапа",pfv===null?"-":pfv===Infinity?"∞":pfv.toFixed(2),pfv===null?"":pfv>=1?"up":"dn",{t:"Только сделки текущего этапа"})}</div>`;
+  const tg=a.kind==="personal"?"":`<div class="kv"><span>${a.kind==="funded"?"До вывода (+"+m.tgt+"%)":"До цели (+"+m.tgt+"%)"}</span><b class="num ${m.toT<=0?"up":""}">${m.toT<=0?"✔ есть":money(m.toT)}</b></div><div class="bar ${m.pnl<0?"neg":""}"><i style="width:${(m.pnl<0?clamp(-m.pnl/(m.sb*c.max/100),0,1):m.prog)*100}%"></i></div>`;
+  const risk=a.kind==="personal"?"":`<div class="kv"><span>Запас до макс. просадки (−${c.max}%)</span><b class="num ${m.roomMax<m.sb*0.03?"dn":""}">${money(m.roomMax)}</b></div><div class="kv"><span>Запас на сегодня (−${c.daily}%)</span><b class="num ${m.roomDay<m.sb*0.015?"dn":""}">${money(m.roomDay)}</b></div>`;
+  const days=a.kind==="challenge"?`<div class="kv"><span>Торговых дней</span><span class="num">${m.days} / ${c.minDays}</span></div>`:"";
+  const depr=a.kind==="personal"&&(a.dep||[]).length?`<div class="kv"><span>Внесено сверху</span><b class="num">${money(m.dep||0)}</b></div>`:"";const pay=a.kind==="funded"?`<div class="kv"><span>Выплачено</span><b class="num gold" style="color:var(--gold)">${money(m.paid)}</b></div>`:"";
+  body=`<div class="mg hd">${MT("Баланс",money(m.bal),"",{w:1})}${MT("Результат",money(m.pnl,true)+" · "+pc(m.pct),m.pnl>0?"up":m.pnl<0?"dn":"",m.today?{}:{w:1})}${m.today?MT("Сегодня",money(m.today,true),m.today>0?"up":"dn"):""}</div>${tg}${risk}${days}${depr}${pay}<div class="kv"><span>Сделок · прибыльных</span><span class="num">${m.n} · ${m.n?Math.round(m.wins/m.n*100):0}%</span></div><div class="kv"><span title="Только сделки текущего этапа">Профит-фактор этапа</span><span class="num ${m.gl?(m.gp/m.gl>=1?"up":"dn"):(m.gp?"up":"")}">${m.gl?(m.gp/m.gl).toFixed(2):(m.gp?"∞":"-")}</span></div>`;
  }
  const acts=[];
  if(a.status==="planned")acts.push(`<button class="btn sm up" data-act="bought" data-id="${a.id}">Куплен</button>`);
@@ -848,13 +845,13 @@ function coCard(c,T,mini){
  const st=coState(c,T);const lad=S.set.ladder.slice().sort((a,b)=>a-b);
  const sizesHave=st.A.filter(a=>a.status!=="failed"&&a.status!=="closed").map(a=>({s:+a.size,f:a.kind==="funded"}));
  const ladH=lad.map(s=>{const f=sizesHave.some(x=>x.s>=s&&x.f),n=sizesHave.some(x=>x.s===s&&!x.f);return`<span class="${f?"done":n?"now":""}">${kfmt(s)}${s>c.eaMax?" (ручн.)":""}</span>`}).join("<em>›</em>");
- const list=st.A.filter(a=>a.status!=="closed").map(a=>`<div class="kvr"><span>${statusChip(a)} ${kfmt(+a.size)}</span><span class="num ${a.status==="active"?cls(M(a,T).pnl):"mut"}">${a.status==="active"?money(M(a,T).pnl,true):a.status==="planned"?dfmt(a.planAt):"-"}</span></div>`).join("");
+ const list=st.A.filter(a=>a.status!=="closed").map(a=>`<div class="kv"><span>${statusChip(a)} ${kfmt(+a.size)}</span><span class="num ${a.status==="active"?cls(M(a,T).pnl):"mut"}">${a.status==="active"?money(M(a,T).pnl,true):a.status==="planned"?dfmt(a.planAt):"-"}</span></div>`).join("");
  return `<div class="co" style="--cc:${coCol(c.id)}"><div class="hd"><b>${coMk(c.id,24)}${esc(c.name)}</b><span class="chip c-acc">EA ≤ ${kfmt(c.eaMax)}</span><span class="chip c-off">+${c.p1}% / +${c.p2}%</span></div>
- ${(()=>{const L=T.filter(t=>{const a=accById(t.acc);return a&&a.co===c.id});if(!L.length)return`<div class="mg">${MT("Профит-фактор","-")}${MT("Сделок","0")}</div>`;const s=calcStats(L);return`<div class="mg">${MT("Профит-фактор",s.pf===Infinity?"∞":s.pf.toFixed(2),s.pf>=1?"up":"dn")}${MT("Сделок",L.length)}</div>`})()}
+ <div class="kv"><span>Профит-фактор</span><span class="num">${(()=>{const L=T.filter(t=>{const a=accById(t.acc);return a&&a.co===c.id});if(!L.length)return"-";const s=calcStats(L);return(s.pf===Infinity?"∞":s.pf.toFixed(2))+" · "+L.length+" сд."})()}</span></div>
  <div class="ladder">${ladH}</div>
  <div class="slots">${Array.from({length:S.set.goalCount},(_,i)=>`<i class="${i<st.goal?"on":""}"></i>`).join("")}</div>
  <div class="note">Фандед ${kfmt(S.set.goalSize)}: ${st.goal} из ${S.set.goalCount}${lad.some(s=>s>c.eaMax)?" · (ручн.) - выше лимита советника, только ручная торговля":""}</div>
- ${mini?"":list?`<div class="klist">${list}</div>`:'<div class="empty">Счетов нет</div>'}
+ ${mini?"":list||'<div class="empty">Счетов нет</div>'}
  ${st.next?`<div class="next ${mini?"":"hot"}">${esc(st.next)}</div>`:""}</div>`;
 }
 function vPl(T){
