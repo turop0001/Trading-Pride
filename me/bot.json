@@ -4,7 +4,9 @@
   "reports": true,
   "guard": true,
   "deals": true,
-  "sent": {},
+  "sent": {
+    "m:wk0kd3jszm7:50": 1
+  },
   "accts": [
     "01gwxraszm7",
     "wk0kd3jszm7"
