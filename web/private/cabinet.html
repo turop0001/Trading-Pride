@@ -25,7 +25,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .kpi:first-child{border-left:0}
 .kpi small{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi b{font-size:15px;font-weight:500;white-space:nowrap}
-.kpi.main b{color:var(--acc)}
+.kpi.main b{color:var(--acc)}.kpi.main b.dn{color:var(--dn)}.kpi.main b.up{color:var(--up)}
 .tools{display:flex;align-items:center;gap:12px;white-space:nowrap}
 .sync{font-size:11.5px;color:var(--mut)}
 @media (max-width:1060px){.hrow{grid-template-columns:minmax(0,1fr) auto}.kpis{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
@@ -197,6 +197,7 @@ nav button.on{color:var(--fg);border-bottom:3px solid var(--acc)}
 .ccb{padding:4px 14px 16px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line)}.cgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;padding-top:12px}.cs{display:flex;flex-direction:column;gap:8px;min-width:0}.cs h4{margin:0 0 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
 .cs .pkv{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.cs .rbox,.cs .rn{font-size:13px;line-height:1.55}.cs .pgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cs .ps{font-size:12.5px;padding:9px 11px}.cs .ps b{font-size:16px}.pnm{font-weight:600;font-size:14px}
 @media(max-width:640px){.cch{grid-template-columns:24px 34px minmax(0,1fr) auto;gap:10px;padding:11px 12px}.cch .cpd{display:none}.cch .chv{display:none}.cc .lgo{width:34px;height:34px;flex-basis:34px}.cnm b{font-size:15px}.cch .csc{min-width:0}.ccb{padding:4px 12px 14px}}
+.pgp{margin-top:12px}.pgp h5{margin:0 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.pkv b{text-align:right;font-weight:600;max-width:62%}.wbx{border-color:var(--warn);margin-bottom:14px}.wbx b{color:var(--warn)}.c-warn{background:rgba(245,158,11,.14);color:var(--warn)}.c-fail{background:var(--dnbg);color:var(--dn)}.pkv .chip{white-space:normal;text-align:right}
 .rgrid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}.rcard{gap:8px}.rcard .t b{font-size:18px}.rdot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;display:inline-block}.rcard .bal b{font-size:34px}.rsz{display:flex;flex-wrap:wrap;gap:6px}.rbox{border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:12.5px;line-height:1.5;margin-top:4px}.rcard .afb .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}.rcard .rn{font-size:12px;line-height:1.45}.rcard .bar{height:8px}
 .rc{border:1px solid var(--bd,#8883);border-radius:8px;margin:8px 0;overflow:hidden}.rc>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;font-weight:700;font-size:15px}.rc>summary::-webkit-details-marker{display:none}.rc[open]>summary{border-bottom:1px solid var(--bd,#8883)}.rc .rb{padding:8px 12px 12px}.rc table{width:100%;font-size:12px}.rc td,.rc th{padding:4px 6px;white-space:normal}.rc .rn{font-size:12px;line-height:1.5;margin-top:6px}.rc .rn b{color:var(--fg)}.rc .rs{font-weight:400;font-size:11px;color:var(--mu)}.rc a{color:var(--acc)}
 .pb{display:inline-block;padding:4px 12px;border-radius:6px;font-size:14px;font-weight:700;letter-spacing:.02em}.pb-prem{background:var(--accbg);color:var(--acc);border:1px solid var(--acc)}.pb-base{background:var(--bluebg);color:var(--blue);border:1px solid var(--blue)}.pb-oth{background:var(--bg);color:var(--mu);border:1px solid var(--bd,#8884)}.ex{display:inline-block;padding:3px 10px;border-radius:6px;font-size:13px;font-weight:700}.ex-fail{background:color-mix(in srgb,#d33 18%,transparent);color:#d33}.ex-soon{background:color-mix(in srgb,#f80 22%,transparent);color:#e67700}.ex-wk{background:color-mix(in srgb,#eb0 22%,transparent);color:#a07800}.ex-ok{background:color-mix(in srgb,#2a7 18%,transparent);color:#2a7}.ur-fail td:first-child{box-shadow:inset 4px 0 #d33}.ur-soon td:first-child{box-shadow:inset 4px 0 #f80}.ur-wk td:first-child{box-shadow:inset 4px 0 #eb0}.ur-ok td:first-child{box-shadow:inset 4px 0 #2a7}.ur-fail{background:color-mix(in srgb,#d33 7%,transparent)}.ur-soon{background:color-mix(in srgb,#f80 8%,transparent)}.afb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.afb b{font-size:12px;min-width:92px;color:var(--mu)}.afb .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -322,6 +323,8 @@ const num=v=>{const n=parseFloat(String(v).replace(/\s/g,"").replace(",","."));r
 const money=(v,sign)=>{const a=Math.abs(v),s=v<0?"−":(sign&&v>0?"+":"");return s+"$"+a.toLocaleString("ru-RU",{maximumFractionDigits:a>=1000?0:2})};
 const pc=(v,sign=true)=>(v<0?"−":(sign&&v>0?"+":""))+Math.abs(v).toFixed(2)+"%";
 const kfmt=v=>v>=1000?(v/1000).toLocaleString("ru-RU",{maximumFractionDigits:1})+"k":String(v);
+const MON=["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+const dlong=(ts,withTime)=>{if(!ts)return"-";const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(ts)).map(x=>[x.type,x.value]));return (+p.day)+" "+MON[+p.month-1]+" "+p.year+(withTime?", "+p.hour+":"+p.minute:"")};
 const dfmt=(ts,withTime)=>ts?new Intl.DateTimeFormat("ru-RU",Object.assign({timeZone:TZ,day:"2-digit",month:"2-digit",year:"2-digit"},withTime?{hour:"2-digit",minute:"2-digit"}:{})).format(new Date(ts)):"-";
 const dayKey=ts=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ts));
 const cls=v=>v>0?"up":v<0?"dn":"mut";
@@ -343,7 +346,7 @@ function seed(){
    {id:"the5ers",name:"The5ers",p1:8,p2:5,daily:5,max:10,minDays:3,split:80,eaMax:100000,sizes:[5000,10000,20000,60000,100000]},
    {id:"fundednext",name:"FundedNext",p1:8,p2:5,daily:5,max:10,minDays:5,split:80,eaMax:50000,sizes:[6000,15000,25000,50000,100000,200000]},
    {id:"blueguardian",name:"Blue Guardian",p1:8,p2:4,daily:4,max:8,minDays:3,split:85,eaMax:100000,sizes:[5000,10000,25000,50000,100000,200000]}],
-  accounts:MEM()?[]:[
+  accounts:!(ME&&ME.me&&ME.me.owner)?[]:[
    {id:uid(),co:"ftmo",kind:"challenge",size:10000,phase:1,status:"active",start:now,phaseStart:now,startBal:10000,cost:0,mode:"ea",login:"",name:""},
    {id:uid(),co:"the5ers",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+14*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""},
    {id:uid(),co:"fundednext",kind:"challenge",size:10000,phase:1,status:"planned",planAt:now+28*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""},
@@ -353,7 +356,7 @@ function seed(){
 }
 function migBG(s){if(!s||(s.mig&&s.mig.bg))return s;s.mig=Object.assign(s.mig||{},{bg:1});
  if(!(s.companies||[]).some(c=>c.id==="blueguardian"))s.companies.push({id:"blueguardian",name:"Blue Guardian",p1:8,p2:4,daily:4,max:8,minDays:3,split:85,eaMax:100000,sizes:[5000,10000,25000,50000,100000,200000]});
- if(!(s.accounts||[]).some(a=>a.co==="blueguardian"))s.accounts.push({id:uid(),co:"blueguardian",kind:"challenge",size:10000,phase:1,status:"planned",planAt:Date.now()+35*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""});
+ if(ME&&ME.me&&ME.me.owner&&!(s.accounts||[]).some(a=>a.co==="blueguardian"))s.accounts.push({id:uid(),co:"blueguardian",kind:"challenge",size:10000,phase:1,status:"planned",planAt:Date.now()+35*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""});
  return s}
 let S=null, EA={byLogin:{}}, rev=0, dirty=false, busy=false;
 const UI=LS.get("cab_ui",{tab:"ov",f:{sec:"all",co:"",acc:"",sym:"",side:"",sys:"",res:"",per:"all",from:"",to:""},sort:{k:"tc",d:-1}});
@@ -582,7 +585,8 @@ function M(a,TR){
  const c=co(a.co);const tr=(TR||allTrades()).filter(t=>t.acc===a.id);
  const ps=a.phaseStart||a.start||0;const ph=tr.filter(t=>t.tc>=ps);
  const cyc=a.cycleStart||ps;const cy=ph.filter(t=>t.tc>=cyc);
- const sb=+a.startBal||+a.size||0;
+ const dep=a.kind==="personal"?(a.dep||[]).reduce((x,d)=>x+(+d.amt||0),0):0;
+ const sb=(+a.startBal||+a.size||0)+dep;
  const e=a.login?EA.byLogin[String(a.login)]:null;
  const sumCy=cy.reduce((s,t)=>s+t.net,0);
  let bal=e&&e.bal!=null?+e.bal:(a.kind==="personal"?sb+ph.reduce((s,t)=>s+t.net,0):sb+sumCy);
@@ -601,8 +605,9 @@ function M(a,TR){
  const ddUsed=a.kind==="personal"?0:clamp((base-Math.min(eq,base))/(base*c.max/100),0,1);
  const paid=S.payouts.filter(p=>p.acc===a.id&&p.status==="paid").reduce((s,p)=>s+(+p.amount||0),0);
  const req=S.payouts.filter(p=>p.acc===a.id&&p.status==="requested");
- return {c,tr,ph,cy,sb:base,bal,eq,pnl,pct,today,tgt,tgtBal,toT,floorMax,roomMax,floorDay,roomDay,days,prog,ddUsed,paid,req,ea:e,wins:ph.filter(t=>t.net>0).length,gp:ph.reduce((q,t)=>q+(t.net>0?t.net:0),0),gl:ph.reduce((q,t)=>q-(t.net<0?t.net:0),0),n:ph.length};
+ return {dep,c,tr,ph,cy,sb:base,bal,eq,pnl,pct,today,tgt,tgtBal,toT,floorMax,roomMax,floorDay,roomDay,days,prog,ddUsed,paid,req,ea:e,wins:ph.filter(t=>t.net>0).length,gp:ph.reduce((q,t)=>q+(t.net>0?t.net:0),0),gl:ph.reduce((q,t)=>q-(t.net<0?t.net:0),0),n:ph.length};
 }
+function derived(a,m){if(a.status!=="active"||a.kind==="personal")return"";if(m.n>0&&m.roomMax<=0)return"failed";if(a.kind==="challenge"&&m.toT<=0)return"passed";return""}
 function statusChip(a){
  if(a.status==="planned")return'<span class="chip c-off">план</span>';
  if(a.status==="failed")return'<span class="chip c-fail">слит</span>';
@@ -617,7 +622,7 @@ const CO_COL={ftmo:"#2f81f7",the5ers:"#ff8a3d",fundednext:"#a66bff",blueguardian
 const PAL=["#2dd4bf","#f472b6","#facc15","#38bdf8","#fb7185","#a3e635"];
 function coCol(id){const c=S.companies.find(x=>x.id===id);if(c&&c.color)return c.color;if(CO_COL[id])return CO_COL[id];const i=S.companies.findIndex(x=>x.id===id);return i<0?"var(--dim)":PAL[i%PAL.length]}
 const coTag=id=>`<span class="ctag" style="--cc:${coCol(id)}"><i class="cdot"></i>${esc(co(id).name)}</span>`;
-function accName(a){return co(a.co).name+" "+kfmt(+a.size)+(a.name?" · "+a.name:"")}
+function accName(a){return (a.co==="personal"?(a.broker||"Личный"):co(a.co).name)+" "+kfmt(+a.size)+(a.name?" · "+a.name:"")}
 function nextSize(cid){
  const lad=S.set.ladder.slice().sort((x,y)=>x-y);
  const mine=S.accounts.filter(a=>a.co===cid&&a.status!=="failed"&&a.status!=="closed").map(a=>+a.size);
@@ -685,7 +690,7 @@ function render(){
  if(UI.tab==="st")drawCharts(T);
 }
 function subBanner(){const m=ME&&ME.me;if(!m||m.owner||!m.until)return"";const left=Math.ceil((m.until-Date.now())/864e5);if(left>7)return"";
- return `<div class="card" style="border-color:var(--warn);margin-bottom:14px"><b>Подписка заканчивается ${dfmt(m.until)}</b> (осталось дней: ${Math.max(0,left)}). После этой даты доступ к кабинету будет отключён. Чтобы продлить, напиши менеджеру в Telegram.</div>`}
+ return `<div class="card" style="border-color:var(--warn);margin-bottom:14px"><b>Подписка заканчивается ${dlong(m.until)}</b> (осталось дней: ${Math.max(0,left)}). После этой даты доступ к кабинету будет отключён. Чтобы продлить, напиши менеджеру в Telegram.</div>`}
 function renderKpi(){
  const T=allTrades();const act=S.accounts.filter(a=>a.status==="active");
  const ch=act.filter(a=>a.kind==="challenge"),fu=act.filter(a=>a.kind==="funded"),pe=act.filter(a=>a.kind==="personal");
@@ -709,19 +714,19 @@ function accCard(a,T){
   const tg=a.kind==="personal"?"":`<div class="kv"><span>${a.kind==="funded"?"До вывода (+"+m.tgt+"%)":"До цели (+"+m.tgt+"%)"}</span><b class="num ${m.toT<=0?"up":""}">${m.toT<=0?"✔ есть":money(m.toT)}</b></div><div class="bar ${m.pnl<0?"neg":""}"><i style="width:${(m.pnl<0?clamp(-m.pnl/(m.sb*c.max/100),0,1):m.prog)*100}%"></i></div>`;
   const risk=a.kind==="personal"?"":`<div class="kv"><span>Запас до макс. просадки (−${c.max}%)</span><b class="num ${m.roomMax<m.sb*0.03?"dn":""}">${money(m.roomMax)}</b></div><div class="kv"><span>Запас на сегодня (−${c.daily}%)</span><b class="num ${m.roomDay<m.sb*0.015?"dn":""}">${money(m.roomDay)}</b></div>`;
   const days=a.kind==="challenge"?`<div class="kv"><span>Торговых дней</span><span class="num">${m.days} / ${c.minDays}</span></div>`:"";
-  const pay=a.kind==="funded"?`<div class="kv"><span>Выплачено</span><b class="num gold" style="color:var(--gold)">${money(m.paid)}</b></div>`:"";
-  body=`<div class="bal"><b class="num">${money(m.bal)}</b><span class="num ${cls(m.pnl)}">${money(m.pnl,true)} · ${pc(m.pct)}</span>${m.today?`<span class="num ${cls(m.today)}" title="Сегодня">сегодня ${money(m.today,true)}</span>`:""}</div>${tg}${risk}${days}${pay}<div class="kv"><span>Сделок · прибыльных</span><span class="num">${m.n} · ${m.n?Math.round(m.wins/m.n*100):0}%</span></div><div class="kv"><span title="Только сделки текущего этапа">Профит-фактор этапа</span><span class="num ${m.gl?(m.gp/m.gl>=1?"up":"dn"):(m.gp?"up":"")}">${m.gl?(m.gp/m.gl).toFixed(2):(m.gp?"∞":"-")}</span></div>`;
+  const depr=a.kind==="personal"&&(a.dep||[]).length?`<div class="kv"><span>Внесено сверху</span><b class="num">${money(m.dep||0)}</b></div>`:"";const pay=a.kind==="funded"?`<div class="kv"><span>Выплачено</span><b class="num gold" style="color:var(--gold)">${money(m.paid)}</b></div>`:"";
+  body=`<div class="bal"><b class="num">${money(m.bal)}</b><span class="num ${cls(m.pnl)}">${money(m.pnl,true)} · ${pc(m.pct)}</span>${m.today?`<span class="num ${cls(m.today)}" title="Сегодня">сегодня ${money(m.today,true)}</span>`:""}</div>${tg}${risk}${days}${depr}${pay}<div class="kv"><span>Сделок · прибыльных</span><span class="num">${m.n} · ${m.n?Math.round(m.wins/m.n*100):0}%</span></div><div class="kv"><span title="Только сделки текущего этапа">Профит-фактор этапа</span><span class="num ${m.gl?(m.gp/m.gl>=1?"up":"dn"):(m.gp?"up":"")}">${m.gl?(m.gp/m.gl).toFixed(2):(m.gp?"∞":"-")}</span></div>`;
  }
  const acts=[];
  if(a.status==="planned")acts.push(`<button class="btn sm up" data-act="bought" data-id="${a.id}">Куплен</button>`);
- if(a.status==="active"&&a.kind==="challenge")acts.push(`<button class="btn sm up" data-act="pass" data-id="${a.id}">Этап ${a.phase} пройден</button>`);
+ if(a.status==="active"&&a.kind==="challenge"&&m.toT<=0)acts.push(`<button class="btn sm up" data-act="pass" data-id="${a.id}">${a.phase===2?"Перейти на фандед":"Перейти на этап 2"}</button>`);
+ if(a.status==="active"&&a.kind==="personal")acts.push(`<button class="btn sm up" data-act="dep" data-id="${a.id}">Пополнить</button>`);
  if(a.status==="active"&&a.kind==="funded")acts.push(`<button class="btn sm gold" data-act="payout" data-id="${a.id}">Заявка на вывод</button>`);
  if(m.req&&m.req.length)acts.push(`<button class="btn sm up" data-act="paid" data-id="${a.id}">Выплата получена</button>`);
- if(a.status==="active"&&a.kind!=="personal")acts.push(`<button class="btn sm dn" data-act="fail" data-id="${a.id}">Слит</button>`);
  if(a.status==="active"&&a.mode==="ea")acts.push(`<button class="btn sm gold" data-act="mt5" data-id="${a.id}">${m.ea?"MT5 ●":"Подключить MT5"}</button>`);
  if(a.status==="active")acts.push(`<button class="btn sm" data-act="import" data-id="${a.id}">Импорт MT5</button><button class="btn sm" data-act="addTrade" data-id="${a.id}">+ сделка</button>`);
  acts.push(`<button class="btn sm" data-act="edit" data-id="${a.id}">Изменить</button>`);
- return `<div class="acc ${sCls(a)}" style="--cc:${coCol(a.co)}"><div class="t"><b><i class="cdot" style="--cc:${coCol(a.co)}"></i>${esc(accName(a))}</b>${statusChip(a)}${eaB}${sync}<span class="sp" style="flex:1"></span><span class="dim num" title="Логин">${esc(a.login||"")}</span></div>${body}${na?`<div class="next ${na.lvl==="hot"?"hot":na.lvl==="alarm"?"alarm":""}">${esc(na.t)}</div>`:""}<div class="acts">${acts.join("")}</div></div>`;
+ return `<div class="acc ${sCls(a)}" style="--cc:${coCol(a.co)}"><div class="t"><b><i class="cdot" style="--cc:${coCol(a.co)}"></i>${esc(accName(a))}</b>${statusChip(a)}${derived(a,m)==="failed"?'<span class="chip c-fail">лимит пробит</span>':derived(a,m)==="passed"?'<span class="chip c-fund">цель достигнута</span>':""}${eaB}${sync}<span class="sp" style="flex:1"></span><span class="dim num" title="Логин">${esc(a.login||"")}</span></div>${body}${na?`<div class="next ${na.lvl==="hot"?"hot":na.lvl==="alarm"?"alarm":""}">${esc(na.t)}</div>`:""}<div class="acts">${acts.join("")}</div></div>`;
 }
 
 /* ---- Обзор ---- */
@@ -741,7 +746,7 @@ function vOv(T){
  const order={funded:0,challenge:1,personal:2};act.sort((x,y)=>(x.status==="planned")-(y.status==="planned")||order[x.kind]-order[y.kind]);
  return `<div class="grid2"><div class="col">
 ${ME&&ME.me&&ME.me.owner?`<div class="card" data-k="todo"><h3>Что делать сейчас</h3>${todoList(T)}</div>`:""}
- <div class="card" data-k="accs"><h3>Все счета<span class="sp"></span><button class="btn sm pri" data-act="newAcc">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:'<div class="empty">Счетов нет</div>'}</div>
+ <div class="card" data-k="accs"><h3>Все счета<span class="sp"></span><button class="btn sm pri" data-act="newAcc">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:`<div class="empty" style="text-align:left"><b style="display:block;margin-bottom:6px;color:var(--fg)">Добавь первый счёт</b>Выбери проп-компанию или свой брокер — дальше счёт появится в кабинете.<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn pri" data-act="newAcc">+ добавить счёт</button>${TOP10.map(f=>`<button class="btn sm" data-act="newAcc" data-co="${esc(({"The 5%ers":"the5ers","FTMO":"ftmo","FundedNext":"fundednext","Blue Guardian":"blueguardian","Topstep":"topstep","E8 Funding":"e8","Funding Pips":"fundingpips","Crypto Fund Trader":"cft","EquityEdge":"equityedge","SpiceProp":"spiceprop"})[f.n])}">${esc(f.n)}</button>`).join("")}<button class="btn sm" data-act="newAcc" data-kind="personal">Личный брокер</button></div></div>`}</div>
  <div class="card" data-k="open">${openCard()}</div>
  </div><div class="col">
  <div class="card" data-k="pipe"><h3>Воронка</h3><div class="pipe">${p.map(x=>`<div class="p ${x[2]}"><b class="num">${x[1]}</b><small>${x[0]}</small></div>`).join("")}</div>${goalBar()}</div>
@@ -806,15 +811,17 @@ function vPl(T){
  <div class="card" data-k="set"><h3>История действий</h3>${S.log.length?`<div class="tbl"><table><tbody>${S.log.slice(0,40).map(l=>`<tr><td class="num dim">${dfmt(l.ts,true)}</td><td style="white-space:normal">${esc(l.t)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Пока пусто</div>'}</div>`;
 }
 function payTable(){if(!S.payouts.length)return'<div class="empty">Выплат пока нет</div>';
- return `<div class="tbl"><table><thead><tr><th>Дата</th><th>Счёт</th><th class="r">Сумма</th><th>Статус</th><th></th></tr></thead><tbody>${S.payouts.slice().sort((a,b)=>b.ts-a.ts).map(p=>{const a=accById(p.acc);return`<tr><td class="num">${dfmt(p.ts)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="r num">${money(+p.amount)}</td><td>${p.status==="paid"?'<span class="chip c-fund">получена '+dfmt(p.paidAt)+'</span>':'<span class="chip c-gold">заявка</span>'}</td><td><button class="btn sm" data-act="delPay" data-id="${p.id}">✕</button></td></tr>`}).join("")}</tbody></table></div>`}
+ return `<div class="tbl"><table><thead><tr><th>Дата</th><th>Счёт</th><th class="r">Сумма</th><th>Статус</th><th></th></tr></thead><tbody>${S.payouts.slice().sort((a,b)=>b.ts-a.ts).map(p=>{const a=accById(p.acc);return`<tr><td class="num">${dlong(p.ts)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}"><i class="cdot"></i>${esc(accName(a))}</span>`:"?"}</td><td class="r num">${money(+p.amount)}</td><td>${p.status==="paid"?'<span class="chip c-fund">получена '+dlong(p.paidAt)+'</span>':'<span class="chip c-gold">заявка</span>'}</td><td><button class="btn sm" data-act="delPay" data-id="${p.id}">✕</button></td></tr>`}).join("")}</tbody></table></div>`}
 
 /* ---- разделы счетов ---- */
 function vSec(kind,T){
- const A=S.accounts.filter(a=>a.kind===kind);const act=A.filter(a=>a.status==="active"||a.status==="planned"),old=A.filter(a=>!(a.status==="active"||a.status==="planned"));
+ const A=S.accounts.filter(a=>a.kind===kind);const dv=a=>derived(a,M(a,T));const live=A.filter(a=>a.status==="active"||a.status==="planned");const act=live.filter(a=>!dv(a)),done=live.filter(a=>dv(a)==="passed"),lost=live.filter(a=>dv(a)==="failed"),old=A.filter(a=>!(a.status==="active"||a.status==="planned"));
  const title={challenge:"Челленджи",funded:"Фандед счета",personal:"Личный депозит"}[kind];const k={challenge:"accs",funded:"fund",personal:"pers"}[kind];
  const tr=T.filter(t=>{const a=accById(t.acc);return a&&a.kind===kind});const st=calcStats(tr);
  return `<div class="card" data-k="${k}"><h3>${title}<span class="sp"></span><button class="btn sm pri" data-act="newAcc" data-kind="${kind}">+ счёт</button></h3>${act.length?`<div class="accs">${act.map(a=>accCard(a,T)).join("")}</div>`:'<div class="empty">Активных счетов нет</div>'}</div>
  <div class="card" data-k="st"><h3>Итог раздела<span class="sp"></span><button class="btn sm" data-act="toJr" data-sec="${kind}">журнал раздела</button></h3>${statBlocks(st)}</div>
+ ${done.length?`<div class="card" data-k="set"><h3>Пройденные этапы</h3><div class="accs">${done.map(a=>accCard(a,T)).join("")}</div></div>`:""}
+ ${lost.length?`<div class="card" data-k="set"><h3>Слитые</h3><div class="accs">${lost.map(a=>accCard(a,T)).join("")}</div></div>`:""}
  ${old.length?`<div class="card" data-k="set"><h3>Архив</h3><div class="accs">${old.map(a=>accCard(a,T)).join("")}</div></div>`:""}`;
 }
 
@@ -914,7 +921,7 @@ function drawCharts(T){const L=filtered(T).sort((a,b)=>a.tc-b.tc);const css=getC
 const EYE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const pwF=(id,t,ac)=>`<label>${t}<span class="pwb"><input id="${id}" type="password" autocomplete="${ac||"new-password"}"><button type="button" class="eye" tabindex="-1" aria-label="Показать пароль" title="Показать / скрыть">${EYE}</button></span></label>`;
 const txF=(id,t,ac,ty)=>`<label>${t}<input id="${id}" type="${ty||"text"}" autocomplete="${ac}" autocapitalize="none"></label>`;
-function subCard(me){if(me.owner)return"";const st=subSt({blocked:me.blocked,until:me.until},Date.now());return `<div class="card" data-k="sub"><h3>Моя подписка<span class="sp"></span><span class="chip ${st[1]}">${st[0]}</span></h3><div class="note" style="margin-bottom:10px">Тариф: <b>${esc(me.plan||"не указан")}</b> · доступ до: <b>${me.until?dfmt(me.until):"без срока"}</b>. Продление: напиши менеджеру.</div>${payRows(me.pays)}</div>`}
+function subCard(me){if(me.owner)return"";const st=subSt({blocked:me.blocked,until:me.until},Date.now());return `<div class="card" data-k="sub"><h3>Моя подписка<span class="sp"></span><span class="chip ${st[1]}">${st[0]}</span></h3><div class="note" style="margin-bottom:10px">Тариф: <b>${esc(me.plan||"не указан")}</b> · доступ до: <b>${me.until?dlong(me.until):"без срока"}</b>. Продление: напиши менеджеру.</div>${payRows(me.pays)}</div>`}
 function pwCard(){
  const me=(ME&&ME.me)||{};
  const mailNote=me.mail===false?'<div class="note" style="margin-top:8px">Почтовая служба пока не подключена: письма со ссылкой сброса не отправляются, сброс делает админ.</div>':"";
@@ -927,36 +934,14 @@ function pwCard(){
 }
 const PLANS=["Пробный","Базовый","Премиум","Копитрейдинг","Менторство"];
 function subSt(u,now){if(u.blocked)return["закрыт","c-fail"];if(!u.until)return["без срока","c-gold"];if(u.until<now)return["истекла","c-fail"];const d=Math.ceil((u.until-now)/864e5);if(d<=7)return["заканчивается · "+d+" дн.","c-gold"];return["оплачено","c-fund"]}
-function payRows(L){return L&&L.length?`<div class="tbl"><table><thead><tr><th>Дата оплаты</th><th>Тариф</th><th class="r">Сумма</th><th>Период</th><th>Заметка</th></tr></thead><tbody>${L.map(p=>`<tr><td class="num">${dfmt(p.ts,true)}</td><td>${esc(p.plan||"-")}</td><td class="r num">${p.amount?money(+p.amount):"-"}</td><td class="num dim">${dfmt(p.from)} → ${dfmt(p.to)} · ${p.days} дн.</td><td style="white-space:normal">${esc(p.note||"")}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Оплат пока нет</div>'}
+function payRows(L){return L&&L.length?`<div class="tbl"><table><thead><tr><th>Дата оплаты</th><th>Тариф</th><th class="r">Сумма</th><th>Период</th><th>Заметка</th></tr></thead><tbody>${L.map(p=>`<tr><td class="num">${dlong(p.ts,true)}</td><td>${esc(p.plan||"-")}</td><td class="r num">${p.amount?money(+p.amount):"-"}</td><td class="num dim">${dlong(p.from)} → ${dlong(p.to)} · ${p.days} дн.</td><td style="white-space:normal">${esc(p.note||"")}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Оплат пока нет</div>'}
 function payForm(uid){const u=(AD.users||[]).find(x=>x.uid===uid);if(!u)return;const now=Date.now();const st=subSt(u,now);
- modal(`<h3>Оплата · ${esc(u.login)}<span class="sp"></span><button class="btn sm" data-act="closeM">Закрыть</button></h3><div class="note" style="margin-bottom:10px">Статус: <span class="chip ${st[1]}">${st[0]}</span> · тариф: ${esc(u.plan||"не указан")} · доступ до: <b>${u.until?dfmt(u.until):"без срока"}</b></div>
+ modal(`<h3>Оплата · ${esc(u.login)}<span class="sp"></span><button class="btn sm" data-act="closeM">Закрыть</button></h3><div class="note" style="margin-bottom:10px">Статус: <span class="chip ${st[1]}">${st[0]}</span> · тариф: ${esc(u.plan||"не указан")} · доступ до: <b>${u.until?dlong(u.until):"без срока"}</b></div>
  <div class="f"><label>Тариф<select id="pyPlan">${PLANS.map(x=>`<option${x===(u.plan||"Базовый")?" selected":""}>${x}</option>`).join("")}</select></label><label>Сумма, $<input id="pyAmt" type="number" min="0" step="1"></label><label>Продлить на, дней<select id="pyDays"><option value="14">14 (пробный)</option><option value="30" selected>30 (месяц)</option><option value="180">180 (6 мес)</option><option value="365">365 (год)</option><option value="90">90 (менторство)</option><option value="3650">3650 (безлимит, 10 лет)</option></select></label><label>Заметка<input id="pyNote" placeholder="например, перевод USDT"></label></div>
  <div class="row" style="margin-top:10px;gap:8px;align-items:end"><label style="flex:1">Telegram-ник (должен совпадать с ником, с которого платят в Tribute)<input id="pyTg" value="${esc(u.tg||"")}" placeholder="без @"></label><button class="btn" data-act="adTg" data-id="${uid}">Сохранить ник</button></div>
  <div class="row" style="margin-top:10px"><button class="btn pri" data-act="adPay" data-id="${uid}">Записать оплату и продлить</button></div>
  <h3 style="margin-top:16px">История оплат</h3>${payRows(u.pays)}`)}
 
-const RECO=[
- {n:"FTMO",col:"#3b82f6",t:"Официальный сайт",c:"c-fund",u:"https://ftmo.com",big:"до 90%",sz:["$10k","$25k","$50k","$100k","$200k"],lim:["Общая аллокация: до $400 000 на трейдера, любое число счетов","Instant-счёт только один"],
-  pr:[{n:"2-Step",tg:[10,5],tt:"10% + 5%",d:5,m:10,mt:"статика",days:"4",tm:"без лимита времени"},{n:"1-Step",tt:"цели и лимиты смотри на сайте"}],
-  tx:"Плата за челлендж возвращается после успеха."},
- {n:"The5ers",col:"#f97316",t:"Официальный сайт",c:"c-fund",u:"https://the5ers.com",big:"до 100%",sz:["High Stakes $2.5k–$100k","Hyper Growth $5k–$50k"],lim:["High Stakes: один счёт $100k или $50k, один $25k, на меньших размерах несколько (на сайте две версии правил, сверь)","Hyper Growth: всего до $40 000 на оценке","Bootcamp: до 4 счетов ($250k, $100k, 2×$20k)"],
-  pr:[{n:"High Stakes (2 шага)",tg:[10,5],tt:"10% + 5%",d:5,m:10,mt:"",days:"3 прибыльных",tm:"без лимита времени"},{n:"Hyper Growth (1 шаг)",tg:[10],tt:"10%",d:3,m:6,mt:"",days:"3 или без минимума",tm:"без лимита времени"},{n:"Bootcamp (3 шага)",tg:[6,6,6],tt:"6% на каждом шаге",m:5,mt:"",days:"нет",tm:"без лимита времени"}],
-  tx:"Нет активности 30 дней — счёт закрывается. Доля прибыли растёт с масштабированием счёта.",
-  nt:"Страницы The5ers местами противоречат друг другу, точные цифры смотри в личном кабинете компании перед оплатой."},
- {n:"FundedNext",col:"#a855f7",t:"Официальный сайт",c:"c-fund",u:"https://fundednext.com",big:"до 95%",sz:["Stellar $6k–$200k","Lite $5k–$200k","Instant $2k–$20k"],lim:["Общая аллокация: до $300 000 на трейдера (в части стран $50 000)","Число счетов не ограничено, лимит только по сумме"],
-  pr:[{n:"Stellar 2-Step",tg:[8,5],tt:"8% + 5%",d:5,m:10,mt:"статика",days:"5",tm:"без лимита времени"},{n:"Stellar 1-Step",tg:[10],tt:"10%",d:3,m:6,mt:"статика",days:"2",tm:"без лимита времени"},{n:"Stellar Lite",tg:[8,4],tt:"8% + 4%",d:4,m:8,mt:"статика",days:"2",tm:"без лимита времени"},{n:"Stellar Instant",tt:"без цели",m:6,mt:"трейлинг",days:"нет",tm:"без лимита времени"}],
-  tx:"Нет сделок 60 дней — счёт отключается. Доля прибыли: 80% стандарт, до 90–95% с опциями."},
- {n:"Blue Guardian",col:"#14b8a6",t:"Обзоры, цифры расходятся",c:"c-gold",u:"https://www.blueguardian.com",big:"до 90%",sz:["$5k","$10k","$25k","$50k","$100k","$200k"],
-  lim:["Фандед-счета: до $400 000 суммарно (CFD)","Futures: до 5 фандед-счетов одновременно"],
-  pr:[{n:"2-Step",tg:[8,5],tt:"8% + 4–5%",d:4.5,dt:"4–5%",m:8,mt:"",days:"3",tm:"без лимита времени"},{n:"1-Step",tg:[9],tt:"8–10%",d:4.5,dt:"4–5%",m:6,mt:"трейлинг",days:"3",tm:"без лимита времени"},{n:"Instant",tt:"без цели",d:3,m:6,mt:"трейлинг по концу дня",days:"5 дней по 0,5%",tm:"без лимита времени"}],
-  tx:"Доля прибыли 85–90%.",
-  nt:"Источники по Blue Guardian спорят друг с другом, цифры ориентировочные: проверь их на blueguardian.com перед покупкой."},
- {n:"Funding Pips",col:"#ec4899",t:"Обзоры, официальная страница недоступна",c:"c-gold",u:"https://fundingpips.com",big:"до 100%",sz:["$5k","$10k","$25k","$50k","$100k","$200k"],
-  lim:["Лимит по сумме и числу счетов уточни на сайте — официальную страницу открыть не удалось"],
-  pr:[{n:"2-Step Standard",tg:[8,5],tt:"8% + 5%",d:5,m:10,mt:"статика",days:"3",tm:"нет данных"},{n:"2-Step Pro",tg:[6,6],tt:"6% + 6%",d:3,m:6,mt:"статика",days:"0–3",tm:"нет данных"},{n:"2-Step Flex",tg:[10,8],tt:"10% + 8%",d:4,m:12,mt:"статика",days:"1",tm:"нет данных"},{n:"Zero",tt:"без цели",d:3,m:5,mt:"трейлинг",days:"7 дней по 0,25%",tm:"без лимита времени"}],
-  tx:"Доля прибыли: 60% на старте, до 100%; Zero 95%.",
-  nt:"Условия собраны по обзорам, официальную страницу правил открыть не удалось. Перед покупкой сверь всё в кабинете Funding Pips."}
-];
 const TOP10=[
  {n:"The 5%ers",lc:"#f97316",ab:"5%",cy:"Израиль",fy:2016,sc:89.4,rr:47,tp:123,po:437,tot:"$1.07M",lg:"$25.4K",av:"$2.4K",md:"$1.3K",ld:"9 дек 2026",ag:"4 дня назад",st:"ok",rg:"высокая",ri:1},
  {n:"FundedNext",lc:"#a855f7",ab:"FN",cy:"ОАЭ",fy:2022,sc:86.4,rr:54,tp:26,po:125,tot:"$136.2K",lg:"$8.2K",av:"$1.1K",md:"$724",ld:"12 дек 2026",ag:"1 день назад",st:"ok",rg:"средняя",ri:2},
@@ -977,37 +962,112 @@ const FLAG={
  "Швейцария":'<rect width="24" height="16" fill="#d52b1e"/><path d="M12 3.5v9M7.5 8h9" stroke="#fff" stroke-width="3"/>',
  "Сент-Люсия":'<rect width="24" height="16" fill="#66c0e8"/><path d="M12 2.5L17.5 13H6.5z" fill="#fff"/><path d="M12 5.5L15.5 13H8.5z" fill="#111"/><path d="M12 9.5L14 13H10z" fill="#fcd116"/>'
 };
+const P=(n,sz,fee,tg,d,m,days,tm,sp,po,x)=>({n,sz,fee,tg,d,m,days,tm,sp,po,x:x||[]});
+const RULES={
+"FTMO":{u:"https://ftmo.com",pr:[
+P("1-Step","$10K–$200K","€79 / 199 / 319 / 499 / 999","10%","3%","10% (плавающий, считается по итогам дня)","нет","без лимита","90%","каждые 14 дней",[["Консистентность","лучший день не больше 50% от прибыли за прибыльные дни"],["Возврат взноса","нет"]]),
+P("2-Step","$10K–$200K","€89 / 250 / 345 / 540 / 1080","10% + 5%","5%","10% (фиксированный)","4 дня","без лимита","до 90% (базово 80%)","каждые 14 дней",[["Возврат взноса","100% вместе с первой выплатой"]]),
+P("Instant","$5K–$100K","зависит от размера","нет цели","—","по правилам программы","нет","без лимита","90%","каждые 14 дней")],
+g:[["Советники (EA)","Свои и реплицируемые разрешены, чужие советники запрещены","ok"],["Копитрейдинг","Только между своими счетами","wr"],["Новости","Ограничение ±2 мин только на фандед Standard","wr"],["Выходные","Standard закрывает позиции до выходных, Swing — нет","wr"],["Платформы","MT4, MT5, cTrader, DXtrade"],["Плечо","Forex 1:100"],["Макс. капитал","До $400K на трейдера (Prime $600K, Supreme $1M)"],["Масштабирование","До $2M: +25% за цикл, от 4 месяцев, ≥10% прибыли, ≥2 выплат"],["Вывод","Мин. $20 банк / $50 крипто, нужен KYC"],["Бесплатный триал","14 дней"]],
+w:["Дневной лимит 3% для 1-Step найден в одном источнике — проверь перед покупкой.","Полный список недоступных стран не подтверждён — проверь свою страну."]},
+"The 5%ers":{u:"https://the5ers.com",pr:[
+P("Hyper Growth (1 этап)","$5K / $10K / $20K","$260","10%","3% (пауза, не слив)","6% (фиксированный)","нет","без лимита","50% → 75% → до 100%","первая через 14 дней, затем каждые 14",[["Рост счёта","удвоение при каждых 10% прибыли, до $4M"],["Макс. на оценке","$40K"]]),
+P("Pro Growth","$5K–$50K","по размеру","10%","3% (слив)","6% (фиксированный)","3 прибыльных дня","без лимита","75% и выше","каждые 14 дней",[["Масштабирование","до $500K"],["Макс. счетов","4"]]),
+P("High Stakes (2 этапа)","$2.5K–$100K","от ~$39","8–10% + 5%","5% (на $50K/$100K возможно 4%)","10% (в части версий 8%)","3 прибыльных дня на этап","без лимита","80% → до 100%","каждые 14 дней",[["Масштабирование","+10% за каждую цель, до $500K"],["Плечо","1:100"]]),
+P("Bootcamp (3 этапа)","до $250K","по размеру","3 × 6%","3% (пауза на фандед)","5% (на фандед 4%)","нет","без лимита","50% → 75% → 100%","каждые 14 дней",[["Стоп-лосс","обязателен"],["Нарушения","5 нарушений — закрытие счёта"],["Масштабирование","до $4M"]]),
+P("Instant Funding","по программе","по размеру","нет оценки","—","6% (фиксированный)","нет","без лимита","по программе","каждые 14 дней")],
+g:[["Советники (EA)","Свои разрешены с письменного согласия; запрещены тик-скальпинг, HFT, арбитраж, чужие советники","wr"],["Копитрейдинг","Между своими счетами (кроме Bootcamp); внешние сигналы запрещены","wr"],["Новости","Нельзя открывать сделки ±2 мин около важных новостей; брекеты запрещены","wr"],["Выходные","Можно держать","ok"],["Платформы","MT5, cTrader, TradingView"],["Вывод","Мин. прибыль $150 после доли; комиссия 3.5% на крипто/Rise, 0% кредитами Hub"],["Неактивность","Счёт истекает после 30 дней без сделок"],["Страны","Недоступны: Россия, Беларусь, Иран, Сев. Корея, Куба, Сирия, Венесуэла и др.","no"]],
+w:["Цель High Stakes на сайте указана непоследовательно (8% или 10%) — уточни перед покупкой."]},
+"FundedNext":{u:"https://fundednext.com",pr:[
+P("Stellar 2-Step","$6K–$200K","≈$35–$1 100","8% + 5%","5%","10% (фиксированный)","5 дней на этап","без лимита","80% → до 95%","первая через 21 день, затем каждые 14",[["Награда за челлендж","15% прибыли"],["Возврат взноса","с первой наградой"]]),
+P("Stellar 1-Step","$6K–$200K","≈$45–$1 100","10%","3%","6% (фиксированный)","2 дня","без лимита","80% → до 95%","первая через 5 раб. дней",[["Возврат взноса","с третьей наградой"]]),
+P("Stellar Lite","$5K–$200K","≈$30–$799","8% + 4%","4%","8% (фиксированный)","5 дней (по сайту 2)","без лимита","80% → до 95%","каждые 14 дней",[["Возврат взноса","с третьей наградой"]]),
+P("Stellar Instant","$2K–$20K","≈$36–$360","нет цели","нет","6% (плавающий)","—","без лимита","60–80%","по запросу при +5% или каждые 14 дней",[["Возврат взноса","нет"]])],
+g:[["Макс. риск","3% на сделку — иначе предупреждение и вычеты","wr"],["Советники (EA)","Разрешены на MT4/MT5","ok"],["Копитрейдинг","Между своими счетами до $300K","wr"],["Новости","Разрешены; на фандед окно ±5 мин, 40% прибыли засчитывается","wr"],["Выходные","Можно держать","ok"],["Платформы","cTrader, MT4, MT5, Match-Trader"],["Макс. капитал","$300K на трейдера; масштабирование +25% за цикл до $4M"],["Неактивность","35–60 дней без сделок — закрытие"],["Вывод","Мин. $20 / $50 (крипто)"],["Страны","Недоступны: Сев. Корея, Мьянма, Беларусь, Иран, Россия, Вьетнам; США — только не-CFD","no"]],
+w:["Разные источники расходятся по минимальным дням Stellar Lite (2 или 5) — проверь в личном кабинете FundedNext."]},
+"Funding Pips":{u:"https://fundingpips.com",pr:[
+P("2-Step Standard","$5K–$100K","≈$32–$652","8% + 5%","5% (опция 3%)","10% (фиксированный)","3 дня на этап","без лимита","Weekly 60% / Bi-weekly 80% / On Demand 100% (условия)","по выбранному плану",[["Возврат взноса","с 4-й награды"]]),
+P("2-Step Pro","$5K–$200K","по размеру","6% + 6%","3% / 6%","по программе","0","без лимита","80% weekly","каждую неделю"),
+P("2-Step Flex","$5K–$100K","по размеру","10% + 8%","4%","12% (фиксированный)","по программе","без лимита","80% или 95%","каждые 14 дней"),
+P("1-Step Flex","$5K–$100K","по размеру","12%","2–3%","12%","нет","без лимита","80%","каждые 14 дней"),
+P("Zero (инстант)","$5K–$200K","$60–$888","нет цели","3%","5% (плавающий)","7 прибыльных дней за 30 (≥0.25%)","без лимита","95%","каждые 14 дней",[["Консистентность","15%"],["Комиссия","$7 за лот"],["Открытый риск","не больше 1%"],["Новости","±10 мин — нарушение"]])],
+g:[["Советники (EA)","Чужие — только как менеджер сделок/риска; свои — с подтверждением авторства","wr"],["Копитрейдинг","Между своими счетами можно; входящее копирование запрещено","wr"],["VPN / VPS","Не разрешены","no"],["Новости","На фандед окно ±5 мин, прибыль вычитается","wr"],["Выходные","Фандед позиции закрываются на выходные (Swing — платная опция)","wr"],["Платформы","MT5, cTrader, Match-Trader (MT5 недоступен для США)"],["Плечо","Forex 1:100"],["Макс. капитал","$400K на трейдера"],["Страхование","Система Striking — триггер при 1% потерь"],["Страны","Списки расходятся: Иран, Мьянма, Сев. Корея, Сирия, Вьетнам","no"]],
+w:["Возврат взноса есть только на 2-Step Standard.","Правила и страны меняются часто — проверь актуальные в кабинете перед покупкой."]},
+"Blue Guardian":{u:"https://www.blueguardian.com",pr:[
+P("2-Step Standard","$5K–$200K","≈$32–$930","8% + 4%","4%","8% (фиксированный)","3 дня на этап (+0.5% прибыли)","без лимита","85% → до 90%","каждые 14 дней",[["Плечо","1:100 на оценке, 1:50 на фандед"],["Возврат взноса","после 4-й выплаты"]]),
+P("1-Step Standard","$5K–$200K","≈$40–$736","10% (в одном источнике 9%)","4%","6% (плавающий)","3 дня","без лимита","85% → до 90%","каждые 14 дней"),
+P("Instant","$5K–$100K","$72–$954","нет цели","3%","6% (плавающий)","5 дней","без лимита","80% → до 90%","каждые 14 дней",[["Консистентность","20%"]]),
+P("Instant Starter","$5K","по размеру","нет цели","по правилам","по правилам","—","до одной выплаты","90%","одна выплата, затем счёт закрывается",[["Макс. прибыль","$250"],["Консистентность","15%"]])],
+g:[["Советники (EA)","Свои разрешены; HFT и арбитраж запрещены","wr"],["Копитрейдинг","Источники расходятся — уточни в поддержке","wr"],["Новости","На оценке разрешены; на фандед спорно/ограничено","wr"],["Выходные","Можно держать","ok"],["Платформы","MT5, Match-Trader (TradeLocker — устаревшая)"],["Макс. капитал","До $400K; масштабирование +30% после 12% прибыли за 3 мес. до $2M"],["Защита","Guardian Shield 1–2% (Instant)"],["Неактивность","30 дней"],["Страны","Недоступны: Куба, Иран, Сирия, Афганистан, Ливия, Алжир, Сев. Корея (+Мьянма, Вьетнам по другим данным)","no"],["Фьючерсы","Отдельные программы Elite/Reserve/Zero/Direct на NinjaTrader — боты запрещены"]],
+w:["Копитрейдинг и новости на фандед описаны в источниках по-разному — проверь у компании."]},
+"Topstep":{u:"https://www.topstep.com",pr:[
+P("Trading Combine $50K","только фьючерсы","уточни на сайте","$3 000","необязательный, $1 000","$2 000 (плавающий, фиксируется на старте)","2 дня","без лимита","см. фандед-счёт XFA","после перехода на XFA",[["Контракты","до 5 мини / 50 микро"]]),
+P("Trading Combine $100K","только фьючерсы","уточни на сайте","$6 000","необязательный, $2 000","$3 000 (плавающий)","2 дня","без лимита","см. фандед-счёт XFA","после перехода на XFA",[["Контракты","до 10 мини / 100 микро"]]),
+P("Trading Combine $150K","только фьючерсы","уточни на сайте","$9 000","необязательный, $3 000","$4 500 (плавающий)","2 дня","без лимита","см. фандед-счёт XFA","после перехода на XFA",[["Контракты","до 15 мини / 150 микро"]])],
+g:[["Консистентность","Лучший день меньше 55% от цели, иначе цель растёт"],["Торговый день","17:00–15:10 по Чикаго; свинг (перенос) запрещён","wr"],["Автоторговля","Разрешена при условиях: сначала тест на практике; копиры разрешены","ok"],["Лимит Combine","Нет ограничения по числу попыток","ok"],["Возврат","Только в течение 28 дней, если не было торговли","wr"],["Аккаунт","Один профиль Topstep на человека"],["Что дальше","После Combine — Express Funded Account (XFA)"]],
+w:["Стоимость Combine и условия выплат XFA здесь не подтверждены — проверь на сайте Topstep.","Рынок: фьючерсы CME, не forex."]},
+"E8 Funding":{u:"https://e8markets.com",pr:[
+P("E8 One","$5K–$500K","по размеру","6–21% (зависит от выбранной просадки)","3–9.2%","4–14% (плавающий)","нет","без лимита","80 / 90 / 100% (выбор при покупке)","по запросу, мин. $100"),
+P("E8 Pro","$5K–$500K","по размеру","8%","2.5%","8% (фиксированный)","нет","без лимита","80% или 100%","ежедневно при прибыли ≥1%"),
+P("E8 Zero","по программе","по размеру","6%","—","3% (фиксированный)","нет","без лимита","по программе","до 5 выплат"),
+P("Signature (фьючерсы)","$25K / $50K / $100K / $150K","по размеру","6% ($1.5K–$9K)","пауза при 2%","$1K–$4K (плавающий, по итогам дня)","нет","без лимита","80%","мин. $100; между выплатами 5 прибыльных дней (≥0.3%)",[["Лучший день","до 35% прибыли"],["Макс. выплат","4, затем счёт деактивируется"],["Позиции","закрыть до 23:00 по серверу"]])],
+g:[["Советники (EA)","Свои разрешены, общие/публичные — нет","wr"],["Макс. капитал","$500K на программу на домохозяйство"],["Возврат","Только если не было сделок и прошло меньше 30 дней","wr"],["После слива","Скидка 10% на новый счёт"],["Активность","Сигнатура: торговать нужно раз в 7 дней"]],
+w:["Стоимость программ здесь не подтверждена — проверь на сайте.","Последняя найденная публичная выплата давняя (фев 2026) — репутация требует проверки."]},
+"Crypto Fund Trader":{u:"https://cryptofundtrader.com",pr:[
+P("2-Step","$5K–$200K","$58 / 110 / 240 / 389 / 660 / 1 250","8% + 5%","5%","10% (фиксированный)","0–5 (источники расходятся)","без лимита","80% (до 90% при условиях)","каждые 14 дней"),
+P("1-Step Classic","по программе","$59–$1 999","10%","3%","6% (фиксированный)","по программе","без лимита","80%","каждые 14 дней"),
+P("1-Step Pro","по программе","$39–$1 299","12%","3%","5%","по программе","без лимита","80%","каждые 14 дней"),
+P("1-Step Turbo","по программе","$25–$849","9%","3%","3%","по программе","без лимита","80%","каждые 14 дней")],
+g:[["Советники (EA)","Ограничены: HFT и автоматический новостной скальпинг запрещены","wr"],["Макс. капитал","$300K суммарно"],["Возврат","Нет (14 дней на отмену неиспользованной покупки)","wr"]],
+w:["Источник сообщает: в авг 2024 швейцарский регулятор FINMA предупреждал компанию, у швейцарского юрлица нет лицензии — единственный источник, проверь сам.","Минимум торговых дней в источниках различается."]},
+"EquityEdge":{u:"https://equityedge.io",pr:[
+P("1-Step Legacy","$2.5K–$100K","≈$9–$675","10%","4%","6% (плавающий)","2 дня","без лимита","80% (VIP 90%)","каждые 14 дней"),
+P("1-Step Swift","$2.5K–$100K","по размеру","8%","3%","5% (плавающий)","по программе","без лимита","80% (VIP 90%)","каждые 14 дней"),
+P("1-Step Flagship","$2.5K–$200K","по размеру","10%","4%","6%","по программе","без лимита","80% (VIP 90%)","каждые 14 дней"),
+P("2-Step Legacy","$2.5K–$100K","по размеру","10% + 5%","5%","10% (фиксированный)","2 дня","без лимита","80% (VIP 90%)","каждые 14 дней"),
+P("2-Step Flagship","$2.5K–$200K","по размеру","8% + 5%","4%","10%","3 дня","без лимита","80% (VIP 90%)","каждые 14 дней"),
+P("Instant","$2.5K–$300K","по размеру","нет цели","3%","5% (плавающий)","—","без лимита","90%","каждые 14 дней")],
+g:[["Советники (EA)","НЕ разрешены","no"],["Копитрейдинг","НЕ разрешён","no"],["Новости","Окна ±2 / ±5 / ±8 мин в зависимости от программы","wr"],["Выходные","Instant — нельзя держать; остальные по правилам","wr"],["Платформы","MatchTrader, MT5"],["Макс. капитал","$200K (Flagship), Legacy+Swift вместе $100K"],["Масштабирование","+20 / 30 / 40% по уровням (VIP ×2)"],["Возврат","Нет","no"],["Неактивность","30 дней (Instant)"],["Сброс дня","22:00 по Лондону"]],
+w:["Советники и копиры запрещены — для автоматической торговли не подходит."]},
+"SpiceProp":{u:"https://spiceprop.com",pr:[
+P("1-Step","€10K–€75K","€129–€559","10%","4%","11%","3 прибыльных дня","без лимита","80%","каждые 14 дней"),
+P("2-Step","€6K–€150K","по размеру","7.5% + 5%","5.5% / 4.5%","11%","по программе","без лимита","80%","каждые 14 дней"),
+P("2-Step Pro","€300K","€1 499–€1 573","7.5% + 5%","по программе","по программе","по программе","без лимита","80–90% (Hot-Seat 90%)","каждые 7 дней (Hot-Seat)"),
+P("3-Step","€15K–€120K","по размеру","4% / 6% / 6%","3%","7%","по программе","без лимита","80%","каждые 14 дней"),
+P("Instant","€1K–€40K","по размеру","нет цели","2.5%","5% или 8%","—","без лимита","60% (в части данных 50–80%)","каждые 14 дней")],
+g:[["Первая выплата","Нужно 4 прибыльных дня по 0.5%","wr"],["Советники (EA)","Разрешены, но мартингейл и сетка запрещены; 80%+ однонаправленных сделок запрещено","wr"],["Риск на фандед","Не больше 2% на идею","wr"],["Платформы","MT5 (cTrader по одному источнику)"],["Страны","Недоступны: США, Вьетнам (+Канада и др.)","no"],["Штаб","Прага; названия программ в источниках расходятся"]],
+w:["Условия возврата в источниках противоречат друг другу.","Последняя публичная выплата давняя (ноя 2026), данные по компании неполные — проверь."]}
+};
 const LOGO={"FTMO":"ftmo","The 5%ers":"the5ers","Topstep":"topstep","E8 Funding":"e8","SpiceProp":"spiceprop","Funding Pips":"fundingpips","Crypto Fund Trader":"cft","FundedNext":"fundednext","Blue Guardian":"blueguardian","EquityEdge":"equityedge"};
 const JPG={fundednext:1,blueguardian:1,equityedge:1};
 const SITE={"Topstep":"https://www.topstep.com","E8 Funding":"https://e8markets.com","Crypto Fund Trader":"https://cryptofundtrader.com","SpiceProp":"https://spiceprop.com"};
 function flag(cy){return FLAG[cy]?`<svg class="flg" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true">${FLAG[cy]}</svg>`:""}
 function logo(f,big){const k=LOGO[f.n];return `<span class="lgo${big?" big":""}" style="--lc:${f.lc}">${esc(f.ab)}${k?`<img src="/logos/${k}.${k==="cft"?"svg":JPG[k]?"jpg":"png"}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`}
+const TONE={ok:"c-fund",no:"c-fail",wr:"c-warn"};
 function recoProg(f){
- UI.rp=UI.rp||{};
- const bar=(v,cl)=>`<div class="pbr ${cl||""}"><i style="width:${Math.max(3,Math.min(100,v/12*100))}%"></i></div>`;
- const sel=Math.min(UI.rp[f.n]||0,f.pr.length-1),p=f.pr[sel];
- const tabs=f.pr.length>1?`<select class="psel" data-rpp="${esc(f.n)}">${f.pr.map((x,j)=>`<option value="${j}"${j===sel?" selected":""}>${esc(x.n)}</option>`).join("")}</select>`:`<div class="pnm">${esc(p.n)}</div>`;
- const tgv=p.tg?p.tg.reduce((a,b)=>a+b,0)*0.75:0;
- const row=(l,v,cl,b)=>`<div class="pkv"><span>${l}</span><b class="num ${cl||""}">${v}</b></div>${b||""}`;
+ UI.rp=UI.rp||{};const R=RULES[f.n];if(!R)return"";
+ const sel=Math.min(UI.rp[f.n]||0,R.pr.length-1),p=R.pr[sel];
+ const tabs=R.pr.length>1?`<select class="psel" data-rpp="${esc(f.n)}">${R.pr.map((x,j)=>`<option value="${j}"${j===sel?" selected":""}>${esc(x.n)}</option>`).join("")}</select>`:`<div class="pnm">${esc(p.n)}</div>`;
+ const row=(l,v,cl)=>`<div class="pkv"><span>${l}</span><b class="${cl||""}">${esc(v)}</b></div>`;
+ const grp=(t,rows)=>`<div class="pgp"><h5>${t}</h5>${rows}</div>`;
  return `<div class="ptabs">${tabs}</div>`+
-  row("Цель",esc(p.tt),"up",p.tg?`<div class="pbr"><i style="width:${Math.min(100,tgv/12*100)}%"></i></div>`:"")+
-  (p.d!=null?row("Дневной лимит","−"+esc(p.dt||p.d+"%"),"dn",bar(p.d,"ng")):row("Дневной лимит","нет",""))+
-  (p.m!=null?row("Общий лимит"+(p.mt?" · "+esc(p.mt.indexOf("трейл")===0?"плавающий":"фиксированный"):""),"−"+p.m+"%","dn",bar(p.m,"ng")):"")+
-  (p.days?row("Минимум дней",esc(p.days),"")+row("Время на цель",esc(p.tm||""),""):"");
+  grp("Как пройти",row("Цель",p.tg,"up")+row("Дневной лимит",p.d,"dn")+row("Общий лимит",p.m,"dn")+row("Мин. дней",p.days)+row("Время на цель",p.tm))+
+  grp("Деньги",row("Размеры счетов",p.sz)+row("Стоимость",p.fee)+row("Доля трейдера",p.sp,"up")+row("Выплаты",p.po)+p.x.map(r=>row(r[0],r[1])).join(""));
 }
+function recoGen(f){const R=RULES[f.n];if(!R)return"";
+ return `<div class="cs"><h4>Общие правила</h4>${R.g.map(r=>`<div class="pkv"><span>${esc(r[0])}</span><b>${r[2]?`<span class="chip ${TONE[r[2]]}">${esc(r[1])}</span>`:esc(r[1])}</b></div>`).join("")}${R.w&&R.w.length?`<div class="rbox wbx"><b>Обрати внимание</b>${R.w.map(x=>`<div>${esc(x)}</div>`).join("")}</div>`:""}</div>`}
 function topCard(){
  const st=(l,v,cl)=>`<div class="ps"><span class="dim">${l}</span><b class="num ${cl||""}">${v}</b></div>`;
  const items=TOP10.map((f,i)=>{
-  const fi=f.ri>=0?RECO[f.ri]:null,open=UI.tp===i,url=fi?fi.u:SITE[f.n];
+  const R=RULES[f.n],open=UI.tp===i,url=R?R.u:SITE[f.n];
   const head=`<div class="cch" data-act="pkT" data-v="${i}" role="button" aria-expanded="${open}"><span class="tn">${i+1}</span>${logo(f)}<div class="cnm"><b>${esc(f.n)}</b><span class="dim">${flag(f.cy)}<span>${f.cy?esc(f.cy):"страна не указана"}${f.fy?" · с "+f.fy+" года":""}</span></span></div><div class="cpd"><span class="dim">выплачено</span><b class="num up">${esc(f.tot)}</b></div><div class="csc"><span class="stx">★</span><b class="num">${f.sc}</b></div><span class="chv">${open?"▴":"▾"}</span></div>`;
   let body="";
   if(open){
-   const cond=fi?`<div class="cs"><h4>Условия программ</h4>${recoProg(fi)}<div class="pkv"><span>Советники (EA)</span><span class="chip c-fund">разрешены</span></div>${fi.lim?`<div class="rbox"><b>Допустимые суммы</b>${fi.lim.map(x=>`<div>${esc(x)}</div>`).join("")}</div>`:""}${fi.tx?`<div class="rbox">${esc(fi.tx)}</div>`:""}${fi.nt?`<div class="rn dim">${esc(fi.nt)}</div>`:""}</div>`:`<div class="cs"><h4>Условия программ</h4><div class="empty" style="text-align:left;padding:4px 0">Условия этой компании мы пока не разбирали. Смотри официальный сайт.</div></div>`;
    const stats=`<div class="cs"><h4>Статистика выплат</h4><div class="pgr">${st("Всего выплачено",esc(f.tot),"up")}${st("Трейдеров получили выплаты",f.tp)}${st("Всего выплат",f.po)}${st("Повторные выплаты",f.rr+"%")}${st("Крупнейшая выплата",esc(f.lg))}${st("Средняя · медиана",esc(f.av)+" · "+esc(f.md))}</div>${f.rg?`<div class="pkv" style="margin-top:8px"><span>Регулярность выплат</span><b>${f.rg}</b></div>`:""}<div class="rn dim" style="margin-top:8px">Повторные выплаты — доля трейдеров, получивших две и больше выплат. Оценка ${f.sc} из 100.</div></div>`;
-   body=`<div class="ccb"><div class="cgr">${cond}${stats}</div>${url?`<div class="row"><a class="btn sm pri" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">Перейти на сайт</a></div>`:""}</div>`;
+   body=`<div class="ccb"><div class="cgr"><div class="cs"><h4>Программы и условия</h4>${recoProg(f)}</div><div>${recoGen(f)}${stats}</div></div>${url?`<div class="row"><a class="btn sm pri" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">Перейти на сайт</a></div>`:""}</div>`;
   }
   return `<div class="cc${open?" open":""}" id="pc-${i}">${head}${body}</div>`}).join("");
- return `<div class="card pfc" data-k="top10"><div class="pfh"><span class="pfw">PROP FIRMS</span><h3>Топ-10 проп-компаний<span class="sp"></span><span class="rs">Trading Pride · 13.12.2026</span></h3></div><div class="note" style="margin-bottom:14px">Компании, которые чаще всего подтверждают реальные выплаты трейдерам. Нажми на компанию, чтобы увидеть условия программ и статистику выплат. Цели и лимиты даны в процентах от начального баланса: дневной лимит — сколько можно потерять за день, общий — за всё время. Условия меняются, перед оплатой проверь их на официальном сайте. Это справка, а не инвестиционная рекомендация.</div><div class="cl">${items}</div></div>`;
+ return `<div class="card pfc" data-k="top10"><div class="pfh"><span class="pfw">PROP FIRMS</span><h3>Топ-10 проп-компаний<span class="sp"></span><span class="rs">Данные собраны 14 дек 2026</span></h3></div><div class="note" style="margin-bottom:14px">Нажми на компанию — увидишь все программы, лимиты, деньги и общие правила прямо здесь. Лимиты даны в процентах от начального баланса: дневной — сколько можно потерять за день, общий — за всё время. Источники иногда расходятся — такие места отмечены в «Обрати внимание». Условия меняются: данные собраны 14.12.2026. Это справка, а не инвестиционная рекомендация.</div><div class="cl">${items}</div></div>`;
 }
 function recoCard(){return topCard()}
 function vAd(){
@@ -1024,9 +1084,9 @@ function vAd(){
  const fb=(k,arr)=>arr.map(([v,t])=>`<button class="btn sm${(AF[k]||"")===v?" on":""}" data-act="adF" data-k="${k}" data-v="${v}">${t}</button>`).join("");
  const sel=(k,lab,arr)=>`<label class="fsl"><span>${lab}</span><select data-adf="${k}">${arr.map(([v,t])=>`<option value="${v}"${(AF[k]||"")===v?" selected":""}>${t}</option>`).join("")}</select></label>`;
  const fbar=`<div class="fgrid">${sel("p","Тариф",[["","Все"],["prem","Премиум"],["base","Базовый"],["oth","Другие"],["none","Без тарифа"]])}${sel("e","Срок подписки",[["","Все"],["exp","Закончилась"],["tom","Завтра"],["soon","До 7 дней"],["ok","Больше 7 дней"],["nolim","Без срока"],["blk","Закрыт"]])}${sel("r","Регистрация",[["","Все"],["1","Сегодня"],["7","7 дней"],["30","30 дней"],["90","90 дней"]])}${sel("s","Сортировка",[["reg","Новые сверху"],["exp","По дате окончания"]])}</div><div class="dim" style="font-size:12px;margin:2px 0 8px">Показано ${lst.length} из ${rows0.length}</div>`;
- const us=lst.map(u=>{const ec=ecat(u),d=dleft(u),pc=pcat(u);const rc={blk:"ur-fail",exp:"ur-fail",tom:"ur-soon",wk:"ur-wk",ok:"ur-ok",nolim:""}[ec];const xc={blk:"ex-fail",exp:"ex-fail",tom:"ex-soon",wk:"ex-wk",ok:"ex-ok",nolim:"ex-wk"}[ec];const xt={blk:"закрыт",exp:"закончилась "+dfmt(u.until),tom:d<=0?"заканчивается сегодня":"заканчивается завтра",wk:"осталось "+d+" дн.",ok:"осталось "+d+" дн.",nolim:"без срока"}[ec];
-  return `<tr class="${rc}"><td>${esc(u.login)}${u.name?" · "+esc(u.name):""}<div class="dim" style="font-size:11px">${esc(u.email||"")}${u.tg?" · @"+esc(u.tg):""}${u.auto?" · автооплата":""}</div><div class="dim" style="font-size:11px">регистрация ${u.created?dfmt(u.created):"-"}</div></td><td><span class="pb pb-${pc==="prem"?"prem":pc==="base"?"base":"oth"}">${esc(u.plan||"тариф не указан")}</span><div style="margin-top:6px"><span class="ex ${xc}">${xt}</span></div><div class="num dim" style="font-size:11px;margin-top:4px">до ${u.until?dfmt(u.until):"-"} · ${u.pays&&u.pays.length?"оплата "+dfmt(u.pays[0].ts)+(u.pays[0].amount?" · "+money(+u.pays[0].amount):""):"оплат нет"}</div></td><td class="num dim">${u.last?dfmt(u.last,true):"не заходил"}</td><td class="num dim">${(u.logins||[]).join(", ")||"-"}</td><td class="r"><button class="btn sm pri" data-act="adPayF" data-id="${u.uid}">Оплата / продлить</button> <button class="btn sm" data-act="adReset" data-id="${u.uid}">Сброс пароля</button> <button class="btn sm" data-act="adBlock" data-id="${u.uid}" data-v="${u.blocked?0:1}">${u.blocked?"Открыть доступ":"Закрыть доступ"}</button> <button class="btn sm dn" data-act="adUserDel" data-id="${u.uid}">✕</button></td></tr>`}).join("");
- const cs=(AD.codes||[]).filter(c=>!c.used).map(c=>`<tr><td>${esc(c.note||"без пометки")}${c.reset?' <span class="chip c-gold">сброс</span>':""}</td><td class="num dim">до ${dfmt(c.exp)}${c.exp<now?" · истёк":""}</td><td class="r"><button class="btn sm dn" data-act="adCodeDel" data-id="${c.h}">Отозвать</button></td></tr>`).join("");
+ const us=lst.map(u=>{const ec=ecat(u),d=dleft(u),pc=pcat(u);const rc={blk:"ur-fail",exp:"ur-fail",tom:"ur-soon",wk:"ur-wk",ok:"ur-ok",nolim:""}[ec];const xc={blk:"ex-fail",exp:"ex-fail",tom:"ex-soon",wk:"ex-wk",ok:"ex-ok",nolim:"ex-wk"}[ec];const xt={blk:"закрыт",exp:"закончилась "+dlong(u.until),tom:d<=0?"заканчивается сегодня":"заканчивается завтра",wk:"осталось "+d+" дн.",ok:"осталось "+d+" дн.",nolim:"без срока"}[ec];
+  return `<tr class="${rc}"><td>${esc(u.login)}${u.name?" · "+esc(u.name):""}<div class="dim" style="font-size:11px">${esc(u.email||"")}${u.tg?" · @"+esc(u.tg):""}${u.auto?" · автооплата":""}</div><div class="dim" style="font-size:11px">регистрация ${u.created?dlong(u.created):"-"}</div></td><td><span class="pb pb-${pc==="prem"?"prem":pc==="base"?"base":"oth"}">${esc(u.plan||"тариф не указан")}</span><div style="margin-top:6px"><span class="ex ${xc}">${xt}</span></div><div class="num dim" style="font-size:11px;margin-top:4px">до ${u.until?dlong(u.until):"-"} · ${u.pays&&u.pays.length?"оплата "+dlong(u.pays[0].ts)+(u.pays[0].amount?" · "+money(+u.pays[0].amount):""):"оплат нет"}</div></td><td class="num dim">${u.last?dlong(u.last,true):"не заходил"}</td><td class="num dim">${(u.logins||[]).join(", ")||"-"}</td><td class="r"><button class="btn sm pri" data-act="adPayF" data-id="${u.uid}">Оплата / продлить</button> <button class="btn sm" data-act="adReset" data-id="${u.uid}">Сброс пароля</button> <button class="btn sm" data-act="adBlock" data-id="${u.uid}" data-v="${u.blocked?0:1}">${u.blocked?"Открыть доступ":"Закрыть доступ"}</button> <button class="btn sm dn" data-act="adUserDel" data-id="${u.uid}">✕</button></td></tr>`}).join("");
+ const cs=(AD.codes||[]).filter(c=>!c.used).map(c=>`<tr><td>${esc(c.note||"без пометки")}${c.reset?' <span class="chip c-gold">сброс</span>':""}</td><td class="num dim">до ${dlong(c.exp)}${c.exp<now?" · истёк":""}</td><td class="r"><button class="btn sm dn" data-act="adCodeDel" data-id="${c.h}">Отозвать</button></td></tr>`).join("");
  return `<div class="grid2"><div class="col">${code}<div class="card" data-k="adn"><h3>Выдать код доступа</h3><div class="f" style="align-items:end"><label>Кому / пометка<input id="adNote" placeholder="например, Алексей"></label><label>Код действует, дней<input id="adDays" type="number" value="14" min="1" max="90"></label><label>Доступ, дней (0 = без срока)<input id="adAcc" type="number" value="30" min="0" max="3650"></label></div><div class="row" style="margin-top:10px"><button class="btn pri" data-act="adNew">Создать код</button></div></div>
  <div class="card" data-k="adc"><h3>Неиспользованные коды</h3>${cs?`<div class="tbl"><table><tbody>${cs}</tbody></table></div>`:'<div class="empty">Нет</div>'}</div></div></div>
  <div class="card" data-k="adu" style="margin-top:14px"><h3>Участники</h3>${fbar}${us?`<div class="tbl"><table class="utb"><thead><tr><th>Логин / email</th><th>Доступ до</th><th>Был</th><th>MT5</th><th></th></tr></thead><tbody>${us}</tbody></table></div>`:'<div class="empty">Пока никого</div>'}</div>`;
@@ -1117,27 +1177,31 @@ function modal(html){$("#mBody").innerHTML=html;$("#modal").hidden=false}
 function closeM(){$("#modal").hidden=true;$("#mBody").innerHTML=""}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});
 const tsToInput=ts=>{if(!ts)return"";const d=new Date(ts);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
-function accForm(a){const isNew=!a;a=a||{co:S.companies[0].id,kind:UI.newKind||"challenge",size:10000,phase:1,status:"active",mode:"ea",cost:0,login:"",name:""};
+const XCO=[{id:"topstep",name:"Topstep",p1:6,p2:5,daily:3,max:3,minDays:2,split:90,eaMax:150000,sizes:[50000,100000,150000]},{id:"e8",name:"E8 Funding",p1:8,p2:5,daily:5,max:8,minDays:0,split:80,eaMax:500000,sizes:[5000,10000,25000,50000,100000]},{id:"spiceprop",name:"SpiceProp",p1:7.5,p2:5,daily:5,max:11,minDays:0,split:80,eaMax:150000,sizes:[6000,15000,30000,75000,150000]},{id:"fundingpips",name:"Funding Pips",p1:8,p2:5,daily:5,max:10,minDays:3,split:80,eaMax:200000,sizes:[5000,10000,25000,50000,100000]},{id:"cft",name:"Crypto Fund Trader",p1:8,p2:5,daily:5,max:10,minDays:0,split:80,eaMax:200000,sizes:[5000,10000,25000,50000,100000]},{id:"equityedge",name:"EquityEdge",p1:8,p2:5,daily:4,max:10,minDays:3,split:80,eaMax:200000,sizes:[2500,5000,10000,25000,50000,100000]}];
+function accForm(a){const isNew=!a;a=a||{co:UI.newCo||S.companies[0].id,kind:UI.newKind||"challenge",size:10000,phase:1,status:"active",mode:"manual",cost:0,login:"",name:""};
  const o=(v,t,c)=>`<option value="${v}"${String(v)===String(c)?" selected":""}>${t}</option>`;
+ const pers=a.kind==="personal";const have=new Set(S.companies.map(c=>c.id));const brokers=[...new Set(S.accounts.filter(x=>x.co==="personal"&&x.broker).map(x=>x.broker))];
  modal(`<h3>${isNew?"Новый счёт":"Счёт "+esc(accName(a))}</h3><form id="fAcc"><div class="f">
- <label>Раздел<select name="kind">${o("challenge","Челлендж",a.kind)}${o("funded","Фандед",a.kind)}${o("personal","Личный",a.kind)}</select></label>
- <label>Компания / брокер<select name="co">${S.companies.map(c=>o(c.id,esc(c.name),a.co)).join("")}${o("personal","Брокер (личный)",a.co)}</select></label>
- <label>Размер, $<input name="size" type="number" step="100" value="${a.size}"></label>
- <label>Этап<select name="phase">${o(1,"1",a.phase)}${o(2,"2",a.phase)}${o(3,"фандед",a.phase)}</select></label>
+ <label>Раздел<select name="kind">${o("challenge","Челлендж",a.kind)}${o("funded","Фандед",a.kind)}${o("personal","Личный депозит",a.kind)}</select></label>
+ <label id="lCo"${pers?' style="display:none"':""}>Проп-компания<select name="co">${S.companies.map(c=>o(c.id,esc(c.name),a.co)).join("")}${XCO.filter(c=>!have.has(c.id)).map(c=>o(c.id,esc(c.name),a.co)).join("")}</select></label>
+ <label id="lBr"${pers?"":' style="display:none"'}>Брокер (название)<input name="broker" list="brl" value="${esc(a.broker||"")}" placeholder="напиши название брокера"><datalist id="brl">${brokers.map(b=>`<option value="${esc(b)}">`).join("")}</datalist></label>
+ <label>Размер депозита, $<input name="size" type="number" step="100" value="${a.size}"></label>
+ <label id="lPh"${pers?' style="display:none"':""}>Этап<select name="phase">${o(1,"1",a.phase)}${o(2,"2",a.phase)}${o(3,"фандед",a.phase)}</select></label>
  <label>Статус<select name="status">${o("planned","план",a.status)}${o("active","активен",a.status)}${o("failed","слит",a.status)}${o("closed","закрыт",a.status)}</select></label>
  <label>Торговля<select name="mode">${o("ea","советник",a.mode)}${o("manual","вручную / сигналы",a.mode)}</select></label>
  <label>Логин MT5<input name="login" value="${esc(a.login||"")}"></label>
  <label>Подпись<input name="name" value="${esc(a.name||"")}" placeholder="напр. #2"></label>
  <label>Стоимость, $<input name="cost" type="number" step="1" value="${a.cost||0}"></label>
- <label>Стартовый баланс, $<input name="startBal" type="number" step="1" value="${a.startBal||a.size}"></label>
- <label>Начало этапа<input name="phaseStart" type="date" value="${tsToInput(a.phaseStart||a.start||Date.now())}"></label>
- <label>Дата покупки (план)<input name="planAt" type="date" value="${tsToInput(a.planAt)}"></label>
+ <label id="lDt"><span id="lDtT"></span><input name="dt" type="date" value="${tsToInput(a.status==='planned'?(a.planAt||Date.now()):(a.phaseStart||a.start||Date.now()))}"></label>
  <label>Цель вывода, % (пусто = общая)<input name="wd" type="number" step="0.1" value="${a.wd??""}"></label>
  <label>Баланс вручную, $<input name="balManual" type="number" step="0.01" value="${a.balManual??""}" placeholder="если нет советника"></label>
  </div><div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" data-act="closeM">Отмена</button><span class="sp" style="flex:1"></span>${isNew?"":`<button class="btn dn" type="button" data-act="delAcc" data-id="${a.id}">Удалить счёт</button>`}</div></form>`);
+ const fA=$("#fAcc"),lbl=()=>{const k=fA.kind.value,st=fA.status.value;$("#lDtT").textContent=st==="planned"?"Дата покупки":k==="personal"?"Начало торговли":"Начало этапа"};lbl();fA.status.addEventListener("change",lbl);fA.kind.addEventListener("change",lbl);
+ $("#fAcc").querySelector('[name=kind]').onchange=e=>{const p=e.target.value==="personal";$("#lCo").style.display=p?"none":"";$("#lPh").style.display=p?"none":"";$("#lBr").style.display=p?"":"none"};
  $("#fAcc").onsubmit=e=>{e.preventDefault();const F=Object.fromEntries(new FormData(e.target));
-  const x=isNew?{id:uid(),start:Date.now()}:a;
-  Object.assign(x,{kind:F.kind,co:F.kind==="personal"&&F.co!=="personal"?F.co:F.co,size:num(F.size),phase:+F.phase,status:F.status,mode:F.mode,login:F.login.trim(),name:F.name.trim(),cost:num(F.cost),startBal:num(F.startBal)||num(F.size),phaseStart:F.phaseStart?Date.parse(F.phaseStart):Date.now(),planAt:F.planAt?Date.parse(F.planAt):null,wd:F.wd===""?null:num(F.wd)});
+  const x=isNew?{id:uid(),start:Date.now()}:a;const oldSize=+x.size,oldSb=+x.startBal;
+  if(F.kind==="personal"){F.co="personal";x.broker=(F.broker||"").trim();F.phase=1}else{delete x.broker;const xc=XCO.find(c=>c.id===F.co);if(xc&&!S.companies.some(c=>c.id===F.co))S.companies.push(Object.assign({},xc))}
+  Object.assign(x,{kind:F.kind,co:F.co,size:num(F.size),phase:+F.phase,status:F.status,mode:F.mode,login:F.login.trim(),name:F.name.trim(),cost:num(F.cost),startBal:(!isNew&&oldSb&&num(F.size)===oldSize)?oldSb:num(F.size),phaseStart:F.status!=="planned"&&F.dt?Date.parse(F.dt):(x.phaseStart||Date.now()),planAt:F.status==="planned"&&F.dt?Date.parse(F.dt):(x.planAt||null),wd:F.wd===""?null:num(F.wd)});
   if(F.balManual!==""){x.balManual=num(F.balManual);x.balManualTs=Date.now()}else{delete x.balManual}
   if(x.kind==="funded")x.phase=3;
   if(isNew){S.accounts.push(x);logEv("Добавлен счёт "+accName(x))}
@@ -1246,11 +1310,12 @@ case"setOwner":{const l=($("#pwLogin")||{}).value||(ME.me&&ME.me.login)||"",em=(
  case"mt5":mt5Modal(id);break;
  case"mt5chk":mt5Check(b);break;
  case"cp":{const v=b.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast("Скопировано")).catch(()=>{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const g=getSelection();g.removeAllRanges();g.addRange(r);toast("Выдели и скопируй (Ctrl+C)")})}break;
- case"newAcc":UI.newKind=b.dataset.kind||"challenge";accForm(null);break;
+ case"newAcc":UI.newKind=b.dataset.kind||"challenge";UI.newCo=b.dataset.co||null;accForm(null);break;
  case"edit":accForm(a);break;
+ case"dep":{modal(`<h3>Пополнение · ${esc(accName(a))}</h3><form id="fDep"><div class="f"><label>Сумма, $ (для вывода — со знаком минус)<input name="amt" type="number" step="0.01" required></label><label>Дата<input name="dt" type="date" value="${tsToInput(Date.now())}"></label></div><div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Добавить</button><button class="btn" type="button" data-act="closeM">Отмена</button></div></form>`);$("#fDep").onsubmit=e=>{e.preventDefault();const F=Object.fromEntries(new FormData(e.target));const v=num(F.amt);if(!v)return;(a.dep=a.dep||[]).push({ts:F.dt?Date.parse(F.dt):Date.now(),amt:v});logEv((v>0?"Пополнение ":"Вывод ")+accName(a)+": "+money(Math.abs(v)));closeM();save()}}break;
  case"delAcc":{if(b.dataset.c!=="1"){armBtn(b,"Точно удалить?");break}const u0=U0();S.accounts=S.accounts.filter(x=>x.id!==id);S.trades=S.trades.filter(t=>t.acc!==id);logEv("Удалён счёт");closeM();save();offerUndo(u0,"Счёт удалён")}break;
  case"bought":{const u0=U0();a.status="active";a.start=a.phaseStart=Date.now();logEv("Куплен "+accName(a));save();accForm(a);offerUndo(u0,"Счёт отмечен как купленный")}break;
- case"pass":{if(b.dataset.c!=="1"){armBtn(b,"Подтвердить");break}const u0=U0();
+ case"pass":{const u0=U0();
   if(a.phase!==2){a.phase=2;a.phaseStart=Date.now();a.balManual=null;logEv(accName(a)+": этап 1 пройден → этап 2");save();accForm(a);offerUndo(u0,"Этап 1 пройден. Впиши новый логин MT5, если выдали новый счёт")}
   else{a.kind="funded";a.phase=3;a.phaseStart=a.cycleStart=Date.now();a.balManual=null;logEv(accName(a)+": челлендж пройден → фандед");save();accForm(a);offerUndo(u0,"Фандед! Цель - вывод +"+S.set.wd+"%")}}break;
  case"fail":{if(b.dataset.c!=="1"){armBtn(b,"Точно слит?");break}const u0=U0();a.status="failed";a.endAt=Date.now();logEv(accName(a)+": слит");save();offerUndo(u0,"Счёт отмечен как слитый")}break;
