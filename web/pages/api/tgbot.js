@@ -67,7 +67,10 @@ const slotTag = (cat) => (cat === 'news' ? ' · утро 10:00' : cat === 'poll'
 const draftKb = (id, d) => ({ inline_keyboard: [[{ text: '✅ Опубликовать' + slotTag(d && d.cat), callback_data: 'ap:' + id }], (d && d.poll ? [] : [{ text: '🖼 Другая картинка', callback_data: 'pc:' + id }]).concat([{ text: '❌ Отклонить', callback_data: 'rj:' + id }])] });
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const htmlText = (t) => { const i = t.indexOf('\n'); return i < 0 ? '<b>' + esc(t) + '</b>' : '<b>' + esc(t.slice(0, i)) + '</b>' + esc(t.slice(i)); };
-async function send(chat, text, kb) { return tg('sendMessage', { chat_id: chat, text: text.slice(0, 4000), reply_markup: kb || MENU }); }
+async function send(chat, text, kb, mid) {   // mid: правим то же сообщение (разделы меню сворачиваются, а не копятся); если не вышло (например, это фото), шлём новое
+  if (mid) { const r = await tg('editMessageText', { chat_id: chat, message_id: mid, text: text.slice(0, 4000), reply_markup: kb || MENU }); if (r && (r.ok || /not modified/i.test(String(r.description || '')))) return r; }
+  return tg('sendMessage', { chat_id: chat, text: text.slice(0, 4000), reply_markup: kb || MENU });
+}
 
 async function showDrafts(chat, data) {
   const pend = Object.keys(data || {}).filter((id) => data[id].status === 'pending').sort();
@@ -79,13 +82,13 @@ async function showDrafts(chat, data) {
     else await tg('sendMessage', { chat_id: chat, text: `Черновик ${id} · ${CAT[data[id].cat] || data[id].cat}\n\n${data[id].text}`.slice(0, 4000), reply_markup: kb });
   }
 }
-async function showSources(chat) {
+async function showSources(chat, mid) {
   const { data } = await readJson('channel_poster/sources.json', {}, 'main');
   const ch = (data && data.channels) || [];
   const groups = { news: '📰 Новости', analysis: '🔎 Аналитика', edu: '🎓 Обучение', humor: '😄 Юмор' };
   let s = `📚 Каналы-источники тем (${ch.length})\nТексты не копируются: из них берутся только темы и факты.\n`;
   Object.keys(groups).forEach((g) => { const l = ch.filter((c) => c.cat === g); if (l.length) s += `\n${groups[g]}\n` + l.map((c) => `• @${c.u}${c.reach_pct ? ' · охват ' + c.reach_pct + '%' : ''}`).join('\n') + '\n'; });
-  return send(chat, s, BACK);
+  return send(chat, s, BACK, mid);
 }
 async function generate(chat, only) {
   const repo = process.env.GH_REPO || 'turop0001/Trading-Pride';
@@ -102,16 +105,16 @@ async function swapPic(chat, mid, id) {
   return r.status === 204;
 }
 
-async function menuAction(chat, act) {
-  if (act === 'menu') return send(chat, '📋 Главное меню', MENU);
-  if (act === 'help') return send(chat, HELP, BACK);
-  if (act === 'src') return showSources(chat);
+async function menuAction(chat, act, mid) {
+  if (act === 'menu') return send(chat, '📋 Главное меню', MENU, mid);
+  if (act === 'help') return send(chat, HELP, BACK, mid);
+  if (act === 'src') return showSources(chat, mid);
   if (act === 'gen') return generate(chat);
-  if (act === 'shot') return send(chat, '📸 Пришли скрин сделки из MT5 или кабинета проп-компании одним фото, можно с короткой подписью (например «лучшая сделка недели, +2R»). Текст поста я напишу сам и пришлю черновик на подтверждение.\n\n⚠️ Перед отправкой обрежь скрин: на нём не должно быть баланса, номера счёта и логина.', BACK);
+  if (act === 'shot') return send(chat, '📸 Пришли скрин сделки из MT5 или кабинета проп-компании одним фото, можно с короткой подписью (например «лучшая сделка недели, +2R»). Текст поста я напишу сам и пришлю черновик на подтверждение.\n\n⚠️ Перед отправкой обрежь скрин: на нём не должно быть баланса, номера счёта и логина.', BACK, mid);
   const { data } = await readJson('channel/drafts.json', {}, 'channel');
   if (act === 'drafts') return showDrafts(chat, data);
-  if (act === 'stats') return send(chat, statsText(data, 30, 'Статистика за 30 дней', await subsCount()), BACK);
-  if (act === 'week') return send(chat, statsText(data, 7, 'Отчёт за 7 дней', await subsCount()), BACK);
+  if (act === 'stats') return send(chat, statsText(data, 30, 'Статистика за 30 дней', await subsCount()), BACK, mid);
+  if (act === 'week') return send(chat, statsText(data, 7, 'Отчёт за 7 дней', await subsCount()), BACK, mid);
 }
 
 export default async function handler(req, res) {
@@ -167,7 +170,7 @@ export default async function handler(req, res) {
     if (!cb) return res.status(200).send('ok');
     if (String(cb.from && cb.from.id) !== owner) { await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Нет доступа' }); return res.status(200).send('ok'); }
     const [act, id, arg] = String(cb.data || '').split(':');
-    if (act === 'm') { const T = { gen: '⏳ Запускаю…', drafts: '📝 Загружаю…', stats: '📊 Считаю…', week: '🗓 Считаю…', src: '📚 Открываю…' }; await tg('answerCallbackQuery', { callback_query_id: cb.id, text: T[id] || '' }); await menuAction(cb.message.chat.id, id); return res.status(200).send('ok'); }
+    if (act === 'm') { const T = { gen: '⏳ Запускаю…', drafts: '📝 Загружаю…', stats: '📊 Считаю…', week: '🗓 Считаю…', src: '📚 Открываю…' }; await tg('answerCallbackQuery', { callback_query_id: cb.id, text: T[id] || '' }); await menuAction(cb.message.chat.id, id, cb.message.message_id); return res.status(200).send('ok'); }
     const { data, sha } = await readJson('channel/drafts.json', {}, 'channel');
     const d = data && data[id];
     const BTN = draftKb(id, d).inline_keyboard;
