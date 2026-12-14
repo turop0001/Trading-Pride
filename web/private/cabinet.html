@@ -74,9 +74,9 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-off
 .svb{display:flex;align-items:center;gap:8px;padding:10px 16px;color:#fff;flex-wrap:wrap}.svb button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}.svb button.on{background:#fff;color:#111}.svt{display:flex;gap:6px;margin-right:8px}.svc{font-size:13px;font-weight:600}@media(max-width:640px){.sv{background:#0b0d11}.svb{padding:8px 10px;gap:6px}.svb button{padding:5px 10px;font-size:13px}.svc{flex:1 1 100%;font-size:12px;opacity:.9}.svw{padding:0 6px 10px}}
 .svw{flex:1;overflow:auto;padding:0 16px 16px;touch-action:pan-x pan-y pinch-zoom}.svw img{display:block;margin:0 auto;max-width:none;height:auto;background:#fff;border-radius:8px;cursor:zoom-in}
 .shots a{color:var(--acc);margin-right:8px;font-weight:600;text-decoration:none}.shots a:hover{text-decoration:underline}
-.acc .t{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:26px}
+.acc .t{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-height:26px}
 .acc .t>*{flex-shrink:0}
-.acc .t b{font-size:15px;font-weight:600;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc .t b{font-size:15px;font-weight:600;flex-shrink:0;max-width:100%;min-width:0;display:inline-flex;align-items:center;gap:8px}.acc .t b .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acc .t b .lgo,.co .hd b .lgo,.todo .nb .lgo{margin:0;border-radius:6px;font-size:9px}.todo .nb,.co .hd b{display:inline-flex;align-items:center;gap:8px}
 .acc .t .sp{flex:1 1 0;min-width:4px}
 .acc .bal{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:4px}
 .acc .bal b{font-size:26px;font-weight:500;letter-spacing:-.02em}
@@ -94,8 +94,8 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--acc);outline-off
 .todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .todo li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .todo li:first-child{border-top:0;padding-top:0}
-.todo li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:500;font-size:12px;border:1px solid var(--line2);color:var(--mut)}
-.todo li.alarm i{border-color:var(--dn);color:var(--dn)}.todo li.gold i{border-color:var(--acc);color:var(--acc)}.todo li.info i{color:var(--dim)}
+.todo li>i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:500;font-size:12px;border:1px solid var(--line2);color:var(--mut)}
+.todo li.alarm>i{border-color:var(--dn);color:var(--dn)}.todo li.gold>i{border-color:var(--acc);color:var(--acc)}.todo li.info>i{color:var(--dim)}
 .todo li b{font-weight:600}
 .todo li small{display:block;color:var(--mut);font-size:12.5px}
 .pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r)}
@@ -633,7 +633,7 @@ function sCls(a){if(a.status==="planned")return"s-plan";if(a.status==="failed")r
 const CO_COL={ftmo:"#2f81f7",the5ers:"#ff8a3d",fundednext:"#a66bff",blueguardian:"#14b8c4"};
 const PAL=["#2dd4bf","#f472b6","#facc15","#38bdf8","#fb7185","#a3e635"];
 function coCol(id){const c=S.companies.find(x=>x.id===id);if(c&&c.color)return c.color;if(CO_COL[id])return CO_COL[id];const i=S.companies.findIndex(x=>x.id===id);return i<0?"var(--dim)":PAL[i%PAL.length]}
-const coTag=id=>`<span class="ctag" style="--cc:${coCol(id)}"><i class="cdot"></i>${esc(co(id).name)}</span>`;
+const coTag=id=>`<span class="ctag" style="--cc:${coCol(id)}">${coMk(id,16)}${esc(co(id).name)}</span>`;
 function accName(a){return (a.co==="personal"?(a.broker||"Личный"):co(a.co).name)+" "+kfmt(+a.size)+(a.name?" · "+a.name:"")}
 function nextSize(cid){
  const lad=S.set.ladder.slice().sort((x,y)=>x-y);
@@ -759,7 +759,7 @@ function accCard(a,T){
  if(a.status==="active"&&a.mode==="ea")acts.push(`<button class="btn sm gold" data-act="mt5" data-id="${a.id}">${m.ea?"MT5 ●":"Подключить MT5"}</button>`);
  if(a.status==="active")acts.push(`<button class="btn sm" data-act="import" data-id="${a.id}">Импорт MT5</button><button class="btn sm" data-act="addTrade" data-id="${a.id}">+ сделка</button>`);
  acts.push(`<button class="btn sm" data-act="edit" data-id="${a.id}">Изменить</button>`);
- return `<div class="acc ${sCls(a)}" style="--cc:${coCol(a.co)}"><div class="t"><b><i class="cdot" style="--cc:${coCol(a.co)}"></i>${esc(accName(a))}</b>${stBadge(a,m)}${statusChip(a)}${eaB}${sync}<span class="sp" style="flex:1"></span><span class="dim num" title="Логин">${esc(a.login||"")}</span></div>${body}${na?`<div class="next ${na.lvl==="hot"?"hot":na.lvl==="alarm"?"alarm":""}">${esc(na.t)}</div>`:""}<div class="acts">${acts.join("")}</div></div>`;
+ return `<div class="acc ${sCls(a)}" style="--cc:${coCol(a.co)}"><div class="t"><b>${coMk(a.co,22)}<span class="nm">${esc(accName(a))}</span></b>${stBadge(a,m)}${statusChip(a)}${eaB}${sync}<span class="sp" style="flex:1"></span><span class="dim num" title="Логин">${esc(a.login||"")}</span></div>${body}${na?`<div class="next ${na.lvl==="hot"?"hot":na.lvl==="alarm"?"alarm":""}">${esc(na.t)}</div>`:""}<div class="acts">${acts.join("")}</div></div>`;
 }
 
 /* ---- Обзор ---- */
@@ -770,7 +770,7 @@ function todoList(T){
  for(const c of S.companies){const st=coState(c,T);if(st.next&&!L.some(x=>x.a.co===c.id&&x.n.lvl==="gold"))L.push({a:{co:c.id,size:0,name:""},n:{t:st.next,lvl:"info"},co:true})}
  if(!L.length)return'<div class="empty">Срочных действий нет</div>';
  const ic={alarm:"!",hot:"✔",gold:"$","":"•",info:"i"};
- return '<ul class="todo">'+L.slice(0,10).map(x=>`<li class="${x.n.lvl==="alarm"?"alarm":x.n.lvl==="gold"?"gold":x.n.lvl==="info"?"info":""}"><i>${ic[x.n.lvl]}</i><div><b><i class="cdot" style="--cc:${coCol(x.a.co)}"></i>${esc(x.co?co(x.a.co).name:accName(x.a))}</b><small>${esc(x.n.t)}</small></div></li>`).join("")+"</ul>";
+ return '<ul class="todo">'+L.slice(0,10).map(x=>`<li class="${x.n.lvl==="alarm"?"alarm":x.n.lvl==="gold"?"gold":x.n.lvl==="info"?"info":""}"><i>${ic[x.n.lvl]}</i><div><b class="nb">${coMk(x.a.co,20)}${esc(x.co?co(x.a.co).name:accName(x.a))}</b><small>${esc(x.n.t)}</small></div></li>`).join("")+"</ul>";
 }
 function vOv(T){
  const A=S.accounts;
@@ -828,7 +828,7 @@ function coCard(c,T,mini){
  const sizesHave=st.A.filter(a=>a.status!=="failed"&&a.status!=="closed").map(a=>({s:+a.size,f:a.kind==="funded"}));
  const ladH=lad.map(s=>{const f=sizesHave.some(x=>x.s>=s&&x.f),n=sizesHave.some(x=>x.s===s&&!x.f);return`<span class="${f?"done":n?"now":""}">${kfmt(s)}${s>c.eaMax?" (ручн.)":""}</span>`}).join("<em>›</em>");
  const list=st.A.filter(a=>a.status!=="closed").map(a=>`<div class="kv"><span>${statusChip(a)} ${kfmt(+a.size)}</span><span class="num ${a.status==="active"?cls(M(a,T).pnl):"mut"}">${a.status==="active"?money(M(a,T).pnl,true):a.status==="planned"?dfmt(a.planAt):"-"}</span></div>`).join("");
- return `<div class="co" style="--cc:${coCol(c.id)}"><div class="hd"><b><i class="cdot"></i>${esc(c.name)}</b><span class="chip c-acc">EA ≤ ${kfmt(c.eaMax)}</span><span class="chip c-off">+${c.p1}% / +${c.p2}%</span></div>
+ return `<div class="co" style="--cc:${coCol(c.id)}"><div class="hd"><b>${coMk(c.id,24)}${esc(c.name)}</b><span class="chip c-acc">EA ≤ ${kfmt(c.eaMax)}</span><span class="chip c-off">+${c.p1}% / +${c.p2}%</span></div>
  <div class="kv"><span>Профит-фактор</span><span class="num">${(()=>{const L=T.filter(t=>{const a=accById(t.acc);return a&&a.co===c.id});if(!L.length)return"-";const s=calcStats(L);return(s.pf===Infinity?"∞":s.pf.toFixed(2))+" · "+L.length+" сд."})()}</span></div>
  <div class="ladder">${ladH}</div>
  <div class="slots">${Array.from({length:S.set.goalCount},(_,i)=>`<i class="${i<st.goal?"on":""}"></i>`).join("")}</div>
@@ -1093,6 +1093,7 @@ function topCard(){
  return `<div class="card pfc" data-k="top10"><div class="pfh"><span class="pfw">PROP FIRMS</span><h3>Топ-8 проп-компаний<span class="sp"></span><span class="rs">Данные собраны 14 дек 2026</span></h3></div><div class="note" style="margin-bottom:14px">Нажми на компанию — увидишь все программы, лимиты, деньги и общие правила прямо здесь. Лимиты даны в процентах от начального баланса: дневной — сколько можно потерять за день, общий — за всё время. Источники иногда расходятся — такие места отмечены в «Обрати внимание». Условия меняются: данные собраны 14.12.2026. Это справка, а не инвестиционная рекомендация.</div><div class="cl">${items}</div></div>`;
 }
 function recoCard(){return topCard()}
+const coMk=(id,sz)=>id==="personal"||!id?`<i class="cdot" style="--cc:${coCol(id)}"></i>`:coLg(id,sz||20);
 const coLg=(id,sz)=>{const n=co(id).name||id,ext=id==="cft"?"svg":(id==="fundednext"||id==="blueguardian"||id==="equityedge")?"jpg":"png";return `<span class="lgo" style="--lc:${coCol(id)};width:${sz||30}px;height:${sz||30}px;flex-basis:${sz||30}px;position:relative;overflow:hidden">${esc(n.slice(0,2).toUpperCase())}<img src="/logos/${id}.${ext}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff" onerror="this.remove()"></span>`};
 function initCar(){document.querySelectorAll(".accs").forEach(c=>{if(c.children.length<2||c.nextElementSibling&&c.nextElementSibling.classList.contains("cdots"))return;const d=document.createElement("div");d.className="cdots";d.innerHTML=[...c.children].map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("");c.after(d);const up=()=>{const k=[...c.children];const mid=c.scrollLeft+c.clientWidth/2;let b=0,bd=1e9;k.forEach((x,i)=>{const dd=Math.abs(x.offsetLeft+x.offsetWidth/2-mid);if(dd<bd){bd=dd;b=i}});[...d.children].forEach((x,i)=>x.classList.toggle("on",i===b))};c.addEventListener("scroll",()=>requestAnimationFrame(up),{passive:true})})}
 function rsAnim(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;document.querySelectorAll(".rsv").forEach(e=>{const m=/^(\d+)(%?)$/.exec(e.textContent.trim());if(!m)return;const to=+m[1],sf=m[2],t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/900),v=Math.round(to*(1-Math.pow(1-k,3)));e.textContent=v+sf;if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}

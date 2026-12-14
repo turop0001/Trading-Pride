@@ -3,6 +3,14 @@
 import { readBig, writeJson, ensureBranch } from '../../lib/gh';
 import { who, mutate, loadUsers } from '../../lib/users';
 import { onEa } from '../../lib/me';
+import { notifyWork, adminTok, tgA } from '../../lib/work';
+/* ошибки хранилища кабинета -> рабочая группа, тема «Система», не чаще раза в 30 минут на экземпляр */
+let lastAlert = 0;
+async function alertSys(msg) {
+  if (Date.now() - lastAlert < 30 * 60 * 1000) return; lastAlert = Date.now();
+  const text = '⚠️ Кабинет: ' + msg + '\nДанные в GitHub целы, участники видят последнюю сохранённую копию. Повтор идёт автоматически.';
+  try { const r = await notifyWork('system', text); if (!r.ok && adminTok() && process.env.CP_OWNER_ID) await tgA('sendMessage', { chat_id: process.env.CP_OWNER_ID, text }); } catch (e) { /* без шума */ }
+}
 const P_STATE = 'feed/cabinet.json', P_EA = 'feed/cabinet_ea.json', BR = 'feed';
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -17,7 +25,7 @@ async function writeRetry(path, build, msg) {
     const r = build(data);
     if (r.stop) return r.stop;
     try { await writeJson(path, r.data, sha, msg, BR, true); return { ok: true, rev: r.data.rev }; }
-    catch (e) { if (e.status === 409 || e.status === 422) continue; return { ok: false, error: e.status === 403 ? 'нет права записи у GH_TOKEN' : String(e.message) }; }
+    catch (e) { if (e.status === 409 || e.status === 422) continue; await alertSys(e.status === 403 ? 'GitHub отказал в записи (403: лимит запросов или права токена)' : 'не удалось записать в GitHub: ' + String(e.message)); return { ok: false, error: e.status === 403 ? 'нет права записи у GH_TOKEN' : String(e.message) }; }
   }
   return { ok: false, error: 'конфликт записи' };
 }
@@ -83,5 +91,5 @@ export default async function handler(req, res) {
       return { data: { rev: rev + 1, ts: Date.now(), state } };
     }, w.owner ? 'cabinet: sync' : 'cabinet: sync ' + w.uid);
     res.status(200).json(r);
-  } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); }
+  } catch (e) { await alertSys(String(e.message || e)); res.status(200).json({ ok: false, error: String(e.message || e) }); }
 }
