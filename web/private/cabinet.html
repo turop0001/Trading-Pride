@@ -595,10 +595,11 @@ function canSym(x){x=String(x||"").toUpperCase().replace(/\.(CASH|CFD)$/,"");ret
 function rigaDay(ms){try{return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Riga"}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
 function autoJson(t){if(!TSHOT||!t||!t.pos)return"";const a=S&&S.accounts.find(x=>x.id===t.acc);const e=a&&a.login?TSHOT[String(a.login)+"_"+t.pos]:null;return e&&e.json?"https://raw.githubusercontent.com/turop0001/Trading-Pride/trade-shots/"+e.json:""}
 function autoShot(t,k){if(!t)return"";
+ if(TSHOT&&t.pos){const a=S&&S.accounts.find(x=>x.id===t.acc);const e=a&&a.login?TSHOT[String(a.login)+"_"+t.pos]:null;
+  if(e&&e[k])return"https://raw.githubusercontent.com/turop0001/Trading-Pride/trade-shots/"+e[k]}
  if(SHOTMAP&&/^(A|C)$/.test(t.sys||"")){const sy=canSym(t.sym);
   for(const ms of [t.to||t.tc,t.tc]){const sh=SHOTMAP[rigaDay(ms)+"_"+sy+"_"+t.sys];if(sh&&sh[k])return"https://raw.githubusercontent.com/turop0001/Trading-Pride/state/"+sh[k]}}
- if(TSHOT&&t.pos){const a=S&&S.accounts.find(x=>x.id===t.acc);const e=a&&a.login?TSHOT[String(a.login)+"_"+t.pos]:null;
-  if(e&&e[k])return"https://raw.githubusercontent.com/turop0001/Trading-Pride/trade-shots/"+e[k]}return""}
+ return""}
 function sysFromMagic(mg,cm){mg=+mg||0;cm=String(cm||"");
  if(mg===770083)return/PTC/.test(cm)?"C":"A";
  if(mg===770082||mg===770077)return"C";
@@ -1503,7 +1504,7 @@ async function boot(){
  if(!KEY||new URLSearchParams(location.search).get("reset")){showLogin();return}
  const ok=await loadMe();if(!ok){clearTok();showLogin();return}
  S=null;await pull();if(!S)return;render();clearInterval(TM);
- TM=setInterval(async()=>{await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()},60000);
+ TM=setInterval(async()=>{await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()},120000);
 }
 boot();
 /* ---- пульт: слои фона, интерактив ---- */
