@@ -1504,7 +1504,9 @@ async function boot(){
  if(!KEY||new URLSearchParams(location.search).get("reset")){showLogin();return}
  const ok=await loadMe();if(!ok){clearTok();showLogin();return}
  S=null;await pull();if(!S)return;render();clearInterval(TM);
- TM=setInterval(async()=>{await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()},120000);
+ let lastPull=Date.now();const tick=async()=>{if(document.hidden)return;lastPull=Date.now();await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()};
+ TM=setInterval(tick,300000);
+ if(!window.__vis){window.__vis=1;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastPull>300000)tick()})}
 }
 boot();
 /* ---- пульт: слои фона, интерактив ---- */
