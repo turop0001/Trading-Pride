@@ -14,6 +14,21 @@ async function ghErr(r) {
   e.status = r.status; return e;
 }
 
+// Этап 1 переноса на Supabase: после успешной записи в GitHub копия файла кладётся в таблицу gh_mirror.
+// Включается переменной Vercel KV_MIRROR=1 (нужны SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY); любая ошибка зеркала молча игнорируется и работу не ломает.
+async function mirror(path, branch, data, sha) {
+  if (process.env.KV_MIRROR !== '1' || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    const k = process.env.SUPABASE_SERVICE_ROLE_KEY, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+    await fetch(`${process.env.SUPABASE_URL}/rest/v1/gh_mirror?on_conflict=branch,path`, {
+      method: 'POST', signal: ctl.signal,
+      headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ branch: branch || '', path, data, sha: sha || null, updated_at: new Date().toISOString() }),
+    });
+    clearTimeout(t);
+  } catch (e) { /* зеркало не критично */ }
+}
+
 export async function readJson(path, fallback, branch) {
   if (!process.env.GH_TOKEN) throw new Error('GH_TOKEN не задан в переменных окружения Vercel');
   const r = await fetch(`https://api.github.com/repos/${repo()}/contents/${path}${branch ? `?ref=${branch}` : ''}`, { headers: hdr(), cache: 'no-store' });
@@ -34,7 +49,9 @@ export async function writeJson(path, data, sha, message, branch, compact) {
     method: 'PUT', headers: { ...hdr(), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   if (!r.ok) throw await ghErr(r);
-  return r.json();
+  const out = await r.json();
+  await mirror(path, branch, data, out && out.content && out.content.sha);
+  return out;
 }
 
 // Большой файл (>1 МБ) Contents API отдаёт без content — читаем «сырым» + sha отдельно.
