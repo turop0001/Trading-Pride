@@ -1083,6 +1083,7 @@ def main():
     used = used_media(drafts)
     for i, p in enumerate(posts):
         did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '3' if p['cat'] == 'poll' else '2'))
+        if did in drafts: did += 'r' + dt.datetime.now(dt.timezone.utc).strftime('%H%M')   # повторный запуск за день: новый id, чтобы кнопки старых сообщений не подхватили чужой текст
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
         kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(p['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
         if p['cat'] == 'poll':
