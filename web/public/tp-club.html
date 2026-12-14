@@ -307,44 +307,96 @@ html.rvj .rv.in{opacity:1;transform:none}
   </div>
 </div></section>
 
-<section id="results"><div class="wrap">
+<section id="results" style="display:none"><div class="wrap">
   <div class="sechead">
-    <span class="eyebrow rv">Результаты Premium Club</span>
-    <h2 class="rv">Реальные цифры участников, <span class="gold">обновляются раз в неделю</span></h2>
-    <p class="lead rv">Данные собираются из кабинетов участников автоматически. Прошлые результаты не гарантируют будущих, риск потери капитала есть.</p>
+    <span class="eyebrow rv">Результаты участников Premium Club</span>
+    <h2 class="rv">Реальные цифры участников клуба<sup class="rsst">*</sup></h2>
   </div>
-  <div id="rsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px"></div>
-  <div id="rsCo" style="margin-top:18px"></div>
-  <div id="rsPf" style="margin-top:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px"></div>
+  <div id="rsTick" class="rsTick" aria-hidden="true"></div>
+  <div id="rsGrid" class="rsGrid"></div>
+  <div class="rsRow" id="rsRow"></div>
+  <div id="rsCo"></div>
+  <div id="rsPf"></div>
+  <p class="rsNote"><sup>*</sup> Данные участников Premium Club собираются из их кабинетов автоматически и обновляются раз в неделю. Прошлые результаты не гарантируют будущих, риск потери капитала есть.</p>
 </div></section>
+<style>
+.rsst{font-family:var(--f-m);font-size:.4em;color:var(--gold);vertical-align:super;margin-left:6px}
+.rsTick{overflow:hidden;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(90deg,rgba(214,178,106,.06),rgba(255,255,255,.02));margin-bottom:18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.rsTick .tr{display:flex;gap:38px;width:max-content;padding:11px 0;animation:rsMq 38s linear infinite;font-family:var(--f-m);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rsTick:hover .tr{animation-play-state:paused}.rsTick b{color:var(--fg);font-weight:600;margin-left:8px}.rsTick .u{color:var(--up)}.rsTick .d{color:var(--down)}
+@keyframes rsMq{to{transform:translateX(-50%)}}
+.rsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.rsC{position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:18px;padding:20px 20px 16px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1),border-color .25s,box-shadow .25s}
+.rsC.in,.rsP.in{opacity:1;transform:none}
+.rsC::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--mx,50%) var(--my,-20%),rgba(214,178,106,.16),transparent 60%);opacity:0;transition:opacity .25s;pointer-events:none}
+.rsC::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
+.rsC:hover{border-color:var(--line);box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px rgba(214,178,106,.12)}.rsC:hover::before{opacity:1}
+.rsC .l{font-family:var(--f-m);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.rsC .v{font-family:var(--f-m);font-size:clamp(28px,3.4vw,38px);font-weight:600;color:var(--fg);line-height:1.15;margin-top:8px;font-variant-numeric:tabular-nums}
+.rsC .v.g{color:var(--up)}.rsC .v.au{background:linear-gradient(100deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rsC .s{font-size:12.5px;color:var(--dim);margin-top:3px}
+.rsC svg.sp{display:block;width:100%;height:34px;margin-top:10px}.rsC svg.sp path{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:220;transition:stroke-dashoffset 1.6s ease .3s}.rsC.in svg.sp path{stroke-dashoffset:0}.rsC svg.sp .ar{fill:url(#rsG);stroke:none;opacity:0;transition:opacity 1s ease 1s}.rsC.in svg.sp .ar{opacity:1}
+.rsRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px;margin-top:14px}
+.rsP{border:1px solid var(--line2);border-radius:18px;padding:20px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.rsP h4{margin:0 0 14px;font-family:var(--f-m);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:500}
+.fn{display:grid;gap:12px}.fn .r{cursor:default}.fn .h{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--mute)}.fn .h b{font-family:var(--f-m);color:var(--fg);font-weight:600}.fn .h em{font-style:normal;font-family:var(--f-m);font-size:11px;color:var(--gold);margin-left:8px}
+.fn .t{height:9px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:6px}.fn .t i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--goldd),var(--gold),var(--gold2));transition:width 1.3s cubic-bezier(.2,.7,.2,1)}.fn .r:hover .t i{filter:brightness(1.2)}
+.dw{display:flex;align-items:center;gap:22px;flex-wrap:wrap}.dw svg{flex:none}.dw circle.a{cursor:pointer;transition:stroke-width .2s,stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)}.dw circle.a:hover{stroke-width:20}
+.dl{display:grid;gap:6px;flex:1;min-width:150px;font-size:14px}.dl div{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--mute);transition:background .15s}.dl div:hover{background:rgba(255,255,255,.06);color:var(--fg)}.dl i{width:10px;height:10px;border-radius:3px}.dl b{font-family:var(--f-m);color:var(--fg)}.dl em{font-style:normal;font-family:var(--f-m);font-size:11.5px;color:var(--dim);text-align:right}
+.mc{position:relative;height:200px;padding-top:50px}.mc .gl{position:absolute;left:0;right:0;top:50px;bottom:22px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.mc .gl i{border-top:1px dashed rgba(255,255,255,.08)}
+.mc .cs{position:relative;display:flex;align-items:flex-end;gap:10px;height:100%}.mc .c{position:relative;flex:1 1 0;max-width:58px;min-width:20px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;outline:0}
+.mc .k{height:128px;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.mc .vl{font-family:var(--f-m);font-size:10.5px;color:var(--dim);margin-bottom:3px;white-space:nowrap}.mc .br{width:100%;height:0;border-radius:5px 5px 1px 1px;background:linear-gradient(180deg,var(--gold2),var(--goldd));opacity:.55;transition:height 1.1s cubic-bezier(.2,.7,.2,1),opacity .2s,filter .2s}.mc .c.last .br{opacity:.95}.mc .c:hover .br,.mc .c:focus .br{opacity:1;filter:brightness(1.15)}.mc .c:hover .vl{color:var(--fg)}
+.mc .mn{font-family:var(--f-m);font-size:10.5px;color:var(--dim);margin-top:6px;height:15px;text-transform:uppercase}
+.mc .tp{position:absolute;left:50%;top:0;transform:translate(-50%,-100%);background:#14161b;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.35;white-space:nowrap;box-shadow:0 10px 26px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:5;color:var(--fg)}
+.mc .tp b{display:block;font-family:var(--f-m);font-size:10.5px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;font-weight:500}.mc .tp small{display:block;color:var(--mute);font-size:11.5px}
+.mc .c:hover .tp,.mc .c:focus .tp{opacity:1;transform:translate(-50%,calc(-100% - 6px))}.mc .c:first-child .tp{left:0;transform:translate(0,-100%)}.mc .c:first-child:hover .tp,.mc .c:first-child:focus .tp{transform:translate(0,calc(-100% - 6px))}.mc .c:last-child:not(:first-child) .tp{left:auto;right:0;transform:translate(0,-100%)}.mc .c:last-child:not(:first-child):hover .tp,.mc .c:last-child:not(:first-child):focus .tp{transform:translate(0,calc(-100% - 6px))}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+.cp{display:flex;align-items:center;gap:12px;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.03);transition:border-color .2s,transform .2s,background .2s}.cp:hover{border-color:var(--line);transform:translateY(-3px);background:rgba(214,178,106,.06)}
+.cp img{width:38px;height:38px;border-radius:10px;object-fit:contain;background:#fff;flex:none}.cp .n{font-weight:700;font-size:14.5px}.cp .m{font-family:var(--f-m);font-size:11.5px;color:var(--mute);margin-top:2px}.cp .m b{color:var(--gold)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.pg a{text-decoration:none;color:var(--mute);font-size:12px;transition:transform .2s}.pg a:hover{transform:translateY(-3px)}.pg img{width:100%;border-radius:10px;border:1px solid var(--line2)}
+#rsCo,#rsPf{margin-top:14px}
+.rsNote{margin:18px 2px 0;font-size:11.5px;line-height:1.5;color:var(--dim);max-width:80ch}.rsNote sup{color:var(--gold)}
+@media (max-width:640px){.rsGrid{grid-template-columns:1fr 1fr;gap:10px}.rsC{padding:16px 14px 12px}.rsTick .tr{gap:26px}.mc .cs{gap:6px}}
+@media (prefers-reduced-motion:reduce){.rsTick .tr{animation:none}.rsC,.rsP{opacity:1!important;transform:none!important}.rsC svg.sp path{stroke-dashoffset:0}.fn .t i,.mc .br{transition:none}}
+</style>
 <script>
-(function(){var g=document.getElementById('rsGrid'),sec=document.getElementById('results');if(!g)return;
+(function(){var sec=document.getElementById('results');if(!sec)return;
+var $=function(i){return document.getElementById(i)};
 var m=function(v){return '$'+Math.round(v).toLocaleString('en-US')};
-var card='border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)';
-var PAL=['#5aa0ff','#8a7dff','#46d19b','#f3d796','#ff9f43','#2dd4bf'],ci=0;var k=function(l,v,s,soon){var c=PAL[ci++%PAL.length];return '<div class="rv" style="border:1px solid '+c+'55;border-top:4px solid '+c+';border-radius:14px;padding:14px;background:'+c+'14"><div style="font-size:28px;font-weight:800;color:'+c+'">'+v+'</div><div style="color:var(--mute);font-size:13px;margin-top:4px">'+l+'</div>'+(s?'<div style="color:var(--dim);font-size:12px;margin-top:2px">'+s+'</div>':'')+'</div>'};
-var head=function(t){return '<div style="grid-column:1/-1;color:var(--mute);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-top:10px">'+t+'</div>'};
-function draw(R){R=R||{participants:0,ch1:0,ch2:0,funded:0,passed1:{all:0},passed2:{all:0},paid:{all:0,year:0,month:0},payoutsN:0,avgPayout:0,wr:null,trades:0,cos:{},personalRet:{n:0,min:5},proofs:[],proofsN:0};
-var pr=R.personalRet||{},h='',s1='';
-if(R.participants)s1+=k('участников клуба',R.participants);
-if(R.ch1+R.ch2)s1+=k('челленджей в работе',R.ch1+R.ch2,'этап 1: '+R.ch1+' · этап 2: '+R.ch2);
-if(R.funded)s1+=k('funded-счетов',R.funded);
-if(R.passed1.all)s1+=k('пройдено этапов 1',R.passed1.all);
-if(R.passed2.all)s1+=k('получено funded (этап 2)',R.passed2.all);
-if(s1)h+=head('Участники и счета')+s1;
-var s2='';
-if(R.paid.all>0)s2+=k('выплачено за всё время',m(R.paid.all),'в этом году: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month))+k('средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN);
-if(s2)h+=head('Выплаты')+s2;
-var s3='';
-if(R.wr!=null&&R.trades>0)s3+=k('средний винрейт',R.wr+'%','сделок: '+R.trades);
-if(pr.month!==undefined&&pr.month!==null)s3+=k('личные депозиты, за месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%');
-if(s3)h+=head('Торговля')+s3;
-sec.style.display=h?'':'none';
-g.innerHTML=h;
-var cs=Object.keys(R.cos||{}).map(function(n){return [n,R.cos[n]]}).filter(function(x){return x[1].ch+x[1].f>0}).sort(function(a,b){return (b[1].ch+b[1].f)-(a[1].ch+a[1].f)});
-document.getElementById('rsCo').innerHTML=(cs.length?'<div style="color:var(--mute);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">По проп-компаниям</div>'+('<div style="display:flex;flex-wrap:wrap;gap:8px">'+cs.map(function(x){var ex={cft:'svg',fundednext:'jpg',blueguardian:'jpg',equityedge:'jpg'}[x[0]]||'png';return '<span style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:5px 14px 5px 6px;font-size:14px;background:var(--panel)"><img src="/logos/'+x[0]+'.'+ex+'" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:contain;background:#fff" onerror="this.remove()">'+x[0].toUpperCase()+': '+x[1].ch+' челл. · '+x[1].f+' funded</span>'}).join('')+'</div>'):'');
-var pf=R.proofs||[];
-document.getElementById('rsPf').innerHTML=(pf.length?'<div style="grid-column:1/-1;color:var(--mute);font-size:13px;letter-spacing:.04em;text-transform:uppercase">Подтверждения выплат</div>'+pf.map(function(p){return '<a href="'+p.img+'" target="_blank" rel="noopener" style="text-decoration:none;color:var(--mute);font-size:12px"><img src="'+p.img+'" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line2)"><div style="margin-top:4px">'+p.co.toUpperCase()+' · '+m(p.amount)+'</div></a>'}).join(''):'');}
-sec.style.display='none';
+var MN=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+var spk=function(){return '<svg class="sp" viewBox="0 0 200 34" preserveAspectRatio="none"><defs><linearGradient id="rsG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6b26a" stop-opacity=".28"/><stop offset="1" stop-color="#d6b26a" stop-opacity="0"/></linearGradient></defs><path class="ar" d="M0 28 L25 22 L50 25 L75 14 L100 18 L125 9 L150 13 L175 5 L200 8 L200 34 L0 34Z"/><path d="M0 28 L25 22 L50 25 L75 14 L100 18 L125 9 L150 13 L175 5 L200 8"/></svg>'};
+var cnt=0,card=function(l,v,s,cls,raw){cnt++;return '<div class="rsC" style="transition-delay:'+(cnt*.06)+'s"><div class="l">'+l+'</div><div class="v '+(cls||'')+'" '+(raw!=null?'data-n="'+raw+'" data-f="'+(cls==='g'||cls==='au'?'$':'')+'"':'')+'>'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'};
+function fnl(R){var st=[['Куплено челленджей',R.chTotal||(R.ch1+R.ch2+R.passed2.all)||0],['Пройден этап 1',R.passed1.all],['Funded (этап 2)',R.passed2.all],['Выплат получено',R.payoutsN||0]],mx=Math.max(1,st[0][1],st[1][1],st[2][1],st[3][1]);
+ return '<div class="fn">'+st.map(function(x,i){var pv=i&&st[i-1][1]?Math.round(x[1]/st[i-1][1]*100)+'%':'';return '<div class="r" title="'+(pv?pv+' от предыдущего шага':'')+'"><div class="h"><span>'+x[0]+'</span><span><b>'+x[1]+'</b>'+(pv?'<em>'+pv+'</em>':'')+'</span></div><div class="t"><i data-w="'+(x[1]?Math.max(3,x[1]/mx*100):0)+'" style="opacity:'+(1-i*.15)+'"></i></div></div>'}).join('')+'</div>'}
+function dn(R){var K=R.kinds||{},L=[['Челленджи',K.challenge||0,'#d6b26a'],['Funded',K.funded||0,'#46d19b'],['Личные',K.personal||0,'#8aa0c4']],tot=L.reduce(function(a,x){return a+x[1]},0);if(!tot)return '';var r=52,ci=2*Math.PI*r,off=0,gap=L.filter(function(x){return x[1]}).length>1?3:0;
+ var arcs=L.filter(function(x){return x[1]}).map(function(x){var d=Math.max(1,x[1]/tot*ci-gap),el='<circle class="a" cx="70" cy="70" r="'+r+'" fill="none" stroke="'+x[2]+'" stroke-width="15" stroke-dasharray="'+d+' '+(ci-d)+'" data-off="'+(-off)+'" stroke-dashoffset="'+ci+'" transform="rotate(-90 70 70)" onmouseenter="rsDn('+x[1]+',\''+x[0]+'\')" onmouseleave="rsDn('+tot+',\'счетов\')" onclick="rsDn('+x[1]+',\''+x[0]+'\')"/>';off+=x[1]/tot*ci;return el}).join('');
+ return '<div class="dw"><svg viewBox="0 0 140 140" width="164" height="164">'+arcs+'<text id="rsDc" x="70" y="72" text-anchor="middle" font-size="26" font-weight="600" fill="#f2efe8" font-family="IBM Plex Mono,monospace">'+tot+'</text><text id="rsDl" x="70" y="90" text-anchor="middle" font-size="9" fill="#a9a69b" letter-spacing="1.5">СЧЕТОВ</text></svg><div class="dl">'+L.filter(function(x){return x[1]}).map(function(x){return '<div onmouseenter="rsDn('+x[1]+',\''+x[0]+'\')" onmouseleave="rsDn('+tot+',\'счетов\')" onclick="rsDn('+x[1]+',\''+x[0]+'\')"><i style="background:'+x[2]+'"></i><span>'+x[0]+'</span><b>'+x[1]+'</b><em>'+Math.round(x[1]/tot*100)+'%</em></div>'}).join('')+'</div></div>'}
+window.rsDn=function(v,l){var a=$('rsDc'),b=$('rsDl');if(a)a.textContent=v;if(b)b.textContent=String(l).toUpperCase()};
+function bars(o,unit,cum){var ks=Object.keys(o||{}).sort();if(!ks.length)return '';var L=ks.slice(-12),acc=0;if(cum)ks.forEach(function(k){if(k<L[0])acc+=o[k]});var V=L.map(function(k){return cum?(acc+=o[k]):o[k]}),mx=Math.max.apply(null,V.concat([1])),f=function(v){return unit==='$'?m(v):String(v)};
+ return '<div class="mc"><div class="gl"><i></i><i></i><i></i></div><div class="cs">'+L.map(function(k,i){var d=i?V[i]-V[i-1]:null;return '<div class="c'+(i===L.length-1?' last':'')+'" tabindex="0"><div class="tp"><b>'+MN[+k.slice(5)-1]+' '+k.slice(0,4)+'</b>'+f(V[i])+(cum?' участников':'')+(d!==null?'<small>'+(d>=0?'+':'−')+f(Math.abs(d))+' к прошлому месяцу</small>':'')+'</div><div class="k"><span class="vl">'+f(V[i])+'</span><div class="br" data-h="'+Math.max(3,Math.round(V[i]/mx*118))+'" style="transition-delay:'+(i*.07)+'s"></div></div><span class="mn">'+MN[+k.slice(5)-1]+'</span></div>'}).join('')+'</div></div>'}
+function panel(t,b){return b?'<div class="rsP"><h4>'+t+'</h4>'+b+'</div>':''}
+function reveal(){var els=[].slice.call(sec.querySelectorAll('.rsC,.rsP'));var go=function(e){e.classList.add('in');[].forEach.call(e.querySelectorAll('.fn .t i'),function(i){i.style.width=i.getAttribute('data-w')+'%'});[].forEach.call(e.querySelectorAll('.mc .br'),function(b){b.style.height=b.getAttribute('data-h')+'px'});[].forEach.call(e.querySelectorAll('circle.a'),function(c){c.style.strokeDashoffset=c.getAttribute('data-off')});[].forEach.call(e.querySelectorAll('.v[data-n]'),count)};
+ if(!('IntersectionObserver' in window)){els.forEach(go);return}
+ var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){go(x.target);io.unobserve(x.target)}})},{threshold:.2});els.forEach(function(e){io.observe(e)})}
+function count(e){var to=+e.getAttribute('data-n'),pre=e.getAttribute('data-f')||'',suf=e.getAttribute('data-s')||'';if(matchMedia('(prefers-reduced-motion:reduce)').matches){return}var t0=performance.now();(function st(t){var k=Math.min(1,(t-t0)/1300),v=Math.round(to*(1-Math.pow(1-k,3)));e.textContent=pre+v.toLocaleString('en-US')+suf;if(k<1)requestAnimationFrame(st)})(t0)}
+document.addEventListener('mousemove',function(e){var c=e.target.closest&&e.target.closest('.rsC');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
+function draw(R){var pr=R.personalRet||{},g='',t=[];
+ if(R.participants){g+=card('Участников клуба',R.participants,'со счетами: '+(R.withAccounts||0),'',R.participants);t.push('Участников<b>'+R.participants+'</b>')}
+ if(R.ch1+R.ch2){g+=card('Челленджей в работе',R.ch1+R.ch2,'этап 1: '+R.ch1+' · этап 2: '+R.ch2,'',R.ch1+R.ch2);t.push('Челленджей<b>'+(R.ch1+R.ch2)+'</b>')}
+ if(R.funded){g+=card('Funded-счетов',R.funded,'','',R.funded);t.push('Funded<b>'+R.funded+'</b>')}
+ if(R.passed1.all){g+=card('Пройдено этапов 1',R.passed1.all,'','',R.passed1.all)}
+ if(R.passed2.all){g+=card('Получено funded',R.passed2.all,'этап 2 пройден','',R.passed2.all)}
+ if(R.wr!=null&&R.trades>0){g+=card('Средний винрейт',R.wr+'%','сделок: '+R.trades,'au');t.push('Винрейт<b class="u">'+R.wr+'%</b>')}
+ if(R.paid&&R.paid.all>0){g+=card('Выплачено за всё время',m(R.paid.all),'за год: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month),'g',R.paid.all)+card('Средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN,'g',R.avgPayout);t.push('Выплачено<b class="u">'+m(R.paid.all)+'</b>')}
+ if(pr.month!==undefined&&pr.month!==null){g+=card('Личный депозит, месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%',pr.month>=0?'g':'')}
+ if(!g){sec.style.display='none';return}
+ sec.style.display='';$('rsGrid').innerHTML=g;
+ var tk=t.map(function(x){return '<span>'+x+'</span>'}).join('');$('rsTick').innerHTML='<div class="tr">'+tk+tk+tk+tk+'</div>';
+ var S=R.series||{},row=panel('Путь счетов',(R.chTotal||R.ch1+R.ch2)?fnl(R):'')+panel('Структура счетов',dn(R))+panel('Выплаты по месяцам',bars(S.pay,'$'))+panel('Рост клуба',bars(S.join,'',1));$('rsRow').innerHTML=row;
+ var cs=Object.keys(R.cos||{}).map(function(n){return [n,R.cos[n]]}).filter(function(x){return x[1].ch+x[1].f>0}).sort(function(a,b){return (b[1].ch+b[1].f)-(a[1].ch+a[1].f)});
+ $('rsCo').innerHTML=cs.length?'<div class="rsP"><h4>По проп-компаниям</h4><div class="cg">'+cs.map(function(x){var ex={cft:'svg',fundednext:'jpg',blueguardian:'jpg',equityedge:'jpg'}[x[0]]||'png';return '<div class="cp"><img src="/logos/'+x[0]+'.'+ex+'" alt="" onerror="this.style.visibility=\'hidden\'"><div><div class="n">'+x[0].toUpperCase()+'</div><div class="m"><b>'+x[1].ch+'</b> челл. · <b>'+x[1].f+'</b> funded</div></div></div>'}).join('')+'</div></div>':'';
+ var pf=R.proofs||[];$('rsPf').innerHTML=pf.length?'<div class="rsP"><h4>Подтверждения выплат</h4><div class="pg">'+pf.map(function(p){return '<a href="'+p.img+'" target="_blank" rel="noopener"><img src="'+p.img+'" alt=""><div style="margin-top:5px">'+String(p.co).toUpperCase()+' · '+m(p.amount)+'</div></a>'}).join('')+'</div></div>':'';
+ reveal()}
 fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(R){if(R&&!R.error)draw(R)}).catch(function(){})})();
 </script>
 
@@ -404,6 +456,21 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
   <p class="note rv">Примеры интерфейса с условными цифрами. Реальная статистика открыта для участников клуба.</p>
 </div></section>
 
+<style>
+.sb{border:1px solid var(--line2);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012));padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.45);position:relative;overflow:hidden;max-width:520px;width:100%;margin-inline:auto}
+.sb::before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at 85% -10%,rgba(214,178,106,.14),transparent 60%);pointer-events:none}
+.sbh{display:flex;align-items:center;gap:10px;font-family:var(--f-m);font-size:11px;letter-spacing:.16em;color:var(--mute);padding-bottom:14px;border-bottom:1px solid var(--line2)}.sbh .dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 rgba(70,209,155,.6);animation:sbP 2s infinite}.sbh em{margin-left:auto;font-style:normal;color:var(--gold)}
+@keyframes sbP{70%{box-shadow:0 0 0 9px rgba(70,209,155,0)}100%{box-shadow:0 0 0 0 rgba(70,209,155,0)}}
+.sbl{display:grid;gap:8px;margin-top:14px}.sbi{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.025);transition:border-color .25s,background .25s,transform .25s;cursor:default}
+.sbi:hover{border-color:var(--line);transform:translateX(3px);background:rgba(214,178,106,.05)}.sbi .id{font-family:var(--f-m);font-size:12px;color:var(--gold);border:1px solid var(--line);border-radius:8px;text-align:center;padding:5px 0}.sbi b{display:block;font-size:14px}.sbi .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:6px;overflow:hidden;position:relative}.sbi .bar i{position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:sbS 3.2s ease-in-out infinite}
+@keyframes sbS{0%{left:-30%}100%{left:100%}}
+.sbi .st{font-family:var(--f-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:20px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap;transition:all .35s}.sbi .st.w{color:var(--mute)}.sbi .st.e{color:var(--up);border-color:rgba(70,209,155,.45);background:rgba(70,209,155,.08)}.sbi .st.m{color:var(--gold2);border-color:var(--line);background:rgba(214,178,106,.08)}
+.sbr{margin-top:16px;padding-top:14px;border-top:1px solid var(--line2)}.sbt{display:flex;gap:6px;background:rgba(255,255,255,.04);border-radius:12px;padding:4px}.sbt button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;padding:8px 6px;border-radius:9px;cursor:pointer;transition:all .2s}.sbt button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#14100a;font-weight:700}
+.sbm{margin-top:14px}.sbn{font-size:13.5px;color:var(--mute);min-height:42px;line-height:1.45}.sbb{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:8px}.sbb i{display:block;height:100%;width:34%;border-radius:6px;background:linear-gradient(90deg,var(--goldd),var(--gold),var(--gold2));transition:width .8s cubic-bezier(.2,.7,.2,1)}.sbs{display:flex;justify-content:space-between;font-family:var(--f-m);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:6px}
+.fit{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fit>div{border:1px solid var(--line2);border-radius:20px;padding:24px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}.fit h3{font-size:26px;margin-bottom:14px}.fit ul{list-style:none;margin:0;padding:0;display:grid;gap:11px;font-size:15px;color:var(--mute)}.fit li{display:grid;grid-template-columns:22px 1fr;gap:10px}.fit li::before{content:"✓";color:var(--up);font-weight:700}.fit .no li::before{content:"×";color:var(--down)}.fit .yes{border-color:rgba(70,209,155,.25)}
+@media(max-width:860px){.fit{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.sbi .bar i,.sbh .dot{animation:none}}
+</style>
 <section id="system"><div class="wrap sys">
   <div>
     <span class="eyebrow rv">Наша система</span>
@@ -415,20 +482,34 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
       <div class="it rv"><i>%</i><div><b>Риск под твой счёт</b><span>Размер позиции считается отдельно для каждого счёта.</span></div></div>
     </div>
   </div>
-  <div class="orbit rv">
-    <svg viewBox="0 0 460 460" role="img" aria-label="Схема: несколько систем вокруг ядра">
-      <defs><radialGradient id="cg"><stop offset="0" stop-color="#f3d796" stop-opacity=".9"/><stop offset="1" stop-color="#d6b26a" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="230" cy="230" r="150" fill="none" stroke="rgba(214,178,106,.25)" stroke-dasharray="3 7"/>
-      <circle cx="230" cy="230" r="205" fill="none" stroke="rgba(255,255,255,.08)"/>
-      <circle cx="230" cy="230" r="70" fill="url(#cg)" opacity=".5"/>
-      <circle cx="230" cy="230" r="46" fill="#0c0e12" stroke="#d6b26a"/>
-      <text x="230" y="226" text-anchor="middle" fill="#f3d796" font-family="Cormorant Garamond,serif" font-size="20" font-weight="700">TRADING</text>
-      <text x="230" y="246" text-anchor="middle" fill="#f3d796" font-family="Cormorant Garamond,serif" font-size="20" font-weight="700">PRIDE</text>
-      <g class="spin"><g fill="#0c0e12" stroke="#d6b26a">
-        <circle cx="230" cy="80" r="26"/><circle cx="372" cy="183" r="26"/><circle cx="318" cy="350" r="26"/><circle cx="142" cy="350" r="26"/><circle cx="88" cy="183" r="26"/></g>
-        <g fill="#f3d796" font-family="IBM Plex Mono,monospace" font-size="13" text-anchor="middle"><text x="230" y="85">S1</text><text x="372" y="188">S2</text><text x="318" y="355">S3</text><text x="142" y="355">S4</text><text x="88" y="188">S5</text></g></g>
-      <g class="spin2"><circle cx="230" cy="25" r="6" fill="#46d19b"/><circle cx="435" cy="230" r="5" fill="#d6b26a"/><circle cx="60" cy="330" r="5" fill="#f3d796"/></g>
-    </svg>
+  <div class="sb rv" id="sBoard">
+    <div class="sbh"><span class="dot"></span><span>СИСТЕМЫ · MT5 · ДЕМО-СХЕМА</span><em id="sbClk">--:--</em></div>
+    <div class="sbl" id="sbList"></div>
+    <div class="sbr">
+      <div class="sbt" role="tablist" id="sbTabs"><button class="on" data-k="0">Challenge</button><button data-k="1">Funded</button><button data-k="2">Личный деп</button></div>
+      <div class="sbm"><div class="sbn" id="sbN">Консервативный риск: цель, лимит дня и макс. просадка под контролем</div><div class="sbb"><i id="sbBar"></i></div><div class="sbs"><span>защита</span><span>рост</span></div></div>
+    </div>
+  </div>
+</div></section>
+
+<script>
+(function(){var L=[['S1','Золото','ждёт сигнал'],['S2','Индексы','ждёт сигнал'],['S3','Форекс','ждёт сигнал'],['S4','Сессионный вход','ждёт сигнал'],['S5','Золото · отложенные','ждёт сигнал']];
+var box=document.getElementById('sbList');if(!box)return;
+box.innerHTML=L.map(function(x,i){return '<div class="sbi" id="sbi'+i+'"><span class="id">'+x[0]+'</span><div><b>'+x[1]+'</b><div class="bar"><i style="animation-delay:'+(i*.5)+'s"></i></div></div><span class="st w">ждёт сигнал</span></div>'}).join('');
+var ST=[['ждёт сигнал','w'],['вход','e'],['сопровождение','m'],['закрыта','w']],k=0;
+function tick(){var i=Math.floor(Math.random()*L.length),el=document.querySelector('#sbi'+i+' .st');if(!el)return;var cur=el.getAttribute('data-s')|0,nx=(cur+1)%ST.length;el.setAttribute('data-s',nx);el.textContent=ST[nx][0];el.className='st '+ST[nx][1]}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(tick,1700);
+var clk=document.getElementById('sbClk');function ct(){var d=new Date();clk.textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}ct();setInterval(ct,20000);
+var T=[['Консервативный риск: цель, лимит дня и макс. просадка под контролем',30],['Умеренный риск: лимиты правил не нарушаются, сделок больше',52],['Размер позиции считается под твой депозит и твоя допустимая просадка',78]];
+document.getElementById('sbTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});var t=T[+b.getAttribute('data-k')];document.getElementById('sbN').textContent=t[0];document.getElementById('sbBar').style.width=t[1]+'%'});
+document.getElementById('sbBar').style.width='30%';
+})();
+</script>
+<section id="fit"><div class="wrap">
+  <div class="sechead"><span class="eyebrow rv">Честно о клубе</span><h2 class="rv">Кому подойдёт клуб, <span class="gold">а кому нет</span></h2></div>
+  <div class="fit">
+    <div class="yes rv"><h3>Подойдёт, если</h3><ul><li>Хочешь торговать по системе, а не по настроению, и принимаешь правила риска.</li><li>Работаешь с проп-компаниями или своим депозитом и хочешь видеть счета в одном кабинете.</li><li>Готов вести журнал: сделки подтягиваются из MT5 сами, ты только смотришь выводы.</li><li>Понимаешь, что результат не гарантирован, и считаешь риск заранее.</li></ul></div>
+    <div class="no rv"><h3>Не подойдёт, если</h3><ul><li>Ищешь быстрый заработок без риска или обещания доходности.</li><li>Хочешь входить по своему усмотрению и менять правила на ходу.</li><li>Не готов выдерживать серии убытков и лимиты просадки.</li><li>Ждёшь, что кто-то будет торговать за тебя: в клубе решения принимаешь ты.</li></ul></div>
   </div>
 </div></section>
 
