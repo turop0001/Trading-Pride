@@ -6,11 +6,11 @@
    "date": "2026-12-14",
    "sym": "AUDUSD",
    "window": "A",
-   "status": "entry",
+   "status": "skip",
    "direction": "▲ LONG",
-   "note": "ВХОД (11:30, 0.64989)",
+   "note": "ВХОД → SL −1R",
    "reasons": [],
-   "price": 0.6499,
+   "price": 0.64982,
    "boxH": 0.65317,
    "boxL": 0.65013,
    "prevH": null,
@@ -61,7 +61,7 @@
     "ratio": -2.71,
     "pct": -2.21
    },
-   "checked": "11:30"
+   "checked": "12:30"
   }
  },
  {
@@ -107,7 +107,7 @@
    "direction": "🔻 SHORT",
    "note": "ВЫНОС (хая Азии в 10:00): недостаточный вынос — ждём коридор",
    "reasons": [],
-   "price": 26426.9,
+   "price": 26294.4,
    "boxH": 26519.2,
    "boxL": 26322.0,
    "prevH": null,
@@ -123,7 +123,7 @@
     "ratio": -0.43,
     "pct": -1.04
    },
-   "checked": "11:30"
+   "checked": "12:30"
   }
  },
  {
@@ -137,7 +137,7 @@
    "direction": "🔻 SHORT",
    "note": "ВЫНОС (хая Азии в 10:00): нет FVG M5 — ждём появления",
    "reasons": [],
-   "price": 49343.0,
+   "price": 49173.0,
    "boxH": 49376.0,
    "boxL": 49243.0,
    "prevH": null,
@@ -153,7 +153,7 @@
     "ratio": -2.12,
     "pct": -2.78
    },
-   "checked": "11:30"
+   "checked": "12:30"
   }
  },
  {
@@ -205,7 +205,7 @@
    "prevH": null,
    "prevL": null,
    "signal": null,
-   "checked": "11:30"
+   "checked": "12:30"
   }
  },
  {
@@ -214,7 +214,7 @@
   "data": {
    "date": "2026-12-14",
    "window": "A",
-   "time": "11:30",
+   "time": "12:30",
    "text": "изменилось: AUDUSD",
    "changed": [
     "AUDUSD"
@@ -336,6 +336,43 @@
      "text": "изменилось: AUDUSD",
      "lines": [
       "🟢 AUDUSD (▲ LONG) — ВХОД в 11:30"
+     ]
+    },
+    {
+     "date": "2026-12-14",
+     "time": "12:00",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-14",
+     "time": "12:00",
+     "window": "A",
+     "text": "MT5 не отвечает с 11:55 — анализ приостановлен",
+     "lines": []
+    },
+    {
+     "date": "2026-12-14",
+     "time": "12:06",
+     "window": "A",
+     "text": "MT5 снова на связи: простой 11 мин (11:55–12:06), карточки пересчитаны",
+     "lines": []
+    },
+    {
+     "date": "2026-12-14",
+     "time": "12:30",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-14",
+     "time": "12:30",
+     "window": "A",
+     "text": "изменилось: AUDUSD",
+     "lines": [
+      "🔴 AUDUSD (▲ LONG) — ЗАКРЫТА - SL в 12:30"
      ]
     }
    ]
