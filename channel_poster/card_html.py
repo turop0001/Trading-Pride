@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Карточки канала в стиле недельных/месячных отчётов: HTML (Carlito, стеклянные карточки, градиенты) -> PNG 1080x1350
+через headless Chrome (тот же способ, что report_image.py). Три схемы: тёмно-синяя, светлая, чёрная с золотом.
+Свечной график рисуется в SVG: для дневника это реальные дневные свечи эквити из кабинета, для остальных рубрик декоративные.
+Возвращает False, если браузера нет или рендер не вышел: тогда run.py рисует запасную карточку через PIL."""
+import os, re, glob, json, html, shutil, random, subprocess, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.abspath(os.path.join(HERE, '..', 'report_assets'))
+LOGOS = os.path.abspath(os.path.join(HERE, '..', 'web', 'public', 'logos'))
+GOLD = '#d4af5a'
+THEMES = [
+    {'n': 'navy', 'bg': '#060b18', 'bg2': '#10285a', 'glow': 'rgba(70,120,235,.38)', 'glow2': 'rgba(212,175,90,.10)', 'ink': '#ffffff', 'mut': '#9fb2d4',
+     'card': 'rgba(255,255,255,.055)', 'line': 'rgba(255,255,255,.13)', 'acc': '#d9b865', 'pos': '#19d6a1', 'neg': '#ff4d6e', 'logo': ''},
+    {'n': 'light', 'bg': '#f7f2e7', 'bg2': '#e8dcc0', 'glow': 'rgba(222,178,84,.38)', 'glow2': 'rgba(255,255,255,.7)', 'ink': '#1b1812', 'mut': '#6f6550',
+     'card': 'rgba(255,255,255,.62)', 'line': 'rgba(60,45,10,.13)', 'acc': '#9c7424', 'pos': '#0c9a6f', 'neg': '#d1305a', 'logo': 'brightness(.32)'},
+    {'n': 'gold', 'bg': '#070708', 'bg2': '#241a08', 'glow': 'rgba(212,175,90,.30)', 'glow2': 'rgba(212,175,90,.07)', 'ink': '#f7f3ea', 'mut': '#aaa291',
+     'card': 'rgba(255,255,255,.05)', 'line': 'rgba(212,175,90,.22)', 'acc': '#d9b865', 'pos': '#19d6a1', 'neg': '#ff4d6e', 'logo': ''},
+]
+CAT_THEME = {'diary': 0, 'review': 1, 'trade': 0, 'poll': 0, 'story': 0, 'club': 2, 'clubq': 2, 'thought': 2, 'motiv': 2, 'smart': 1, 'news': 1, 'humor': 1}
+TAGS = {'club': 'ЗАКРЫТЫЙ КЛУБ', 'clubq': 'TRADING PRIDE CLUB', 'trade': 'РАЗБОР СДЕЛКИ', 'poll': 'ОПРОС', 'news': 'НОВОСТИ РЫНКА', 'smart': 'ТРЕЙДЕРУ НА ЗАМЕТКУ',
+        'humor': 'ТРЕЙДЕРСКИЙ ЮМОР', 'diary': 'ДНЕВНИК ЧЕЛЛЕНДЖА', 'review': 'ИТОГ НЕДЕЛИ', 'thought': 'МЫСЛЬ ДНЯ', 'story': 'ИСТОРИЯ', 'motiv': 'РОСТ И ДИСЦИПЛИНА'}
+
+
+def logo_for(*names):
+    """Файл логотипа проп-компании по id или названию (ftmo, The 5%ers, Funding Pips ...)."""
+    files = {os.path.splitext(f)[0]: f for f in os.listdir(LOGOS)} if os.path.isdir(LOGOS) else {}
+    for n in names:
+        k = re.sub(r'[^a-z0-9]', '', str(n or '').lower().replace('%', ''))
+        if not k: continue
+        for key, f in files.items():
+            if key == k or key in k or k in key: return os.path.join(LOGOS, f)
+    return ''
+
+
+def browser():
+    for c in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome'):
+        p = shutil.which(c)
+        if p: return p
+    for g in ('/opt/pw-browsers/chromium-*/chrome-linux*/chrome', os.path.expanduser('~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome')):
+        r = sorted(glob.glob(g))
+        if r: return r[-1]
+    return ''
+
+
+def _candles_svg(cs, w, h, T, deco):
+    """cs: [(o,h,l,c)]. Хрупкие данные: нормализуем в рамку, свечи со скруглением, сетка, линия последней цены."""
+    n = len(cs); pad = 14; lo = min(c[2] for c in cs); hi = max(c[1] for c in cs); span = (hi - lo) or 1.0
+    Y = lambda v: pad + (1 - (v - lo) / span) * (h - 2 * pad)
+    step = w / n; bw = min(26, step * 0.56)
+    out = ['<svg viewBox="0 0 %d %d" width="%d" height="%d" xmlns="http://www.w3.org/2000/svg">' % (w, h, w, h)]
+    out.append('<defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s" stop-opacity=".30"/><stop offset="1" stop-color="%s" stop-opacity="0"/></linearGradient>'
+               '<filter id="gl" x="-20%%" y="-20%%" width="140%%" height="140%%"><feGaussianBlur stdDeviation="3"/></filter></defs>' % (T['pos'], T['pos']))
+    for g in range(5):
+        y = pad + g * (h - 2 * pad) / 4; out.append('<line x1="0" x2="%d" y1="%.1f" y2="%.1f" stroke="%s" stroke-width="1" stroke-dasharray="2 8"/>' % (w, y, y, T['line']))
+    pts = ['%.1f,%.1f' % (i * step + step / 2, Y(c[3])) for i, c in enumerate(cs)]
+    if n > 1:
+        out.append('<polygon points="%s %.1f,%d %.1f,%d" fill="url(#ar)"/>' % (' '.join(pts), (n - 1) * step + step / 2, h, step / 2, h))
+    for i, (o, hh, ll, c) in enumerate(cs):
+        cx = i * step + step / 2; up = c >= o; col = T['pos'] if up else T['neg']
+        top, bot = Y(max(o, c)), Y(min(o, c)); bh = max(3.0, bot - top)
+        out.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" stroke="%s" stroke-width="2.4" stroke-linecap="round"/>' % (cx, cx, Y(hh), Y(ll), col))
+        out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="%s"/>' % (cx - bw / 2, top, bw, bh, col))
+    if n > 2:
+        ma = [sum(c[3] for c in cs[max(0, i - 4):i + 1]) / len(cs[max(0, i - 4):i + 1]) for i in range(n)]
+        out.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="2.5" stroke-opacity=".75" stroke-linejoin="round"/>' % (' '.join('%.1f,%.1f' % (i * step + step / 2, Y(v)) for i, v in enumerate(ma)), T['acc']))
+    ly = Y(cs[-1][3]); out.append('<line x1="0" x2="%d" y1="%.1f" y2="%.1f" stroke="%s" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 6"/>' % (w, ly, ly, T['acc']))
+    out.append('<circle cx="%.1f" cy="%.1f" r="6" fill="%s"/></svg>' % ((n - 1) * step + step / 2, ly, T['acc']))
+    return ''.join(out)
+
+
+def _deco_candles(seed, n=26):
+    rnd = random.Random(seed); px = 50.0; cs = []
+    for _ in range(n):
+        o = px; c = o + rnd.uniform(-4.5, 6.5) + 0.8; cs.append((o, max(o, c) + rnd.uniform(.8, 4), min(o, c) - rnd.uniform(.8, 4), c)); px = c
+    return cs
+
+
+def build_html(cat, card, alt=0):
+    T = THEMES[(CAT_THEME.get(cat, 0) + alt) % len(THEMES)]; E = html.escape; fm = lambda v: ('%+.1f' % v).replace('.', ',') + '%'
+    title = E((card.get('title') or '').strip()); sub = E((card.get('sub') or '').strip())
+    logo = 'file://' + os.path.join(ASSETS, 'logo.png')
+    cs = card.get('candles') or []
+    deco = not cs and not card.get('progress') and not card.get('week') and not card.get('stats')
+    if not cs and (deco or cat not in ('diary', 'review')): cs = _deco_candles(title)
+    blocks = []
+    pts = card.get('points') or []
+    if pts:
+        blocks.append('<div class="pts">%s</div>' % ''.join('<div class="pt"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="none" stroke="%s" stroke-width="2"/><path d="M7.5 13.5l4 4 7-8" fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>%s</span></div>' % (T['acc'], T['acc'], E(p)) for p in pts[:4]))
+    for pr in (card.get('progress') or [])[:2]:
+        pct = float(pr.get('pct', 0)); tg = float(pr.get('target', 10) or 10); fr = max(0.0, min(1.0, pct / tg)) * 100
+        lg = pr.get('logo'); lgi = ('<span class="lg"><img src="file://%s"></span>' % lg) if lg else ''
+        val = E(pr.get('right') or '%s из %g%%' % (fm(pct), tg)); neg = pct < 0
+        blocks.append('<div class="gc pg">%s<div class="pm"><div class="pn">%s</div><div class="ps">%s</div></div><div class="pv%s">%s</div><div class="bar"><i style="width:%.1f%%"></i></div></div>' % (lgi, E(pr.get('name', pr.get('label', ''))), E(pr.get('sublabel', '')), ' dn' if neg else '', val, fr))
+    wk = card.get('week')
+    if wk and len(wk) == 5:
+        cells = ''.join('<div class="wd%s"><small>%s</small><b>%s</b></div>' % ('' if v is None else (' up' if v >= 0 else ' dn'), d, '·' if v is None else ('%+.1f' % v).replace('.', ',')) for d, v in zip(('Пн', 'Вт', 'Ср', 'Чт', 'Пт'), wk))
+        blocks.append('<div class="wk">%s</div>' % cells)
+    st = [s for s in (card.get('stats') or []) if isinstance(s, (list, tuple)) and len(s) == 2][:3]
+    if st:
+        blocks.append('<div class="kp">%s</div>' % ''.join('<div class="gc k"><small>%s</small><b class="%s">%s</b></div>' % (E(str(a)), 'dn' if str(b).strip().startswith(('-', '−')) else '', E(str(b))) for a, b in st))
+    chips = card.get('chips') or []
+    if chips and not card.get('progress'):
+        blocks.append('<div class="chips">%s</div>' % ''.join('<span>%s</span>' % E(c) for c in chips[:4]))
+    chart = ''
+    L = max(1, -(-len(title) // 19)); used = 56 + 170 + 34 + 52 + 26 + 104 * L + (54 if sub else 0) + 31 + 30 + 64
+    bh = (len(pts[:4]) * 70 if pts else 0) + 128 * len((card.get('progress') or [])[:2]) + (100 if wk and len(wk) == 5 else 0) + (118 if st else 0) + (70 if chips and not card.get('progress') else 0)
+    nb = len([1 for x in (bool(pts), bool(card.get('progress')), bool(wk), bool(st), bool(chips and not card.get('progress'))) if x]) + len((card.get('progress') or [])[:2]) - (1 if card.get('progress') else 0)
+    avail = 1350 - used - bh - 16 * nb + 90
+    if cs and avail >= 170:
+        ch_h = min(430, avail - 70); cap = E(card.get('chart_cap') or '')
+        chart = '<div class="gc chart">%s%s</div>' % (('<div class="cap">%s</div>' % cap) if cap else '', _candles_svg(cs, 940, int(ch_h), T, deco))
+    day = E(str(card.get('day_label') or ''))
+    serif = ''
+    css = '''
+@font-face{font-family:Carlito;font-weight:400;src:url("file://%(A)s/Carlito-Regular.ttf")}
+@font-face{font-family:Carlito;font-weight:700;src:url("file://%(A)s/Carlito-Bold.ttf")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1350px;font-family:Carlito,'DejaVu Sans',sans-serif;color:%(ink)s;position:relative;overflow:hidden;padding:56px 70px 64px;display:flex;flex-direction:column;
+background:radial-gradient(900px 620px at 88%% -6%%,%(glow)s 0%%,transparent 62%%),radial-gradient(700px 520px at 0%% 100%%,%(glow2)s 0%%,transparent 60%%),linear-gradient(160deg,%(bg)s 0%%,%(bg2)s 140%%)}
+.top{display:flex;align-items:center;justify-content:space-between;height:170px}
+.top img{height:170px;margin-left:-14px;filter:%(lf)s}
+.day{font-size:26px;letter-spacing:3px;color:%(mut)s;text-transform:uppercase;border:1px solid %(line)s;background:%(card)s;border-radius:40px;padding:10px 24px}
+.tag{margin-top:34px;display:inline-block;align-self:flex-start;font-size:24px;font-weight:700;letter-spacing:5px;color:%(acc)s;border:1.5px solid %(acc)s;border-radius:40px;padding:9px 26px}
+h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spacing:-1px;background:linear-gradient(180deg,%(ink)s 55%%,%(mut)s 140%%);-webkit-background-clip:text;color:transparent;text-wrap:balance}
+.sub{margin-top:14px;font-size:40px;color:%(mut)s}
+.ln{margin-top:26px;width:110px;height:5px;border-radius:3px;background:linear-gradient(90deg,%(acc)s,transparent)}
+.stack{margin-top:30px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;min-height:0}
+.gc{background:%(card)s;border:1px solid %(line)s;border-radius:28px;backdrop-filter:blur(6px)}
+.chart{padding:18px 20px 14px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}.chart svg{width:100%%;height:auto}
+.cap{font-size:22px;letter-spacing:3px;color:%(mut)s;text-transform:uppercase;margin:0 6px 4px}
+.pg{display:grid;grid-template-columns:auto 1fr auto;column-gap:20px;align-items:center;padding:20px 26px 22px}
+.lg{width:68px;height:68px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid %(line)s}.lg img{width:100%%;height:100%%;object-fit:contain}
+.pn{font-size:36px;font-weight:700}.ps{font-size:23px;color:%(mut)s;margin-top:2px}
+.pv{font-size:36px;font-weight:700;color:%(pos)s;text-align:right}.pv.dn{color:%(neg)s}
+.bar{grid-column:1 / 4;margin-top:16px;height:14px;border-radius:8px;background:%(line)s;overflow:hidden}.bar i{display:block;height:100%%;min-width:14px;border-radius:8px;background:linear-gradient(90deg,%(acc)s,%(pos)s)}
+.wk{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.wd{text-align:center;padding:14px 0 12px;border-radius:22px;background:%(card)s;border:1px solid %(line)s}.wd small{display:block;font-size:22px;color:%(mut)s;letter-spacing:2px}.wd b{display:block;font-size:34px;margin-top:2px;color:%(mut)s}
+.wd.up{border-color:%(pos)s}.wd.up b{color:%(pos)s}.wd.dn{border-color:%(neg)s}.wd.dn b{color:%(neg)s}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.k{padding:16px 22px}.k small{display:block;font-size:22px;color:%(mut)s;letter-spacing:1px;text-transform:uppercase}.k b{display:block;font-size:58px;line-height:1.05;margin-top:2px;color:%(acc)s}.k b.dn{color:%(neg)s}
+.chips{display:flex;gap:12px;flex-wrap:wrap}.chips span{font-size:28px;font-weight:700;color:%(acc)s;border:1px solid %(acc)s;border-radius:40px;padding:10px 26px;background:%(card)s}
+.pts{display:flex;flex-direction:column;gap:12px}.pt{display:flex;align-items:center;gap:16px;font-size:34px;padding:14px 22px;border-radius:22px;background:%(card)s;border:1px solid %(line)s}
+''' % {'A': ASSETS, 'ink': T['ink'], 'mut': T['mut'], 'bg': T['bg'], 'bg2': T['bg2'], 'glow': T['glow'], 'glow2': T['glow2'], 'card': T['card'], 'line': T['line'], 'acc': T['acc'], 'pos': T['pos'], 'neg': T['neg'], 'lf': T['logo'] or 'none'}
+    return '<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body><div class="top"><img src="%s">%s</div><div class="tag">%s</div><h1>%s</h1>%s<div class="ln"></div><div class="stack">%s%s</div></body></html>' % (
+        css, logo, ('<div class="day">%s</div>' % day) if day else '', E(TAGS.get(cat, 'TRADING PRIDE')), title, ('<div class="sub">%s</div>' % sub) if sub else '', chart, ''.join(blocks))
+
+
+def render_card(cat, card, path, alt=0):
+    br = browser()
+    if not br: print('card_html: браузер не найден'); return False
+    tmp = tempfile.mkdtemp(prefix='card_')
+    try:
+        hp = os.path.join(tmp, 'c.html'); open(hp, 'w', encoding='utf-8').write(build_html(cat, card, alt))
+        subprocess.run([br, '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--window-size=1080,1350', '--virtual-time-budget=3000',
+                        '--allow-file-access-from-files', '--user-data-dir=%s/prof' % tmp, '--screenshot=' + path, 'file://' + hp], capture_output=True, timeout=90)
+        ok = os.path.exists(path) and os.path.getsize(path) > 20000
+        if ok:
+            from PIL import Image
+            im = Image.open(path).convert('RGB')
+            if im.size != (1080, 1350): c = Image.new('RGB', (1080, 1350), (6, 8, 12)); c.paste(im.crop((0, 0, 1080, 1350)), (0, 0)); c.save(path)
+        return ok
+    except Exception as e:
+        print('card_html: ошибка рендера:', str(e)[:120]); return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
