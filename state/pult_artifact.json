@@ -10,7 +10,7 @@
    "direction": "▲ LONG",
    "note": "ВХОД → SL −1R",
    "reasons": [],
-   "price": 0.64982,
+   "price": 0.64946,
    "boxH": 0.65317,
    "boxL": 0.65013,
    "prevH": null,
@@ -61,7 +61,7 @@
     "ratio": -2.71,
     "pct": -2.21
    },
-   "checked": "12:30"
+   "checked": "12:35"
   }
  },
  {
@@ -107,7 +107,7 @@
    "direction": "🔻 SHORT",
    "note": "ВЫНОС (хая Азии в 10:00): недостаточный вынос — ждём коридор",
    "reasons": [],
-   "price": 26294.4,
+   "price": 26266.5,
    "boxH": 26519.2,
    "boxL": 26322.0,
    "prevH": null,
@@ -123,7 +123,7 @@
     "ratio": -0.43,
     "pct": -1.04
    },
-   "checked": "12:30"
+   "checked": "12:35"
   }
  },
  {
@@ -137,7 +137,7 @@
    "direction": "🔻 SHORT",
    "note": "ВЫНОС (хая Азии в 10:00): нет FVG M5 — ждём появления",
    "reasons": [],
-   "price": 49173.0,
+   "price": 49120.0,
    "boxH": 49376.0,
    "boxL": 49243.0,
    "prevH": null,
@@ -153,7 +153,7 @@
     "ratio": -2.12,
     "pct": -2.78
    },
-   "checked": "12:30"
+   "checked": "12:35"
   }
  },
  {
@@ -205,7 +205,7 @@
    "prevH": null,
    "prevL": null,
    "signal": null,
-   "checked": "12:30"
+   "checked": "12:35"
   }
  },
  {
@@ -214,11 +214,9 @@
   "data": {
    "date": "2026-12-14",
    "window": "A",
-   "time": "12:30",
-   "text": "изменилось: AUDUSD",
-   "changed": [
-    "AUDUSD"
-   ],
+   "time": "12:35",
+   "text": "без изменений",
+   "changed": [],
    "log": [
     {
      "date": "2026-12-14",
@@ -374,6 +372,13 @@
      "lines": [
       "🔴 AUDUSD (▲ LONG) — ЗАКРЫТА - SL в 12:30"
      ]
+    },
+    {
+     "date": "2026-12-14",
+     "time": "12:35",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
     }
    ]
   }
