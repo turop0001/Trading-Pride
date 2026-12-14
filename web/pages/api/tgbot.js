@@ -73,7 +73,7 @@ async function showDrafts(chat, data) {
   if (!pend.length) return send(chat, '📝 Черновиков, ждущих решения, нет.\n\nНовые приходят ежедневно утром. Можно запросить сейчас: /gen');
   for (const id of pend) {
     const kb = draftKb(id, data[id]);
-    if (data[id].poll) await tg('sendPoll', { chat_id: chat, question: data[id].poll.q, options: data[id].poll.opts, is_anonymous: true, reply_markup: kb });
+    if (data[id].poll) { if (data[id].poll.intro) await tg('sendMessage', { chat_id: chat, text: '📝 Вступление к опросу:\n\n' + data[id].poll.intro }); await tg('sendPoll', { chat_id: chat, question: data[id].poll.q, options: data[id].poll.opts, is_anonymous: true, reply_markup: kb }); }
     else if (data[id].photo) await tg((MK[data[id].kind] || MK.photo)[0], { chat_id: chat, [(MK[data[id].kind] || MK.photo)[1]]: data[id].photo, caption: htmlText(data[id].text).slice(0, 1024), parse_mode: 'HTML', reply_markup: kb });
     else await tg('sendMessage', { chat_id: chat, text: `Черновик ${id} · ${CAT[data[id].cat] || data[id].cat}\n\n${data[id].text}`.slice(0, 4000), reply_markup: kb });
   }
@@ -214,6 +214,7 @@ export default async function handler(req, res) {
     if (act === 'pn') {
       await toast('⏳ Публикую…'); await edit('⏳ Публикую…');
       const cap = htmlText(d.text);
+      if (d.poll && d.poll.intro) await tg('sendMessage', { chat_id: CHANNEL(), text: d.poll.intro });
       const r = d.poll ? await tg('sendPoll', { chat_id: CHANNEL(), question: d.poll.q, options: d.poll.opts, is_anonymous: true }) : d.photo ? await tg((MK[d.kind] || MK.photo)[0], { chat_id: CHANNEL(), [(MK[d.kind] || MK.photo)[1]]: d.photo, caption: cap.slice(0, 1024), parse_mode: 'HTML' }) : await tg('sendMessage', { chat_id: CHANNEL(), text: cap, parse_mode: 'HTML' });
       if (!r.ok) { await mk(BTN); await toast('⚠️ Не опубликовано: ' + String(r.description || '').slice(0, 150), true); return res.status(200).send('ok'); }
       delete d.at; d.status = 'published'; d.pub = new Date().toISOString(); d.msg_id = r.result && r.result.message_id;

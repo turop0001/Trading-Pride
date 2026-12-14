@@ -185,7 +185,7 @@ BAD = re.compile(r'https?://|t\.me|@\w|гарантир|100\s*%\s*прибыл|�
 def valid(p):
     if p.get('cat') == 'poll':
         pl = p.get('poll') or {}; o = pl.get('opts') or []; q = pl.get('q', '')
-        return 8 <= len(q) <= 150 and 2 <= len(o) <= 4 and all(1 <= len(x) <= 40 for x in o) and not BAD.search(q + ' ' + ' '.join(o))
+        intro = pl.get('intro', ''); return 8 <= len(q) <= 150 and 40 <= len(intro) <= 420 and 2 <= len(o) <= 4 and all(1 <= len(x) <= 40 for x in o) and not BAD.search(q + ' ' + ' '.join(o))
     t = p.get('text', '')
     _c = p.get('cat'); lo, hi, em = (30, 300, 0) if _c == 'thought' else ((100, 450, 1) if _c == 'clubq' else ((250, 900, 2) if _c == 'club' else (200, 800, 2)))
     return p.get('cat') in CATS and lo <= len(t) <= hi and not BAD.search(t) and sum(1 for ch in t if ord(ch) > 0x2000) >= em and 2 <= len((p.get('card') or {}).get('title', '')) <= 60
@@ -271,7 +271,7 @@ def cabinet_facts():
     dk = lambda ms: dt.datetime.fromtimestamp(ms / 1000, tz).date()
     wk0 = now.date() - dt.timedelta(days=now.weekday())
     cos = {c.get('id'): c for c in st.get('companies', [])}
-    out = []
+    out = []; tot_tr = 0
     for a in st.get('accounts', []):
         if a.get('kind') in ('personal', 'funded') or a.get('status') in ('planned', 'closed', 'failed') or not a.get('login'): continue
         e = ea.get(str(a['login']))
@@ -281,15 +281,21 @@ def cabinet_facts():
         c = cos.get(a.get('co')) or {}; ps = a.get('phaseStart') or a.get('start') or 0
         tr = [t for t in e.get('trades', []) if t['tc'] * 1000 >= ps and not (a.get('phaseStart0') and t['tc'] * 1000 < a['phaseStart0'])]
         net = lambda t: t['profit'] + (t.get('comm') or 0) + (t.get('swap') or 0)
-        wins = sum(1 for t in tr if net(t) > 0.005); loss = sum(1 for t in tr if net(t) < -0.005)
+        tot_tr += len(tr); wins = sum(1 for t in tr if net(t) > 0.005); loss = sum(1 for t in tr if net(t) < -0.005)
         wk = sum(net(t) for t in tr if dk(t['tc'] * 1000) >= wk0); td = sum(net(t) for t in tr if dk(t['tc'] * 1000) == now.date())
         bal, eq = float(e['bal']), float(e['eq']); phase = 2 if a.get('phase') == 2 else 1
         tgt = c.get('p2' if phase == 2 else 'p1', 10); mx = c.get('max', 10)
         used = max(0.0, min(1.0, (sb - min(eq, sb)) / (sb * mx / 100)))
         out.append('Челлендж %s, этап %d: %+.2f%% к старту (цель +%s%%), за неделю %+.2f%%, сегодня %+.2f%%, сделок на этапе %d (в плюс %d, в минус %d), использовано общей просадки %d%% лимита.' % (c.get('name', 'проп'), phase, (bal - sb) / sb * 100, tgt, wk / sb * 100, td / sb * 100, len(tr), wins, loss, round(used * 100)))
+    if out and tot_tr == 0: out.append('СТАТУС: ЧЕЛЛЕНДЖ ЕЩЁ НЕ НАЧАЛСЯ (сделок на этапе нет). Сегодня %s.' % ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'][now.weekday()])
     return '\n'.join(out)
 
 
+DIARY_FMT = '''
+ФОРМАТ ЭТОГО ПОСТА: тезисно, 5–7 коротких строк, у каждой в начале свой уместный эмодзи (📊 📈 🧭 🛡 🎯 ✅ 🔁), легко читается, от первого лица, без хвастовства и обещаний, без дежурных фраз.
+ЕСЛИ В ДАННЫХ СТОИТ «СТАТУС: ЧЕЛЛЕНДЖ ЕЩЁ НЕ НАЧАЛСЯ» (сделок нет): НЕ пиши «0%» и «сделок не было» как результат, пост про СТАРТ. Мысли по порядку: старт в понедельник (или в начале недели), система настроена и проверена, входы только по ней, без импровизации; торгуем разные направления и разные инструменты; если будет минус, это стандартная часть дистанции, итог зависит от рынка; ставка на разнообразие подходов и инструментов, которые дают результат при любом рынке; в конце ожидание продуктивной недели. card.title = «Старт в понедельник» (если сегодня не понедельник, «Старт недели»), card.sub = «этап 1 · » и названия компаний из данных.
+ЕСЛИ СДЕЛКИ УЖЕ БЫЛИ: коротко про процент этапа, неделю и просадку; плюс подай спокойно, минус как рабочий момент дистанции, который зависит от рынка, акцент на системе, на разных направлениях и инструментах. card.title = главная цифра (например «+3,2% за неделю»), card.sub = «этап 1 челленджа».
+'''
 EXTRA = ('trade', 'poll')
 CLUB_SITE = 'https://trading-pride-three.vercel.app/tp-club.html'   # лендинг клуба; заменить, когда будет свой домен
 CLUB_FACTS = '''
@@ -435,11 +441,12 @@ def gen_poll(today, drafts, pools):
     ang = random.choice(POLL_ANGLES); heads = ' | '.join(x[1][:90] for x in pools.get('news', [])[:6])
     p = ('Ты ведёшь телеграм-канал @trading_pride (трейдинг: форекс, индексы, золото). Придумай ОДИН короткий вопрос-опрос для подписчиков на русском. Дата %s.\nУГОЛ: %s.\n'
          'Свежие заголовки рынка для идеи (если угол про рынок): %s\n'
-         'Правила: вопрос до 110 символов, звучит как спросил бы человек в чате, на «ты» или ко всем, максимум один эмодзи в начале. Вариантов от 2 до 4, каждый до 28 символов, короткие, по-разному по смыслу, можно по одному эмодзи, без варианта «другое». '
+         'Сначала напиши ВСТУПЛЕНИЕ к опросу (поле intro): 2–3 короткие живые фразы, 120–320 символов, как ведущий вовлекает аудиторию: например «Сегодня хочется узнать, знаешь ли ты, что такое ...», «Интересно, сколько из нас помнит ...», «Пробежимся немного по базе трейдерских обозначений». Заверши вступление переходом к вопросу (например «Голосуй ниже 👇»). Не раскрывай правильный ответ. Максимум два эмодзи, без ссылок, без «друзья/коллеги». '
+         'Правила вопроса: вопрос до 110 символов, звучит как спросил бы человек в чате, на «ты» или ко всем, максимум один эмодзи в начале. Вариантов от 2 до 4, каждый до 28 символов, короткие, по-разному по смыслу, можно по одному эмодзи, без варианта «другое». '
          'Без призывов и советов, без точных цен. Не повторяй уже бывшие: %s\n%s\n'
-         'Верни ТОЛЬКО JSON: {"q":"вопрос","opts":["вариант 1","вариант 2","вариант 3"]}') % (today, ang, heads or '(нет)', ' | '.join(old) or '(нет)', HUMAN)
-    txt = llm_text(p, 500); j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
-    return {'q': str(j.get('q', '')).strip(), 'opts': [str(x).strip() for x in j.get('opts', [])]}
+         'Верни ТОЛЬКО JSON: {"intro":"вступление","q":"вопрос","opts":["вариант 1","вариант 2","вариант 3"]}') % (today, ang, heads or '(нет)', ' | '.join(old) or '(нет)', HUMAN)
+    txt = llm_text(p, 700); j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
+    return {'intro': str(j.get('intro', '')).strip(), 'q': str(j.get('q', '')).strip(), 'opts': [str(x).strip() for x in j.get('opts', [])]}
 
 
 def gen_posts(cats, pools, today):
@@ -472,7 +479,7 @@ def gen_posts(cats, pools, today):
         if c in ('diary', 'review'):
             facts = cabinet_facts()
             if not facts: FAILED.append((c, 'нет данных кабинета')); continue
-            add += '\nДАННЫЕ СЧЁТА (ЕДИНСТВЕННЫЕ цифры, которые можно использовать, ничего не выдумывай и не округляй в красивую сторону; деньги, лоты и номера счетов не называть, только проценты):\n' + facts + '\nФОРМАТ ЭТОГО ПОСТА: 4–6 коротких строк от первого лица, честно про плюс и минус, спокойный тон, без хвастовства и без обещаний. card.title = главная цифра поста (например «+3,2% за неделю»), card.sub = «этап 1 челленджа».'
+            add += '\nДАННЫЕ СЧЁТА (ЕДИНСТВЕННЫЕ цифры, которые можно использовать, ничего не выдумывай и не округляй в красивую сторону; деньги, лоты и номера счетов не называть, только проценты):\n' + facts + DIARY_FMT
         if c == 'trade': add += trade_prompt(tpick)
         if c in ('club', 'clubq'):
             add += CLUB_FACTS + ('\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ТРЕБОВАНИЯ К ДЛИНЕ ВЫШЕ): 450–800 символов. Первая строка крючок с эмодзи. Дальше короткие строки, на каждую своё эмодзи по смыслу. В конце приглашение.' if c == 'club' else '\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ТРЕБОВАНИЯ К ДЛИНЕ ВЫШЕ): 150–380 символов. 2–3 коротких вопроса про реальную боль трейдеров, потом одна фраза ответа, что у нас это решено. Без списков. Живо, как в личке.')
@@ -506,7 +513,7 @@ PALETTE = {'club': ((6, 6, 8), (200, 150, 50), 'ЗАКРЫТЫЙ КЛУБ'), 'cl
            'diary': ((8, 30, 70), (20, 130, 190), 'ДНЕВНИК ЧЕЛЛЕНДЖА'), 'review': ((25, 20, 60), (70, 90, 200), 'ИТОГ НЕДЕЛИ'), 'thought': ((15, 15, 25), (60, 60, 90), 'МЫСЛЬ ДНЯ'), 'story': ((40, 20, 50), (150, 60, 120), 'ИСТОРИЯ'), 'motiv': ((6, 50, 45), (20, 160, 120), 'РОСТ И ДИСЦИПЛИНА')}
 
 
-def add_logo(img, width_frac=0.16, margin_frac=0.035, opacity=0.92):
+def add_logo(img, width_frac=0.16, margin_frac=0.035, opacity=0.92, corner='br'):
     """Логотип Trading Pride в правом нижнем углу карточки (report_assets/logo.png), с лёгкой тенью. Если файла нет, карточка остаётся без логотипа."""
     from PIL import Image, ImageFilter
     try:
@@ -518,13 +525,125 @@ def add_logo(img, width_frac=0.16, margin_frac=0.035, opacity=0.92):
     w = int(W * width_frac); h = int(lg.height * w / lg.width); lg = lg.resize((w, h), Image.LANCZOS)
     lg.putalpha(lg.split()[3].point(lambda v: int(v * opacity)))
     m = int(W * margin_frac); x = W - w - m; y = H - h - m
+    if corner == 'tr': y = int(W * 0.075)
     sh = Image.new('RGBA', img.size, (0, 0, 0, 0)); blk = Image.new('RGBA', lg.size, (0, 0, 0, 255))
     blk.putalpha(lg.split()[3].point(lambda v: int(v * 0.55))); sh.paste(blk, (x + 2, y + 3)); sh = sh.filter(ImageFilter.GaussianBlur(5))
     img = Image.alpha_composite(img, sh); img.alpha_composite(lg, (x, y))
     return img.convert('RGB')
 
 
+GOLD_STYLES = [   # 14.12.2026: современные тёмные карточки в стиле сайта (шрифт Geist); «Другая картинка» листает стили по кругу
+    {'bg': ((9, 9, 10), (22, 18, 11)), 'glow': (190, 150, 60), 'title': (246, 243, 236), 'gold': (212, 175, 90), 'sub': (176, 170, 158), 'tile': (255, 255, 255, 12)},   # чёрное золото
+    {'bg': ((13, 13, 15), (26, 26, 30)), 'glow': (170, 140, 80), 'title': (240, 238, 232), 'gold': (200, 165, 90), 'sub': (160, 160, 160), 'tile': (255, 255, 255, 12)},  # графит
+    {'bg': ((9, 16, 34), (16, 30, 62)), 'glow': (90, 130, 220), 'title': (255, 255, 255), 'gold': (214, 178, 96), 'sub': (170, 184, 210), 'tile': (255, 255, 255, 14)},  # тёмно-синий
+    {'bg': ((8, 22, 19), (14, 38, 32)), 'glow': (60, 170, 130), 'title': (244, 242, 232), 'gold': (214, 178, 96), 'sub': (166, 190, 180), 'tile': (255, 255, 255, 13)},  # изумруд
+    {'bg': ((247, 243, 234), (234, 226, 208)), 'glow': (200, 160, 70), 'title': (28, 25, 20), 'gold': (160, 120, 40), 'sub': (104, 96, 80), 'tile': (0, 0, 0, 10)},  # светлый крем
+]
+FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
+
+
+def _geist(sz, w='Bold'):
+    from PIL import ImageFont
+    for f in (os.path.join(FONT_DIR, 'Geist-%s.ttf' % w), '/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf' % ('-Bold' if w in ('Bold', 'SemiBold') else '')):
+        if os.path.exists(f): return ImageFont.truetype(f, sz)
+    return ImageFont.load_default()
+
+
+def make_card_gold(cat, card, path, alt=0):
+    """Карточка 1080x1350 (4:5) в стиле сайта: большой логотип слева сверху, рубрика-метка, крупный Geist-заголовок, подпись,
+    инфографика (необязательное поле card['stats'] = [[подпись, значение], ...] до 3 плиток) и плавная золотая линия роста."""
+    from PIL import Image, ImageDraw, ImageFilter
+    import math, random
+    S = GOLD_STYLES[alt % len(GOLD_STYLES)]; W, H = 1080, 1350; a, b = S['bg']; gold = S['gold']
+    tag = PALETTE.get(cat, PALETTE['news'])[2]
+    img = Image.new('RGB', (W, H)); px = img.load()
+    for y in range(H):
+        for x in range(W):
+            k = min(1, max(0, (x * 0.35 + y) / (H + W * 0.35))); px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(glow)
+    gd.ellipse([W - 560, -300, W + 280, 540], fill=S['glow'] + (70,)); glow = glow.filter(ImageFilter.GaussianBlur(120))
+    img = Image.alpha_composite(img.convert('RGBA'), glow)
+    d = ImageDraw.Draw(img, 'RGBA'); x0 = 84
+    # логотип: крупно, слева, по общей левой линии
+    lg_h = 0
+    try:
+        lg = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'report_assets', 'logo.png')).convert('RGBA')
+        lg = lg.crop(lg.split()[3].getbbox()); lw = 250; lg_h = int(lg.height * lw / lg.width); lg = lg.resize((lw, lg_h), Image.LANCZOS)
+        if S['bg'][0][0] > 200:   # светлый фон: затемняем логотип
+            r_, g_, b_, a_ = lg.split(); lg = Image.merge('RGBA', tuple(c.point(lambda v: int(v * 0.3)) for c in (r_, g_, b_)) + (a_,))
+        img.alpha_composite(lg, (x0, 84))
+    except Exception:
+        pass
+    # рубрика
+    sp = lambda t: '\u200a'.join(t); tf = _geist(24, 'SemiBold'); tt = sp(tag); tw = d.textlength(tt, font=tf)
+    ty = 84 + lg_h + 70
+    d.rounded_rectangle([x0, ty, x0 + tw + 44, ty + 54], radius=27, outline=gold + (150,), width=2)
+    d.text((x0 + 22, ty + 12), tt, font=tf, fill=gold + (255,))
+    # заголовок
+    title = card.get('title', '').strip(); sz = 104; maxw = W - 2 * x0
+    while sz > 50:
+        f = _geist(sz, 'Bold'); lines = []; cur = ''
+        for w in title.split():
+            t = (cur + ' ' + w).strip()
+            if d.textlength(t, font=f) <= maxw: cur = t
+            else: lines.append(cur); cur = w
+        lines.append(cur)
+        if len(lines) <= 4 and all(d.textlength(l, font=f) <= maxw for l in lines): break
+        sz -= 6
+    y = ty + 54 + 56
+    for l in lines:
+        d.text((x0, y), l, font=f, fill=S['title'] + (255,)); y += int(sz * 1.12)
+    sub = (card.get('sub') or '').strip()
+    if sub:
+        sf = _geist(40, 'Regular'); y += 22
+        for l in _wrap(d, sub, sf, maxw):
+            d.text((x0, y), l, font=sf, fill=S['sub'] + (255,)); y += 54
+    d.rounded_rectangle([x0, y + 22, x0 + 96, y + 27], radius=3, fill=gold + (255,)); y += 60
+    # инфографика: плитки со значениями
+    stats = [s_ for s_ in (card.get('stats') or []) if isinstance(s_, (list, tuple)) and len(s_) == 2][:3]
+    base = H - 84
+    if stats:
+        n = len(stats); gap = 20; tw_ = (maxw - gap * (n - 1)) // n; th = 150; ty2 = max(y + 20, base - th)
+        for i, (lab, val) in enumerate(stats):
+            x = x0 + i * (tw_ + gap)
+            ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
+            od.rounded_rectangle([x, ty2, x + tw_, ty2 + th], radius=26, fill=S['tile'], outline=gold + (70,), width=1)
+            img = Image.alpha_composite(img, ov); d = ImageDraw.Draw(img, 'RGBA')
+            d.text((x + 26, ty2 + 22), str(lab).upper(), font=_geist(20, 'Medium'), fill=S['sub'] + (255,))
+            vs = str(val); vf = _geist(54, 'Bold')
+            while d.textlength(vs, font=vf) > tw_ - 52 and vf.size > 28: vf = _geist(vf.size - 4, 'Bold')
+            neg = vs.strip().startswith(('-', '−'))
+            d.text((x + 26, ty2 + 68), vs, font=vf, fill=((226, 74, 110) if neg else gold) + (255,))
+        chart_bottom = ty2 - 40
+    else:
+        chart_bottom = base
+    # плавная золотая линия роста с заливкой
+    top = max(y + 30, chart_bottom - 260); rnd = random.Random(title); pts = []; v = 0.0
+    for i in range(40):
+        v += rnd.uniform(-0.35, 1.0); pts.append(v)
+    lo, hi = min(pts), max(pts); xs = [x0 + int(i * (maxw / 39)) for i in range(40)]
+    ys = [int(chart_bottom - (p - lo) / (hi - lo + 1e-9) * (chart_bottom - top)) for p in pts]
+    poly = [(xs[0], chart_bottom)] + list(zip(xs, ys)) + [(xs[-1], chart_bottom)]
+    fill = Image.new('RGBA', (W, H), (0, 0, 0, 0)); fd = ImageDraw.Draw(fill)
+    for k in range(0, chart_bottom - top, 4):
+        pass
+    fd.polygon(poly, fill=gold + (38,)); img = Image.alpha_composite(img, fill)
+    d = ImageDraw.Draw(img, 'RGBA'); d.line(list(zip(xs, ys)), fill=gold + (255,), width=5, joint='curve')
+    d.ellipse([xs[-1] - 11, ys[-1] - 11, xs[-1] + 11, ys[-1] + 11], fill=gold + (255,))
+    img.convert('RGB').save(path, 'PNG')
+
+
+def _wrap(d, text, f, maxw):
+    out = []; cur = ''
+    for w in text.split():
+        t = (cur + ' ' + w).strip()
+        if d.textlength(t, font=f) <= maxw: cur = t
+        else: out.append(cur); cur = w
+    out.append(cur); return out
+
+
 def make_card(cat, card, path, alt=0):
+    if cat in OWN: return make_card_gold(cat, card, path, alt)
     """Оригинальная картинка 1080x1080: градиент по рубрике + крупный заголовок + свечной узор. Без чужих изображений."""
     from PIL import Image, ImageDraw, ImageFont
     import random
@@ -826,6 +945,7 @@ def main():
         if p['cat'] == 'poll':
             kbp = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag('poll'), 'callback_data': 'ap:' + did}], [{'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
             try:
+                if p['poll'].get('intro'): tg('sendMessage', {'chat_id': OWNER, 'text': '\U0001F4DD Вступление к опросу:\n\n' + p['poll']['intro']})
                 r = tg('sendPoll', {'chat_id': OWNER, 'question': p['poll']['q'], 'options': p['poll']['opts'], 'is_anonymous': True, 'reply_markup': kbp})
                 if not r.get('ok'): raise RuntimeError(str(r)[:150])
                 drafts[did]['poll'] = p['poll']

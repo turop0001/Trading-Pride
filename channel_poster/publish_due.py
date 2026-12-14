@@ -16,6 +16,7 @@ def main():
         if dt.datetime.fromisoformat(d['at'].replace('Z', '+00:00')) > now: continue
         cap = run.html_text(d['text'])
         if d.get('poll'):
+            if d['poll'].get('intro'): run.tg('sendMessage', {'chat_id': CHANNEL, 'text': d['poll']['intro']})
             r = run.tg('sendPoll', {'chat_id': CHANNEL, 'question': d['poll']['q'], 'options': d['poll']['opts'], 'is_anonymous': True})
         elif d.get('photo'):
             m, f = MK.get(d.get('kind'), MK['photo'])
