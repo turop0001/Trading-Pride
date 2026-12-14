@@ -6,8 +6,11 @@ import { onEa } from '../../lib/me';
 import { notifyWork, adminTok, tgA } from '../../lib/work';
 /* ошибки хранилища кабинета -> рабочая группа, тема «Система», не чаще раза в 30 минут на экземпляр */
 let lastAlert = 0;
+/* короткий кэш чтений (15 с): меньше запросов к GitHub при частых опросах кабинета и приёме от советника */
+const RC = {};
+async function curC(path) { const h = RC[path]; if (h && Date.now() - h.t < 15000) return h.v; const v = await cur(path); RC[path] = { t: Date.now(), v }; return v; }
 async function alertSys(msg) {
-  if (Date.now() - lastAlert < 30 * 60 * 1000) return; lastAlert = Date.now();
+  if (Date.now() - lastAlert < 3 * 3600 * 1000) return; lastAlert = Date.now();
   const text = '⚠️ Кабинет: ' + msg + '\nДанные в GitHub целы, участники видят последнюю сохранённую копию. Повтор идёт автоматически.';
   try { const r = await notifyWork('system', text); if (!r.ok && adminTok() && process.env.CP_OWNER_ID) await tgA('sendMessage', { chat_id: process.env.CP_OWNER_ID, text }); } catch (e) { /* без шума */ }
 }
@@ -24,7 +27,7 @@ async function writeRetry(path, build, msg) {
     const { data, sha } = await cur(path);
     const r = build(data);
     if (r.stop) return r.stop;
-    try { await writeJson(path, r.data, sha, msg, BR, true); return { ok: true, rev: r.data.rev }; }
+    try { await writeJson(path, r.data, sha, msg, BR, true); delete RC[path]; return { ok: true, rev: r.data.rev }; }
     catch (e) { if (e.status === 409 || e.status === 422) continue; await alertSys(e.status === 403 ? 'GitHub отказал в записи (403: лимит запросов или права токена)' : 'не удалось записать в GitHub: ' + String(e.message)); return { ok: false, error: e.status === 403 ? 'нет права записи у GH_TOKEN' : String(e.message) }; }
   }
   return { ok: false, error: 'конфликт записи' };
@@ -37,7 +40,7 @@ export default async function handler(req, res) {
   const SP = w.owner ? P_STATE : `feed/u/${w.uid}.json`;   // участник — своё состояние
   try {
     if (req.method === 'GET') {
-      const [s, e] = await Promise.all([cur(SP).catch(() => ({ data: null })), cur(P_EA)]);
+      const [s, e] = await Promise.all([curC(SP).catch(() => ({ data: null })), curC(P_EA)]);
       let ea = e.data || { byLogin: {} };
       if (!w.owner) { const by = {}; for (const [l, r] of Object.entries(ea.byLogin || {})) if (r && r.by === w.uid) by[l] = r; ea = { byLogin: by }; }
       res.status(200).json({ rev: s.data ? s.data.rev : 0, state: s.data ? s.data.state : null, ea });
@@ -52,7 +55,7 @@ export default async function handler(req, res) {
         const { d } = await loadUsers(true);
         const own = d.logins[login];
         if (own && own !== w.uid) { res.status(403).json({ ok: false, error: 'этот логин MT5 уже подключён другим участником' }); return; }
-        const ex = (await cur(P_EA)).data;
+        const ex = (await curC(P_EA)).data;
         const old = ex && ex.byLogin && ex.byLogin[login];
         if (old && old.by !== w.uid) { res.status(403).json({ ok: false, error: 'этот логин MT5 занят' }); return; }
         if (!own) { const r0 = await mutate((x) => { if (x.logins[login] && x.logins[login] !== w.uid) return { error: 'занят' }; x.logins[login] = w.uid; if (x.users[w.uid]) (x.users[w.uid].lg = x.users[w.uid].lg || {})[login] = 1; return { ok: true }; }, 'users: claim ' + login); if (r0.error) { res.status(403).json({ ok: false, error: r0.error }); return; } }
