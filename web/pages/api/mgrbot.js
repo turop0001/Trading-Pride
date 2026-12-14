@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     }
     const msgs = cleanMsgs([...(ch.h || []), { role: 'user', content: m.text }]);
     await tgM('sendChatAction', { chat_id: m.chat.id, action: 'typing' });
-    const a = await askClaude(TOMMY_SYS, msgs, 500);
+    const a = await askClaude(TOMMY_SYS, msgs, 900);
     if (a.error) { await say('Что-то со связью. Напиши ещё раз через минуту, а если срочно, менеджер скоро ответит.'); await notifyWork('system', '⚠️ Томми не ответил: ' + String(a.error).slice(0, 200)); res.status(200).end(); return; }
     const rows = [];
     if (a.actions.includes('PAY_PREMIUM')) rows.push([{ text: 'Оформить Премиум', url: LINKS.premium }]);
