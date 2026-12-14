@@ -156,8 +156,12 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
 ''' % {'A': ASSETS, 'ink': T['ink'], 'mut': T['mut'], 'bg': T['bg'], 'bg2': T['bg2'], 'glow': T['glow'], 'glow2': T['glow2'], 'card': T['card'], 'line': T['line'], 'acc': T['acc'], 'pos': T['pos'], 'neg': T['neg'], 'lf': T['logo'] or 'none'}
     if nr >= 3: css += '.top,.top img{height:120px}h1{font-size:76px;margin-top:18px}.sub{display:none}.tag{margin-top:18px}.ln{margin-top:16px}.stack{margin-top:18px;gap:12px}.rw{padding:14px 26px 16px}.lg{width:64px;height:64px}.rw .bar{margin-top:10px}.mini{margin-top:8px}.rv{font-size:38px}.rw .ps{font-size:27px}.rw .pn{font-size:36px}'
     if nr and nr <= 2: css += '.rw.big{padding:30px 30px 32px}.rw.big .bar{margin-top:22px;height:18px}.rw.big .mini{margin-top:22px}'
-    return '<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body><div class="top"><img src="%s">%s</div><div class="tag">%s</div><h1>%s</h1>%s<div class="ln"></div><div class="stack">%s%s</div></body></html>' % (
-        css, logo, ('<div class="day">%s</div>' % day) if day else '', E(TAGS.get(cat, 'TRADING PRIDE')), title, ('<div class="sub">%s</div>' % sub) if sub else '', chart, ''.join(blocks))
+    bgc = ''
+    if nr:
+        css += '.bgc{position:absolute;left:0;top:150px;width:1080px;opacity:.22;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 100%)}.bgc svg{width:100%;height:auto;display:block}.top,.tag,h1,.sub,.ln,.stack{position:relative;z-index:1}'
+        bgc = '<div class="bgc">%s</div>' % _candles_svg(_deco_candles(title + 'bg' + str(alt), 34), 1080, 420, T, True)
+    return '<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body>%s<div class="top"><img src="%s">%s</div><div class="tag">%s</div><h1>%s</h1>%s<div class="ln"></div><div class="stack">%s%s</div></body></html>' % (
+        css, bgc, logo, ('<div class="day">%s</div>' % day) if day else '', E(TAGS.get(cat, 'TRADING PRIDE')), title, ('<div class="sub">%s</div>' % sub) if sub else '', chart, ''.join(blocks))
 
 
 def render_card(cat, card, path, alt=0):
