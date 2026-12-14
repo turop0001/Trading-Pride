@@ -993,7 +993,37 @@ def swap_media():
     save_drafts(drafts, sha); print('Картинка заменена:', did, kind, url[:80])
 
 
+def make_shot():
+    """Скрин сделки от владельца (бот → cat=shot, id черновика в CP_MID): модель смотрит на скрин и пишет пост, черновик уходит на одобрение."""
+    did, chat = os.environ.get('CP_MID', ''), os.environ.get('CP_CHAT', '') or OWNER
+    drafts, sha = load_drafts(); d = drafts.get(did)
+    if not d or d.get('cat') != 'shot': print('Черновик скрина не найден:', did); return
+    fi = tg('getFile', {'file_id': d['photo']})
+    raw = http_bytes('https://api.telegram.org/file/bot%s/%s' % (TOKEN, fi['result']['file_path']))
+    b64 = base64.b64encode(raw).decode(); mt = 'image/png' if fi['result']['file_path'].lower().endswith('.png') else 'image/jpeg'
+    cap = (d.get('caption') or '').strip()
+    prompt = ('Это скрин сделки или результата из MT5 или кабинета проп-компании. Напиши пост для телеграм-канала Trading Pride про эту сделку. ' + (('Подпись автора: «%s». ' % cap) if cap else '') +
+              'Формат: 4–6 коротких строк, у каждой в начале уместный эмодзи, простой разговорный тон от первого лица, структурно. Первая строка цепляющая (что за сделка). Дальше коротко: инструмент и направление, что увидел и почему зашёл, результат только в R и процентах. '
+              'ЖЁСТКИЕ ПРАВИЛА: никаких денежных сумм, лотов, баланса, номера счёта, логина и названия брокера; если видны на скрине, не пересказывай их. Не выдумывай то, чего нет на скрине или в подписи. Без обещаний прибыли. Комментарии в канале закрыты, поэтому в конце вовлечение через реакции (например «ставьте 🔥, если такие разборы нравятся»). Без хэштегов. Верни ТОЛЬКО текст поста.')
+    body = {'model': MODEL, 'max_tokens': 700, 'messages': [{'role': 'user', 'content': [{'type': 'image', 'source': {'type': 'base64', 'media_type': mt, 'data': b64}}, {'type': 'text', 'text': prompt}]}]}
+    resp = None
+    for mdl in [MODEL] + [m for m in FALLBACK_MODELS if m != MODEL]:
+        body['model'] = mdl
+        try: resp = json.loads(http('https://api.anthropic.com/v1/messages', json.dumps(body).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120)); break
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+    if resp is None: raise RuntimeError('нет модели')
+    text = ''.join(b.get('text', '') for b in resp.get('content', [])).strip()
+    d['text'] = text; d['status'] = 'pending'
+    kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag('shot'), 'callback_data': 'ap:' + did}], [{'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+    tg('sendPhoto', {'chat_id': chat, 'photo': d['photo'], 'caption': html_text(text)[:1024], 'parse_mode': 'HTML', 'reply_markup': kb})
+    tg('sendMessage', {'chat_id': chat, 'text': '⚠️ Проверь скрин перед публикацией: на нём не должно быть баланса, номера счёта и логина. Если есть, отклони и пришли обрезанный.'})
+    save_drafts(drafts, sha); print('Скрин сделки: черновик', did)
+
+
 def main():
+    if ONLY == 'shot':
+        return make_shot()
     if os.environ.get('CP_SWAP'):
         try: return swap_media()
         except Exception as e:   # не оставляем на кнопках «⏳ Ищу…»: возвращаем обычные кнопки и сообщаем

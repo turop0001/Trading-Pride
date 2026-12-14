@@ -8,13 +8,14 @@ import { readJson, writeJson } from '../../lib/gh';
 const TOK = () => process.env.CP_BOT_TOKEN || '';
 const CHANNEL = () => process.env.CP_CHANNEL || '@trading_pride';
 const tg = (m, body) => fetch(`https://api.telegram.org/bot${TOK()}/${m}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
-const CAT = { news: '📰 Новости', smart: '🧠 Умное', humor: '😄 Смешное', motiv: '🚀 Мотивация', story: '📖 История', diary: '📔 Дневник', review: '📊 Итог недели', thought: '💭 Мысль', trade: '📈 Разбор сделки', poll: '🗳 Опрос', club: '🦁 Клуб', clubq: '🦁 Клуб, вброс' };
+const CAT = { shot: '📸 Скрин сделки', news: '📰 Новости', smart: '🧠 Умное', humor: '😄 Смешное', motiv: '🚀 Мотивация', story: '📖 История', diary: '📔 Дневник', review: '📊 Итог недели', thought: '💭 Мысль', trade: '📈 Разбор сделки', poll: '🗳 Опрос', club: '🦁 Клуб', clubq: '🦁 Клуб, вброс' };
 const ST = { pending: '⏳ ждёт решения', published: '✅ опубликован', rejected: '❌ отклонён', scheduled: '🕒 запланирован' };
 
 const MENU = { inline_keyboard: [
   [{ text: '📝 Черновики', callback_data: 'm:drafts' }, { text: '📊 Статистика', callback_data: 'm:stats' }],
   [{ text: '🗓 Отчёт за неделю', callback_data: 'm:week' }, { text: '⚡ Пост сейчас', callback_data: 'm:gen' }],
-  [{ text: '📚 Источники', callback_data: 'm:src' }, { text: 'ℹ️ Помощь', callback_data: 'm:help' }],
+  [{ text: '📸 Скрин сделки', callback_data: 'm:shot' }, { text: '📚 Источники', callback_data: 'm:src' }],
+  [{ text: 'ℹ️ Помощь', callback_data: 'm:help' }],
 ] };
 const BACK = { inline_keyboard: [[{ text: '⬅️ В меню', callback_data: 'm:menu' }]] };
 
@@ -106,6 +107,7 @@ async function menuAction(chat, act) {
   if (act === 'help') return send(chat, HELP, BACK);
   if (act === 'src') return showSources(chat);
   if (act === 'gen') return generate(chat);
+  if (act === 'shot') return send(chat, '📸 Пришли скрин сделки из MT5 или кабинета проп-компании одним фото, можно с короткой подписью (например «лучшая сделка недели, +2R»). Текст поста я напишу сам и пришлю черновик на подтверждение.\n\n⚠️ Перед отправкой обрежь скрин: на нём не должно быть баланса, номера счёта и логина.', BACK);
   const { data } = await readJson('channel/drafts.json', {}, 'channel');
   if (act === 'drafts') return showDrafts(chat, data);
   if (act === 'stats') return send(chat, statsText(data, 30, 'Статистика за 30 дней', await subsCount()), BACK);
@@ -134,6 +136,16 @@ export default async function handler(req, res) {
     const msg = upd.message;
     if (msg) {
       if (String(msg.from && msg.from.id) !== owner) { await tg('sendMessage', { chat_id: msg.chat.id, text: 'Этот бот работает только с владельцем канала.\n\nВаш Telegram id: ' + (msg.from && msg.from.id) + '\nЕсли вы владелец, впишите это число в CP_OWNER_ID (GitHub и Vercel) и сделайте Redeploy.' }); return res.status(200).send('ok'); }
+      if (msg.photo && msg.photo.length) {   // скрин сделки от владельца: черновик с его картинкой, текст пишет GitHub Actions (cat=shot, id черновика в поле mid)
+        const ph = msg.photo[msg.photo.length - 1], did = new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-s' + String(Date.now()).slice(-6);
+        const { data: dd, sha: ss } = await readJson('channel/drafts.json', {}, 'channel');
+        dd[did] = { cat: 'shot', status: 'gen', photo: ph.file_id, kind: 'photo', caption: String(msg.caption || '').slice(0, 300), text: '', ts: new Date().toISOString() };
+        await writeJson('channel/drafts.json', dd, ss, 'channel: ' + did + ' скрин сделки', 'channel', true).catch(() => {});
+        const repo = process.env.GH_REPO || 'turop0001/Trading-Pride';
+        const rr = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/channel_posts.yml/dispatches`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { dry: '0', cat: 'shot', mid: did, chat: String(msg.chat.id) } }) });
+        await send(msg.chat.id, rr.status === 204 ? '⏳ Скрин получил, пишу текст. Черновик придёт через 1–2 минуты.' : `Не получилось запустить (код ${rr.status}). Пришли скрин ещё раз позже.`, BACK);
+        return res.status(200).send('ok');
+      }
       const cmd = String(msg.text || '').split(/[\s@]/)[0].toLowerCase();
       if (msg.text && !msg.text.startsWith('/')) {
         const { data: dd, sha: ss } = await readJson('channel/drafts.json', {}, 'channel');
