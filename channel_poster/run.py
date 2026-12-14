@@ -278,12 +278,19 @@ def cab_card_extra(cat):
         v = [a['week'][k] for a in CAB if a['week'][k] is not None]
         wk[k] = (sum(v) / len(v)) if v else None
     day = max(a['day'] for a in CAB)
-    ex = {'chips': [a['name'] for a in CAB][:4], 'day_label': ('день %d' % day) if started else 'старт недели'}
-    ex['progress'] = [{'name': a['name'], 'sublabel': 'этап %d%s' % (a['phase'], (' · день %d' % a['day']) if started else ''), 'logo': lg(a.get('co'), a['name']), 'pct': a['pct'], 'target': a['tgt'],
+    import datetime as _dt
+    _m = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+    try:
+        from zoneinfo import ZoneInfo
+        _n = _dt.datetime.now(ZoneInfo('Europe/Riga')).date()
+    except Exception:
+        _n = _dt.date.today()
+    _ds = '%d %s' % (_n.day, _m[_n.month - 1])
+    ex = {'chips': [a['name'] for a in CAB][:4], 'day_label': ('день %d · %s' % (day, _ds)) if started else ('старт · %s' % _ds)}
+    ex['progress'] = [{'name': a['name'], 'sublabel': 'этап %d%s' % (a['phase'], (' · день %d (с %s)' % (a['day'], a['since'])) if started and a.get('since') else ((' · день %d' % a['day']) if started else '')), 'logo': lg(a.get('co'), a['name']), 'pct': a['pct'], 'target': a['tgt'],
                        'right': ('%s из %g%%' % (fm(a['pct']), a['tgt'])) if started else 'старт · цель +%g%%' % a['tgt']} for a in CAB][:2]
     if started:
         if any(v is not None for v in wk): ex['week'] = wk
-        if CAB_CANDLES: ex['candles'] = list(CAB_CANDLES); ex['chart_cap'] = 'Эквити по дням, % к старту'
         tr = sum(a['trades'] for a in CAB); w = sum(a['wins'] for a in CAB)
         if cat == 'review': ex['stats'] = [['Неделя', fm(sum(a['wk'] for a in CAB) / len(CAB))], ['Сделок', str(tr)], ['В плюс', str(w)]]
         else: ex['stats'] = [['День', str(day)], ['Итог', fm(sum(a['pct'] for a in CAB) / len(CAB))], ['Сделок', str(tr)]]
@@ -323,7 +330,7 @@ def cabinet_facts():
             dd = wk0 + dt.timedelta(days=k_)
             if dd <= now.date() and any(dk(t['tc'] * 1000) == dd for t in tr): wkd[k_] = sum(net(t) for t in tr if dk(t['tc'] * 1000) == dd) / sb * 100
         _dl += [(t['tc'], net(t) / sb * 100) for t in tr]
-        CAB.append({'co': a.get('co'), 'name': c.get('name', 'проп'), 'phase': phase, 'pct': (bal - sb) / sb * 100, 'tgt': tgt, 'wk': wk / sb * 100, 'trades': len(tr), 'wins': wins, 'week': wkd, 'day': ((now.date() - dk(ps)).days + 1) if ps else 0})
+        CAB.append({'co': a.get('co'), 'name': c.get('name', 'проп'), 'phase': phase, 'pct': (bal - sb) / sb * 100, 'tgt': tgt, 'wk': wk / sb * 100, 'trades': len(tr), 'wins': wins, 'since': dk(ps).strftime('%d.%m') if ps else '', 'week': wkd, 'day': ((now.date() - dk(ps)).days + 1) if ps else 0})
         day = ((now.date() - dk(ps)).days + 1) if ps else 0; tdays = len({dk(t['tc'] * 1000) for t in tr})
         out.append('Челлендж %s, этап %d, день %d от старта этапа (старт %s), торговых дней %d: %+.2f%% к старту (цель +%s%%), за неделю %+.2f%%, сегодня %+.2f%%, сделок на этапе %d (в плюс %d, в минус %d), использовано общей просадки %d%% лимита.' % (c.get('name', 'проп'), phase, day, dk(ps).strftime('%d.%m') if ps else '?', tdays, (bal - sb) / sb * 100, tgt, wk / sb * 100, td / sb * 100, len(tr), wins, loss, round(used * 100)))
     if _dl and CAB:
@@ -331,6 +338,7 @@ def cabinet_facts():
         for ts_, v_ in _dl:
             d_ = dk(ts_ * 1000); o_ = cum; cum += v_ / k_; r_ = days.setdefault(d_, [o_, cum, cum, cum]); r_[1] = max(r_[1], cum); r_[2] = min(r_[2], cum); r_[3] = cum
         CAB_CANDLES.extend([(r[0], r[1], r[2], r[3]) for _, r in sorted(days.items())])
+    if out: out.append('СЕГОДНЯ: %s, %s.' % (now.strftime('%d.%m.%Y'), ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'][now.weekday()]))
     if out and tot_tr == 0: out.append('СТАТУС: ЧЕЛЛЕНДЖ ЕЩЁ НЕ НАЧАЛСЯ (сделок на этапе нет). Сегодня %s.' % ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'][now.weekday()])
     return '\n'.join(out)
 
@@ -342,7 +350,7 @@ DIARY_FMT = '''
 3) 2–3 коротких тезиса про ход дистанции: как идёт развитие (сделок на этапе, торговых дней, в плюс и в минус), запас до лимита просадки (🛡), что дальше; интересно наблюдать, как этап растёт день за днём;
 4) последняя строка: спокойный вывод или ожидание продуктивной недели.
 ЕСЛИ В ДАННЫХ СТОИТ «СТАТУС: ЧЕЛЛЕНДЖ ЕЩЁ НЕ НАЧАЛСЯ» (сделок нет): НЕ пиши «0%» и «сделок не было» как результат, пост про СТАРТ. В блоке 2 у каждого челленджа «этап N · старт», без процента. Тезисы: система настроена и проверена, входы только по ней, без импровизации; торгуем разные направления и инструменты; если будет минус, это стандартная часть дистанции, итог зависит от рынка; ставка на разнообразие подходов, которые дают результат при любом рынке. card.title = «Старт в понедельник» (если сегодня не понедельник, «Старт недели»), card.sub = «этап 1 · » и названия компаний из данных.
-ЕСЛИ СДЕЛКИ УЖЕ БЫЛИ: плюс подай спокойно, минус как рабочий момент дистанции, который зависит от рынка; акцент на системе, разных направлениях и инструментах. card.title = главная цифра (например «+3,2% · день 5»), card.sub = «этап N · Название» (при нескольких компаниях через «и»).
+ЕСЛИ СДЕЛКИ УЖЕ БЫЛИ: плюс подай спокойно, минус как рабочий момент дистанции, который зависит от рынка; акцент на системе, разных направлениях и инструментах. card.title = главная цифра (например «+3,2% · день 5»), card.sub = «этап N · Название · день D, DD.MM» (D и дату бери из данных, при нескольких компаниях названия через «и»). Всегда указывай в самом посте дату, к которой относятся цифры, и номер дня.
 '''
 EXTRA = ('trade', 'poll')
 CLUB_SITE = 'https://trading-pride-three.vercel.app/tp-club.html'   # лендинг клуба; заменить, когда будет свой домен

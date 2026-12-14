@@ -14,10 +14,8 @@ THEMES = [
      'card': 'rgba(255,255,255,.055)', 'line': 'rgba(255,255,255,.13)', 'acc': '#d9b865', 'pos': '#19d6a1', 'neg': '#ff4d6e', 'logo': ''},
     {'n': 'light', 'bg': '#f7f2e7', 'bg2': '#e8dcc0', 'glow': 'rgba(222,178,84,.38)', 'glow2': 'rgba(255,255,255,.7)', 'ink': '#1b1812', 'mut': '#6f6550',
      'card': 'rgba(255,255,255,.62)', 'line': 'rgba(60,45,10,.13)', 'acc': '#9c7424', 'pos': '#0c9a6f', 'neg': '#d1305a', 'logo': 'brightness(.32)'},
-    {'n': 'gold', 'bg': '#070708', 'bg2': '#241a08', 'glow': 'rgba(212,175,90,.30)', 'glow2': 'rgba(212,175,90,.07)', 'ink': '#f7f3ea', 'mut': '#aaa291',
-     'card': 'rgba(255,255,255,.05)', 'line': 'rgba(212,175,90,.22)', 'acc': '#d9b865', 'pos': '#19d6a1', 'neg': '#ff4d6e', 'logo': ''},
 ]
-CAT_THEME = {'diary': 0, 'review': 1, 'trade': 0, 'poll': 0, 'story': 0, 'club': 2, 'clubq': 2, 'thought': 2, 'motiv': 2, 'smart': 1, 'news': 1, 'humor': 1}
+CAT_THEME = {'diary': 0, 'review': 1, 'trade': 0, 'poll': 0, 'story': 0, 'club': 0, 'clubq': 1, 'thought': 1, 'motiv': 0, 'smart': 1, 'news': 1, 'humor': 1}
 TAGS = {'club': 'ЗАКРЫТЫЙ КЛУБ', 'clubq': 'TRADING PRIDE CLUB', 'trade': 'РАЗБОР СДЕЛКИ', 'poll': 'ОПРОС', 'news': 'НОВОСТИ РЫНКА', 'smart': 'ТРЕЙДЕРУ НА ЗАМЕТКУ',
         'humor': 'ТРЕЙДЕРСКИЙ ЮМОР', 'diary': 'ДНЕВНИК ЧЕЛЛЕНДЖА', 'review': 'ИТОГ НЕДЕЛИ', 'thought': 'МЫСЛЬ ДНЯ', 'story': 'ИСТОРИЯ', 'motiv': 'РОСТ И ДИСЦИПЛИНА'}
 
@@ -82,7 +80,7 @@ def build_html(cat, card, alt=0):
     logo = 'file://' + os.path.join(ASSETS, 'logo.png')
     cs = card.get('candles') or []
     deco = not cs and not card.get('progress') and not card.get('week') and not card.get('stats')
-    if not cs and (deco or cat not in ('diary', 'review')): cs = _deco_candles(title)
+    if not cs: cs = _deco_candles(title + str(alt))
     blocks = []
     pts = card.get('points') or []
     if pts:
