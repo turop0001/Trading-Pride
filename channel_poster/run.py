@@ -538,12 +538,17 @@ GOLD_STYLES = [   # 14.12.2026: современные тёмные карточ
     {'bg': ((9, 16, 34), (16, 30, 62)), 'glow': (90, 130, 220), 'title': (255, 255, 255), 'gold': (214, 178, 96), 'sub': (170, 184, 210), 'tile': (255, 255, 255, 14)},  # тёмно-синий
     {'bg': ((8, 22, 19), (14, 38, 32)), 'glow': (60, 170, 130), 'title': (244, 242, 232), 'gold': (214, 178, 96), 'sub': (166, 190, 180), 'tile': (255, 255, 255, 13)},  # изумруд
     {'bg': ((247, 243, 234), (234, 226, 208)), 'glow': (200, 160, 70), 'title': (28, 25, 20), 'gold': (160, 120, 40), 'sub': (104, 96, 80), 'tile': (0, 0, 0, 10)},  # светлый крем
+    {'bg': ((8, 8, 8), (50, 36, 12)), 'glow': (190, 150, 60), 'title': (240, 228, 190), 'gold': (205, 165, 70), 'sub': (225, 218, 200), 'tile': (255, 255, 255, 12), 'serif': True},   # классика: serif и тонкая рамка
+    {'bg': ((12, 26, 60), (24, 48, 100)), 'glow': (90, 130, 220), 'title': (255, 255, 255), 'gold': (205, 165, 70), 'sub': (220, 226, 240), 'tile': (255, 255, 255, 14), 'serif': True},   # классика, синий
 ]
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 
 
-def _geist(sz, w='Bold'):
+def _geist(sz, w='Bold', serif=False):
     from PIL import ImageFont
+    if serif and w in ('Bold', 'SemiBold'):
+        for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', '/usr/share/fonts/dejavu/DejaVuSerif-Bold.ttf'):
+            if os.path.exists(f): return ImageFont.truetype(f, sz)
     for f in (os.path.join(FONT_DIR, 'Geist-%s.ttf' % w), '/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf' % ('-Bold' if w in ('Bold', 'SemiBold') else '')):
         if os.path.exists(f): return ImageFont.truetype(f, sz)
     return ImageFont.load_default()
@@ -564,6 +569,7 @@ def make_card_gold(cat, card, path, alt=0):
     gd.ellipse([W - 560, -300, W + 280, 540], fill=S['glow'] + (70,)); glow = glow.filter(ImageFilter.GaussianBlur(120))
     img = Image.alpha_composite(img.convert('RGBA'), glow)
     d = ImageDraw.Draw(img, 'RGBA'); x0 = 84
+    if S.get('serif'): d.rectangle([40, 40, W - 40, H - 40], outline=gold + (110,), width=2)
     # логотип: крупно, слева, по общей левой линии
     lg_h = 0
     try:
@@ -582,7 +588,7 @@ def make_card_gold(cat, card, path, alt=0):
     # заголовок
     title = card.get('title', '').strip(); sz = 104; maxw = W - 2 * x0
     while sz > 50:
-        f = _geist(sz, 'Bold'); lines = []; cur = ''
+        f = _geist(sz, 'Bold', S.get('serif')); lines = []; cur = ''
         for w in title.split():
             t = (cur + ' ' + w).strip()
             if d.textlength(t, font=f) <= maxw: cur = t
