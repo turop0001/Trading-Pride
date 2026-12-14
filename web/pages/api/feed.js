@@ -71,6 +71,9 @@ async function watchdogRg() {
   return 'dispatch' + d.status + (r2.status === 204 ? '+repo-ok' : '+repo' + r2.status);
 }
 
+// 14.12.2026: советник шлёт свечи раз в 3–5 с в окнах A/C, и каждая отправка съедала 5+ запросов GitHub (лимит 5000/ч исчерпывался).
+// Теперь на экземпляр: запись live.json не чаще раза в 15 с, будильники — раз в 90 с / 5 мин, чтение файла — из памяти (свежее 2 мин).
+const FT = { write: 0, wd: 0, rg: 0, ch: 0, cache: null };
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
@@ -83,15 +86,16 @@ export default async function handler(req, res) {
   if (!keyOk(req)) return res.status(403).send('bad key');
   let inc;
   try { inc = parse(typeof req.body === 'string' ? req.body : JSON.stringify(req.body)); } catch (e) { return res.status(400).send('ERR ' + e.message); }
+  { const full0 = Object.values(inc).some((o) => (o.M5 || []).length > 200); if (!full0 && Date.now() - FT.write < 15000) return res.status(200).send('OK skip ' + Object.keys(inc).join(',')); }
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const full = Object.values(inc).some((o) => (o.M5 || []).length > 200);
       let wd = '';
-      if (!full && attempt === 0 && new Date().getUTCMinutes() % 2 === 0) { try { await Promise.race([channelTick(), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {} }   // будильник канала @trading_pride (09.11.2026)
-      if (!full && attempt === 0) { try { wd = await Promise.race([watchdog(), new Promise((r) => setTimeout(() => r('timeout'), 4000))]); } catch (e) { wd = 'err'; } }
-      if (!full && attempt === 0 && new Date().getUTCMinutes() % 2 === 1) { try { const w2 = await Promise.race([watchdogRg(), new Promise((r) => setTimeout(() => r('timeout'), 4000))]); if (w2 && w2 !== 'off' && w2 !== 'running') wd = (wd ? wd + ' ' : '') + 'rg:' + w2; } catch (e) {} }
+      if (!full && attempt === 0 && new Date().getUTCMinutes() % 2 === 0 && Date.now() - FT.ch > 90000 && (FT.ch = Date.now())) { try { await Promise.race([channelTick(), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {} }   // будильник канала @trading_pride (09.11.2026)
+      if (!full && attempt === 0 && Date.now() - FT.wd > 90000 && (FT.wd = Date.now())) { try { wd = await Promise.race([watchdog(), new Promise((r) => setTimeout(() => r('timeout'), 4000))]); } catch (e) { wd = 'err'; } }
+      if (!full && attempt === 0 && new Date().getUTCMinutes() % 2 === 1 && Date.now() - FT.rg > 300000 && (FT.rg = Date.now())) { try { const w2 = await Promise.race([watchdogRg(), new Promise((r) => setTimeout(() => r('timeout'), 4000))]); if (w2 && w2 !== 'off' && w2 !== 'running') wd = (wd ? wd + ' ' : '') + 'rg:' + w2; } catch (e) {} }
       const PATH = full ? HIST : LIVE, keep = full ? KEEP : KEEP_LIVE;
-      let cur = await readBig(PATH, { syms: {} }, BR);
+      let cur = (!full && attempt === 0 && FT.cache && Date.now() - FT.cache.t < 120000) ? FT.cache : await readBig(PATH, { syms: {} }, BR);
       if (cur.missingRef) await ensureBranch(BR);
       const data = cur.data && cur.data.syms ? cur.data : { syms: {} };
       Object.keys(inc).forEach((sym) => {
@@ -104,9 +108,11 @@ export default async function handler(req, res) {
       });
       data.upd = Math.floor(Date.now() / 1000);
       if (!full && wd) data.wd = { r: wd, t: data.upd };
-      await writeJson(PATH, data, cur.sha, full ? 'feed: история MT5' : 'feed: свечи MT5', BR, true);
+      const wr = await writeJson(PATH, data, cur.sha, full ? 'feed: история MT5' : 'feed: свечи MT5', BR, true);
+      if (!full) { FT.write = Date.now(); FT.cache = wr && wr.content && wr.content.sha ? { data, sha: wr.content.sha, t: Date.now() } : null; }
       return res.status(200).send('OK ' + Object.keys(inc).join(',') + (wd && wd !== 'off' ? ' wd:' + wd : ''));
     } catch (e) {
+      FT.cache = null;
       if (e.status !== 409 && e.status !== 422) return res.status(500).send('ERR ' + String(e.message || e));
     }
   }
