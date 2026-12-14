@@ -14,7 +14,7 @@ async function alertSys(msg) {
   const text = '⚠️ Кабинет: ' + msg + '\nДанные в GitHub целы, участники видят последнюю сохранённую копию. Повтор идёт автоматически.';
   try { const r = await notifyWork('system', text); if (!r.ok && adminTok() && process.env.CP_OWNER_ID) await tgA('sendMessage', { chat_id: process.env.CP_OWNER_ID, text }); } catch (e) { /* без шума */ }
 }
-/* приём от советника: без изменений в сделках/ордерах и моложе 150 с — GitHub не трогаем (экономия лимита; кабинет считает связь живой до 300 с) */
+/* приём от советника: без изменений в сделках/ордерах и моложе 300 с — GitHub не трогаем (экономия лимита; кабинет считает связь живой до 600 с) */
 const EAL = {};
 const eaSig = (b) => JSON.stringify([(b.trades || []).length, ((b.trades || []).slice(-1)[0] || {}).tc || 0, (b.open || []).map(t => [t.pos, t.sl, t.tp]), (b.orders || []).map(t => [t.pos, t.price])]);
 const P_STATE = 'feed/cabinet.json', P_EA = 'feed/cabinet_ea.json', BR = 'feed';
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
         if (!own) { const r0 = await mutate((x) => { if (x.logins[login] && x.logins[login] !== w.uid) return { error: 'занят' }; x.logins[login] = w.uid; if (x.users[w.uid]) (x.users[w.uid].lg = x.users[w.uid].lg || {})[login] = 1; return { ok: true }; }, 'users: claim ' + login); if (r0.error) { res.status(403).json({ ok: false, error: r0.error }); return; } }
       }
       const sig = eaSig(body), lk = login + (w.owner ? '' : ':' + w.uid), la = EAL[lk];
-      if (la && la.sig === sig && Date.now() - la.t < 150000) { res.status(200).json({ ok: true, skipped: true }); return; }
+      if (la && la.sig === sig && Date.now() - la.t < 300000) { res.status(200).json({ ok: true, skipped: true }); return; }
       const rec = {
         ...(w.owner ? {} : { by: w.uid }),
         ver: +body.ver || 100,
