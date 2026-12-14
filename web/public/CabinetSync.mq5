@@ -1,12 +1,13 @@
 //+------------------------------------------------------------------+
 //| CabinetSync.mq5 — синхронизатор Кабинета Trading Pride           |
-//| НЕ торгует. Раз в минуту отправляет баланс, эквити и закрытые     |
+//| НЕ торгует. Раз в минуту отправляет баланс, эквити, открытые     |
+//| позиции, отложенные ордера и закрытые сделки счёта (v1.10)       |
 //| позиции счёта на сайт (кабинет → /api/cabinet?part=ea).          |
 //| Установка: Сервис → Настройки → Советники → разрешить WebRequest |
 //| для адреса сайта; повесить на любой график этого терминала.      |
 //+------------------------------------------------------------------+
 #property copyright "Trading Pride"
-#property version   "1.00"
+#property version   "1.10"
 
 input string CabinetURL = "https://trading-pride-three.vercel.app/api/cabinet?part=ea"; // Адрес приёма
 input string CabinetKey = "";        // Ключ (тот же, что в адресе кабинета /c/<ключ>)
@@ -135,6 +136,28 @@ string BuildOpen()
    return out + "]";
 }
 
+string BuildOrders()
+{
+   string out = "[";
+   int cnt = 0;
+   for(int i = 0; i < OrdersTotal(); i++)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      string sym = OrderGetString(ORDER_SYMBOL);
+      int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS); if(dg <= 0) dg = 5;
+      long ot = OrderGetInteger(ORDER_TYPE);
+      string kind = (ot == ORDER_TYPE_BUY_STOP) ? "buy stop" : (ot == ORDER_TYPE_SELL_STOP) ? "sell stop" : (ot == ORDER_TYPE_BUY_LIMIT) ? "buy limit" : (ot == ORDER_TYPE_SELL_LIMIT) ? "sell limit" : "other";
+      if(cnt > 0) out += ",";
+      out += "{\"pos\":" + JStr(IntegerToString((long)tk)) + ",\"sym\":" + JStr(sym) + ",\"kind\":" + JStr(kind)
+           + ",\"lot\":" + D(OrderGetDouble(ORDER_VOLUME_CURRENT), 2) + ",\"price\":" + D(OrderGetDouble(ORDER_PRICE_OPEN), dg)
+           + ",\"sl\":" + D(OrderGetDouble(ORDER_SL), dg) + ",\"tp\":" + D(OrderGetDouble(ORDER_TP), dg)
+           + ",\"magic\":" + IntegerToString(OrderGetInteger(ORDER_MAGIC)) + "}";
+      cnt++;
+   }
+   return out + "]";
+}
+
 void SendNow()
 {
    string body = "{\"login\":" + JStr(IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)))
@@ -143,7 +166,9 @@ void SendNow()
                + ",\"currency\":" + JStr(AccountInfoString(ACCOUNT_CURRENCY))
                + ",\"balance\":" + D(AccountInfoDouble(ACCOUNT_BALANCE), 2)
                + ",\"equity\":" + D(AccountInfoDouble(ACCOUNT_EQUITY), 2)
+               + ",\"ver\":110"
                + ",\"open\":" + BuildOpen()
+               + ",\"orders\":" + BuildOrders()
                + ",\"trades\":" + BuildTrades() + "}";
    char data[]; char res[]; string rh;
    StringToCharArray(body, data, 0, StringLen(body), CP_UTF8);
@@ -153,7 +178,7 @@ void SendNow()
    if(code == 200)
    {
       lastSend = TimeLocal(); lastErr = "";
-      Comment("Кабинет: синхронизировано " + TimeToString(lastSend, TIME_MINUTES) + " · счёт " + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)));
+      Comment("Кабинет v1.10: синхронизировано " + TimeToString(lastSend, TIME_MINUTES) + " · счёт " + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)));
    }
    else
    {

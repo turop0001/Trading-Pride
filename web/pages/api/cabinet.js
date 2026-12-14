@@ -51,6 +51,11 @@ export default async function handler(req, res) {
       }
       const rec = {
         ...(w.owner ? {} : { by: w.uid }),
+        ver: +body.ver || 100,
+        orders: (Array.isArray(body.orders) ? body.orders : []).slice(0, 100).map(t => ({
+          pos: String(t.pos), sym: String(t.sym || '').replace(/[.#].*$/, '').toUpperCase(), kind: String(t.kind || '').slice(0, 12),
+          lot: +t.lot || 0, price: +t.price || 0, sl: +t.sl || 0, tp: +t.tp || 0, magic: +t.magic || 0,
+        })),
         open: (Array.isArray(body.open) ? body.open : []).slice(0, 200).map(t => ({
           pos: String(t.pos), sym: String(t.sym || '').replace(/[.#].*$/, '').toUpperCase(), side: t.side === 'sell' ? 'sell' : 'buy',
           lot: +t.lot || 0, open: +t.open || 0, cur: +t.cur || 0, sl: +t.sl || 0, tp: +t.tp || 0, to: +t.to || 0,
