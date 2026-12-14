@@ -293,7 +293,7 @@ def cab_card_extra(cat):
         left = max(0.0, a['tgt'] - a['pct']) if started else a['tgt']
         rows.append({'name': a['name'], 'logo': lg(a.get('co'), a['name']), 'pct': a['pct'], 'target': a['tgt'], 'started': a['trades'] > 0,
                      'sublabel': 'этап %d · день %d (с %s)' % (a['phase'], a['day'], a['since']) if a.get('since') else 'этап %d · день %d' % (a['phase'], a['day']),
-                     'mini': [('Сделок', str(a['trades'])), ('В плюс', str(a['wins'])), ('До цели', ('%.1f%%' % left).replace('.', ','))]})
+                     'mini': [('Сделок', str(a['trades'])), ('В плюс · WR', ('%d · %d%%' % (a['wins'], round(100.0 * a['wins'] / a['trades']))) if a['trades'] else '0'), ('До цели', ('%.1f%%' % left).replace('.', ','))]})
     ex['rows'] = rows
     ex['title'] = 'Итоги недели' if cat == 'review' else 'Челленджи сегодня'
     ex['sub'] = ''
