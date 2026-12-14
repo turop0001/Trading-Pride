@@ -485,5 +485,16 @@
       "m5": "state/shots/2026-12-11_US500_C_m5.png",
       "h1": "state/shots/2026-12-11_US500_C_h1.png"
     }
+  },
+  {
+    "id": "2026-12-14_AUDUSD_A",
+    "date": "2026-12-14",
+    "symbol": "AUDUSD",
+    "type": "A",
+    "side": "long",
+    "entry": 0.64989,
+    "stop": 0.64939,
+    "target": 0.6519,
+    "result": "сигнал Пульта в 11:30"
   }
 ]
