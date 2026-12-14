@@ -260,25 +260,35 @@ def _raw(path, ref):
     return json.loads(http('https://api.github.com/repos/%s/contents/%s?ref=%s' % (REPO, path, ref), None, h))
 
 
-CAB = []   # структурные данные для инфографики карточки (заполняет cabinet_facts)
+CAB = []; CAB_CANDLES = []   # структурные данные для инфографики карточки (заполняет cabinet_facts)
 
 
 def cab_card_extra(cat):
     """Инфографика для карточки дневника и итога недели строго из цифр кабинета (не из текста модели)."""
     if not CAB: return {}
+    try:
+        import card_html
+        lg = card_html.logo_for
+    except Exception:
+        lg = lambda *a: ''
     fm = lambda v: ('%+.1f' % v).replace('.', ',') + '%'
     started = sum(a['trades'] for a in CAB) > 0
     wk = [None] * 5
     for k in range(5):
         v = [a['week'][k] for a in CAB if a['week'][k] is not None]
         wk[k] = (sum(v) / len(v)) if v else None
-    ex = {'chips': [a['name'] for a in CAB][:4]}
-    ex['progress'] = [{'label': '%s · этап %d' % (a['name'], a['phase']), 'pct': a['pct'], 'target': a['tgt'], 'right': ('%s из %g%%' % (fm(a['pct']), a['tgt'])) if started else 'старт · цель +%g%%' % a['tgt']} for a in CAB][:2]
+    day = max(a['day'] for a in CAB)
+    ex = {'chips': [a['name'] for a in CAB][:4], 'day_label': ('день %d' % day) if started else 'старт недели'}
+    ex['progress'] = [{'name': a['name'], 'sublabel': 'этап %d%s' % (a['phase'], (' · день %d' % a['day']) if started else ''), 'logo': lg(a.get('co'), a['name']), 'pct': a['pct'], 'target': a['tgt'],
+                       'right': ('%s из %g%%' % (fm(a['pct']), a['tgt'])) if started else 'старт · цель +%g%%' % a['tgt']} for a in CAB][:2]
     if started:
         if any(v is not None for v in wk): ex['week'] = wk
-        tr = sum(a['trades'] for a in CAB); w = sum(a['wins'] for a in CAB); day = max(a['day'] for a in CAB)
+        if CAB_CANDLES: ex['candles'] = list(CAB_CANDLES); ex['chart_cap'] = 'Эквити по дням, % к старту'
+        tr = sum(a['trades'] for a in CAB); w = sum(a['wins'] for a in CAB)
         if cat == 'review': ex['stats'] = [['Неделя', fm(sum(a['wk'] for a in CAB) / len(CAB))], ['Сделок', str(tr)], ['В плюс', str(w)]]
         else: ex['stats'] = [['День', str(day)], ['Итог', fm(sum(a['pct'] for a in CAB) / len(CAB))], ['Сделок', str(tr)]]
+    else:
+        ex['points'] = ['Система настроена, вход только по ней', 'Разные направления и инструменты', 'Минус это часть дистанции']
     return ex
 
 
@@ -293,7 +303,7 @@ def cabinet_facts():
     dk = lambda ms: dt.datetime.fromtimestamp(ms / 1000, tz).date()
     wk0 = now.date() - dt.timedelta(days=now.weekday())
     cos = {c.get('id'): c for c in st.get('companies', [])}
-    out = []; tot_tr = 0; CAB.clear()
+    out = []; tot_tr = 0; CAB.clear(); CAB_CANDLES.clear(); _dl = []
     for a in st.get('accounts', []):
         if a.get('kind') in ('personal', 'funded') or a.get('status') in ('planned', 'closed', 'failed') or not a.get('login'): continue
         e = ea.get(str(a['login']))
@@ -312,9 +322,15 @@ def cabinet_facts():
         for k_ in range(5):
             dd = wk0 + dt.timedelta(days=k_)
             if dd <= now.date() and any(dk(t['tc'] * 1000) == dd for t in tr): wkd[k_] = sum(net(t) for t in tr if dk(t['tc'] * 1000) == dd) / sb * 100
-        CAB.append({'name': c.get('name', 'проп'), 'phase': phase, 'pct': (bal - sb) / sb * 100, 'tgt': tgt, 'wk': wk / sb * 100, 'trades': len(tr), 'wins': wins, 'week': wkd, 'day': ((now.date() - dk(ps)).days + 1) if ps else 0})
+        _dl += [(t['tc'], net(t) / sb * 100) for t in tr]
+        CAB.append({'co': a.get('co'), 'name': c.get('name', 'проп'), 'phase': phase, 'pct': (bal - sb) / sb * 100, 'tgt': tgt, 'wk': wk / sb * 100, 'trades': len(tr), 'wins': wins, 'week': wkd, 'day': ((now.date() - dk(ps)).days + 1) if ps else 0})
         day = ((now.date() - dk(ps)).days + 1) if ps else 0; tdays = len({dk(t['tc'] * 1000) for t in tr})
         out.append('Челлендж %s, этап %d, день %d от старта этапа (старт %s), торговых дней %d: %+.2f%% к старту (цель +%s%%), за неделю %+.2f%%, сегодня %+.2f%%, сделок на этапе %d (в плюс %d, в минус %d), использовано общей просадки %d%% лимита.' % (c.get('name', 'проп'), phase, day, dk(ps).strftime('%d.%m') if ps else '?', tdays, (bal - sb) / sb * 100, tgt, wk / sb * 100, td / sb * 100, len(tr), wins, loss, round(used * 100)))
+    if _dl and CAB:
+        _dl.sort(); k_ = len(CAB); cum = 0.0; days = {}
+        for ts_, v_ in _dl:
+            d_ = dk(ts_ * 1000); o_ = cum; cum += v_ / k_; r_ = days.setdefault(d_, [o_, cum, cum, cum]); r_[1] = max(r_[1], cum); r_[2] = min(r_[2], cum); r_[3] = cum
+        CAB_CANDLES.extend([(r[0], r[1], r[2], r[3]) for _, r in sorted(days.items())])
     if out and tot_tr == 0: out.append('СТАТУС: ЧЕЛЛЕНДЖ ЕЩЁ НЕ НАЧАЛСЯ (сделок на этапе нет). Сегодня %s.' % ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'][now.weekday()])
     return '\n'.join(out)
 
@@ -532,7 +548,7 @@ def gen_posts(cats, pools, today):
             if c == 'club': got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE
             if c in OWN or c == 'trade': got['media'] = {'type': 'card', 'query': ''}
             if c in ('diary', 'review') and isinstance(got.get('card'), dict): got['card'].update(cab_card_extra(c))
-            if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'MT5']
+            if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'MT5']; got['card'].pop('progress', None)
             if c == 'trade': got['tpick'] = tpick
             try:
                 si = int(got.get('src', 0))
@@ -595,6 +611,11 @@ def make_card_gold(cat, card, path, alt=0):
     инфографика (необязательное поле card['stats'] = [[подпись, значение], ...] до 3 плиток) и плавная золотая линия роста."""
     from PIL import Image, ImageDraw, ImageFilter
     import math, random
+    try:
+        import card_html
+        if card_html.render_card(cat, card, path, alt): return
+    except Exception as e:
+        print('card_html не сработал, рисую запасную карточку:', str(e)[:100])
     S = GOLD_STYLES[(CAT_STYLE.get(cat, 0) + alt) % len(GOLD_STYLES)]; W, H = 1080, 1350; a, b = S['bg']; gold = S['gold']
     tag = PALETTE.get(cat, PALETTE['news'])[2]
     img = Image.new('RGB', (W, H)); px = img.load()
