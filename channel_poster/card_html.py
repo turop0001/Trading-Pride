@@ -90,6 +90,15 @@ def build_html(cat, card, alt=0):
         lg = pr.get('logo'); lgi = ('<span class="lg"><img src="file://%s"></span>' % lg) if lg else ''
         val = E(pr.get('right') or '%s из %g%%' % (fm(pct), tg)); neg = pct < 0
         blocks.append('<div class="gc pg">%s<div class="pm"><div class="pn">%s</div><div class="ps">%s</div></div><div class="pv%s">%s</div><div class="bar"><i style="width:%.1f%%"></i></div></div>' % (lgi, E(pr.get('name', pr.get('label', ''))), E(pr.get('sublabel', '')), ' dn' if neg else '', val, fr))
+    rows = (card.get('rows') or [])[:4]
+    nr = len(rows); big = nr <= 2
+    for rw in rows:
+        pct = float(rw.get('pct', 0)); tg = float(rw.get('target', 10) or 10); fr = max(0.0, min(1.0, pct / tg)) * 100
+        lg = rw.get('logo'); lgi = ('<span class="lg%s"><img src="file://%s"></span>' % (' xl' if big else '', lg)) if lg else ''
+        started = rw.get('started', True)
+        pv = fm(pct) if started else 'старт'
+        mini = ''.join('<div><small>%s</small><b>%s</b></div>' % (E(str(k)), E(str(v))) for k, v in (rw.get('mini') or []))
+        blocks.append('<div class="gc rw%s">%s<div class="rm"><div class="pn">%s</div><div class="ps">%s</div></div><div class="rv%s">%s</div><div class="bar"><i style="width:%.1f%%"></i></div><div class="mini">%s</div></div>' % (' big' if big else '', lgi, E(rw.get('name', '')), E(rw.get('sublabel', '')), ' dn' if (started and pct < 0) else '', pv, fr, mini))
     wk = card.get('week')
     if wk and len(wk) == 5:
         cells = ''.join('<div class="wd%s"><small>%s</small><b>%s</b></div>' % ('' if v is None else (' up' if v >= 0 else ' dn'), d, '·' if v is None else ('%+.1f' % v).replace('.', ',')) for d, v in zip(('Пн', 'Вт', 'Ср', 'Чт', 'Пт'), wk))
@@ -102,10 +111,10 @@ def build_html(cat, card, alt=0):
         blocks.append('<div class="chips">%s</div>' % ''.join('<span>%s</span>' % E(c) for c in chips[:4]))
     chart = ''
     L = max(1, -(-len(title) // 19)); used = 56 + 170 + 34 + 52 + 26 + 104 * L + (54 if sub else 0) + 31 + 30 + 64
-    bh = (len(pts[:4]) * 70 if pts else 0) + 128 * len((card.get('progress') or [])[:2]) + (100 if wk and len(wk) == 5 else 0) + (118 if st else 0) + (70 if chips and not card.get('progress') else 0)
-    nb = len([1 for x in (bool(pts), bool(card.get('progress')), bool(wk), bool(st), bool(chips and not card.get('progress'))) if x]) + len((card.get('progress') or [])[:2]) - (1 if card.get('progress') else 0)
+    bh = (nr * (300 if big else 200) if nr else 0) + (len(pts[:4]) * 70 if pts else 0) + 128 * len((card.get('progress') or [])[:2]) + (100 if wk and len(wk) == 5 else 0) + (118 if st else 0) + (70 if chips and not card.get('progress') else 0)
+    nb = nr + len([1 for x in (bool(pts), bool(card.get('progress')), bool(wk), bool(st), bool(chips and not card.get('progress'))) if x]) + len((card.get('progress') or [])[:2]) - (1 if card.get('progress') else 0)
     avail = 1350 - used - bh - 16 * nb + 90
-    if cs and avail >= 170:
+    if cs and avail >= 170 and not nr:
         ch_h = min(430, avail - 70); cap = E(card.get('chart_cap') or '')
         chart = '<div class="gc chart">%s%s</div>' % (('<div class="cap">%s</div>' % cap) if cap else '', _candles_svg(cs, 940, int(ch_h), T, deco))
     day = E(str(card.get('day_label') or ''))
@@ -129,6 +138,12 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
 .cap{font-size:22px;letter-spacing:3px;color:%(mut)s;text-transform:uppercase;margin:0 6px 4px}
 .pg{display:grid;grid-template-columns:auto 1fr auto;column-gap:20px;align-items:center;padding:20px 26px 22px}
 .lg{width:68px;height:68px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid %(line)s}.lg img{width:100%%;height:100%%;object-fit:contain}
+.rw{display:grid;grid-template-columns:auto 1fr auto;column-gap:22px;align-items:center;padding:22px 28px 24px}
+.lg.xl{width:92px;height:92px;border-radius:24px}
+.rw .pn{font-size:40px;font-weight:700}.rw .ps{font-size:24px;color:%(mut)s;margin-top:2px}
+.rv{font-size:50px;font-weight:700;color:%(pos)s;text-align:right}.rv.dn{color:%(neg)s}.rw.big .rv{font-size:84px}.rw.big .pn{font-size:48px}.rw.big .ps{font-size:27px}
+.rw .bar{grid-column:1 / 4;margin-top:16px}
+.mini{grid-column:1 / 4;display:flex;gap:34px;margin-top:16px}.mini small{display:block;font-size:20px;letter-spacing:2px;color:%(mut)s;text-transform:uppercase}.mini b{font-size:34px;color:%(acc)s}.rw.big .mini b{font-size:42px}
 .pn{font-size:36px;font-weight:700}.ps{font-size:23px;color:%(mut)s;margin-top:2px}
 .pv{font-size:36px;font-weight:700;color:%(pos)s;text-align:right}.pv.dn{color:%(neg)s}
 .bar{grid-column:1 / 4;margin-top:16px;height:14px;border-radius:8px;background:%(line)s;overflow:hidden}.bar i{display:block;height:100%%;min-width:14px;border-radius:8px;background:linear-gradient(90deg,%(acc)s,%(pos)s)}
@@ -139,6 +154,8 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
 .chips{display:flex;gap:12px;flex-wrap:wrap}.chips span{font-size:28px;font-weight:700;color:%(acc)s;border:1px solid %(acc)s;border-radius:40px;padding:10px 26px;background:%(card)s}
 .pts{display:flex;flex-direction:column;gap:12px}.pt{display:flex;align-items:center;gap:16px;font-size:34px;padding:14px 22px;border-radius:22px;background:%(card)s;border:1px solid %(line)s}
 ''' % {'A': ASSETS, 'ink': T['ink'], 'mut': T['mut'], 'bg': T['bg'], 'bg2': T['bg2'], 'glow': T['glow'], 'glow2': T['glow2'], 'card': T['card'], 'line': T['line'], 'acc': T['acc'], 'pos': T['pos'], 'neg': T['neg'], 'lf': T['logo'] or 'none'}
+    if nr >= 3: css += '.top,.top img{height:120px}h1{font-size:76px;margin-top:18px}.sub{display:none}.tag{margin-top:18px}.ln{margin-top:16px}.stack{margin-top:18px;gap:12px}.rw{padding:14px 26px 16px}.lg{width:64px;height:64px}.rw .bar{margin-top:10px}.mini{margin-top:8px}.rv{font-size:46px}.rw .pn{font-size:36px}'
+    if nr and nr <= 2: css += '.rw.big{padding:30px 30px 32px}.rw.big .bar{margin-top:22px;height:18px}.rw.big .mini{margin-top:22px}'
     return '<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body><div class="top"><img src="%s">%s</div><div class="tag">%s</div><h1>%s</h1>%s<div class="ln"></div><div class="stack">%s%s</div></body></html>' % (
         css, logo, ('<div class="day">%s</div>' % day) if day else '', E(TAGS.get(cat, 'TRADING PRIDE')), title, ('<div class="sub">%s</div>' % sub) if sub else '', chart, ''.join(blocks))
 
