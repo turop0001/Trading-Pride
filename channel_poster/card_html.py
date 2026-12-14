@@ -140,8 +140,8 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
 .lg{width:68px;height:68px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid %(line)s}.lg img{width:100%%;height:100%%;object-fit:contain}
 .rw{display:grid;grid-template-columns:auto 1fr auto;column-gap:22px;align-items:center;padding:22px 28px 24px}
 .lg.xl{width:92px;height:92px;border-radius:24px}
-.rw .pn{font-size:40px;font-weight:700}.rw .ps{font-size:24px;color:%(mut)s;margin-top:2px}
-.rv{font-size:50px;font-weight:700;color:%(pos)s;text-align:right}.rv.dn{color:%(neg)s}.rw.big .rv{font-size:84px}.rw.big .pn{font-size:48px}.rw.big .ps{font-size:27px}
+.rw .pn{font-size:40px;font-weight:700}.rw .ps{font-size:29px;color:%(ink)s;font-weight:700;margin-top:3px}
+.rv{font-size:42px;font-weight:700;color:%(pos)s;text-align:right}.rv.dn{color:%(neg)s}.rw.big .rv{font-size:62px}.rw.big .pn{font-size:48px}.rw.big .ps{font-size:36px;color:%(ink)s;font-weight:700}
 .rw .bar{grid-column:1 / 4;margin-top:16px}
 .mini{grid-column:1 / 4;display:flex;gap:34px;margin-top:16px}.mini small{display:block;font-size:20px;letter-spacing:2px;color:%(mut)s;text-transform:uppercase}.mini b{font-size:34px;color:%(acc)s}.rw.big .mini b{font-size:42px}
 .pn{font-size:36px;font-weight:700}.ps{font-size:23px;color:%(mut)s;margin-top:2px}
@@ -154,7 +154,7 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
 .chips{display:flex;gap:12px;flex-wrap:wrap}.chips span{font-size:28px;font-weight:700;color:%(acc)s;border:1px solid %(acc)s;border-radius:40px;padding:10px 26px;background:%(card)s}
 .pts{display:flex;flex-direction:column;gap:12px}.pt{display:flex;align-items:center;gap:16px;font-size:34px;padding:14px 22px;border-radius:22px;background:%(card)s;border:1px solid %(line)s}
 ''' % {'A': ASSETS, 'ink': T['ink'], 'mut': T['mut'], 'bg': T['bg'], 'bg2': T['bg2'], 'glow': T['glow'], 'glow2': T['glow2'], 'card': T['card'], 'line': T['line'], 'acc': T['acc'], 'pos': T['pos'], 'neg': T['neg'], 'lf': T['logo'] or 'none'}
-    if nr >= 3: css += '.top,.top img{height:120px}h1{font-size:76px;margin-top:18px}.sub{display:none}.tag{margin-top:18px}.ln{margin-top:16px}.stack{margin-top:18px;gap:12px}.rw{padding:14px 26px 16px}.lg{width:64px;height:64px}.rw .bar{margin-top:10px}.mini{margin-top:8px}.rv{font-size:46px}.rw .pn{font-size:36px}'
+    if nr >= 3: css += '.top,.top img{height:120px}h1{font-size:76px;margin-top:18px}.sub{display:none}.tag{margin-top:18px}.ln{margin-top:16px}.stack{margin-top:18px;gap:12px}.rw{padding:14px 26px 16px}.lg{width:64px;height:64px}.rw .bar{margin-top:10px}.mini{margin-top:8px}.rv{font-size:38px}.rw .ps{font-size:27px}.rw .pn{font-size:36px}'
     if nr and nr <= 2: css += '.rw.big{padding:30px 30px 32px}.rw.big .bar{margin-top:22px;height:18px}.rw.big .mini{margin-top:22px}'
     return '<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body><div class="top"><img src="%s">%s</div><div class="tag">%s</div><h1>%s</h1>%s<div class="ln"></div><div class="stack">%s%s</div></body></html>' % (
         css, logo, ('<div class="day">%s</div>' % day) if day else '', E(TAGS.get(cat, 'TRADING PRIDE')), title, ('<div class="sub">%s</div>' % sub) if sub else '', chart, ''.join(blocks))
