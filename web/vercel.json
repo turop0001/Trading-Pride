@@ -37,6 +37,10 @@
     {
       "path": "/api/subnotify",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/club/ping",
+      "schedule": "20 5 * * *"
     }
   ]
 }
