@@ -34,6 +34,12 @@ def lots_line(lots):
     return ' · '.join(f"{DEP_LBL[d]} {float(lots.get(d, 0)):.2f}" for d in DEPS if d in (lots or {}))
 
 
+def lots_block(lots):
+    """14.12.2026: лоты столбиком, каждый размер счёта на своей строке (раньше шли в одну строку и цифры сливались)."""
+    rows = [f"   {DEP_LBL[d]:>4} → {float(lots.get(d, 0)):.2f}" for d in DEPS if d in (lots or {})]
+    return "\nЛот по размеру счёта:\n" + "\n".join(rows) + "\n" if rows else ""
+
+
 # ------------------------------------------------------------------ золото
 def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375):
     kind = 'BUY' if side == 'buy' else 'SELL'
@@ -41,7 +47,7 @@ def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375):
             f"{E_WATCH} XAUUSD — {kind} STOP {_p(level)} (до уровня {_p(dist)} $, цена {_p(price)})\n\n"
             f"Стоп: {_p(sl)}\n"
             f"{E_TARGET} Тейк 3R: {_p(tp)}\n"
-            f"Лот: {lots_line(lots)}\n"
+            f"{lots_block(lots)}"
             f"{E_NEWS} Риск: {risk_pct:g}% депозита. Ордера выставляет советник.")
 
 
@@ -52,7 +58,7 @@ def gold_entry(pos, lots, risk_pct=0.375):
             f"Вход {_p(pos['entry'])}\n"
             f"Стоп: {_p(pos['sl'])}\n"
             f"{E_TARGET} Тейк 3R: {_p(pos['tp'])}\n"
-            f"Лот: {lots_line(lots)}\n"
+            f"{lots_block(lots)}"
             f"{E_NEWS} Риск: {risk_pct:g}% депозита")
 
 
@@ -145,30 +151,31 @@ def _orb_title(sym):
 
 
 def _orb_sides(d):
-    """11.12.2026: только те ордера, которые советник реально ставит (если цена уже у границы — эту сторону пропускает)."""
+    """11.12.2026: только те ордера, которые советник реально ставит. 14.12.2026: каждый ордер блоком, поля на отдельных строках."""
     sd = d.get('sides') or {}
     out = ''
     if sd.get('buy', True):
-        out += f"BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])} · {E_TARGET} тейк 4R {_p(d['tp_buy'])}\n"
+        out += f"▲ BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])} · {E_TARGET} тейк 4R {_p(d['tp_buy'])}\n"
     else:
-        out += f"BUY STOP не ставим: цена уже у верхней границы {_p(d['hi'])}\n"
+        out += f"▲ BUY STOP не ставим: цена уже у верхней границы {_p(d['hi'])}\n"
     if sd.get('sell', True):
-        out += f"SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])} · {E_TARGET} тейк 4R {_p(d['tp_sell'])}\n"
+        out += f"🔻 SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])} · {E_TARGET} тейк 4R {_p(d['tp_sell'])}\n"
     else:
-        out += f"SELL STOP не ставим: цена уже у нижней границы {_p(d['lo'])}\n"
+        out += f"🔻 SELL STOP не ставим: цена уже у нижней границы {_p(d['lo'])}\n"
     return out
 
 
 def orb_orders(sym, d):
     """Диапазон открытия готов — выставить ордера (для ручной торговли и справки по советнику)."""
-    lots = lots_line(d.get('lots') or {})
+    lots = d.get('lots') or {}
     if not lots:
         from pult_orb import orb_lots, DEPOSITS
-        lots = lots_line({str(x): orb_lots(x, d['R']) for x in DEPOSITS})
+        lots = {str(x): orb_lots(x, d['R']) for x in DEPOSITS}
     return (f"{E_BELL} ORB · ордера · {_dm(d['t_range_end'])} ({_tz()})\n\n"
-            f"{E_WATCH} {sym} — диапазон открытия готов: {_p(d['lo'])} – {_p(d['hi'])} (ширина {_p(d['R'])})\n\n"
+            f"{E_WATCH} {sym} — диапазон открытия готов\n"
+            f"Диапазон: {_p(d['lo'])} – {_p(d['hi'])} (ширина {_p(d['R'])})\n\n"
             f"{_orb_sides(d)}"
-            f"Лот: {lots}\n"
+            f"{lots_block(lots)}\n"
             f"{E_NEWS} Один вход в день. Сработал один — второй ордер удалить. Ордера и позицию закрыть до {_hm(d['t_close'])}.")
 
 

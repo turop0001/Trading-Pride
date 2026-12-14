@@ -777,7 +777,7 @@ function openCard(){
  for(const a of accs){const e=EA.byLogin[String(a.login)];if(!e)continue;have++;
   for(const o of (e.open||[])){const net=(+o.profit||0)+(+o.comm||0)+(+o.swap||0);rows.push({a,o,net,fresh:eaFresh(e)})}}
  const old=accs.filter(a=>{const e=EA.byLogin[String(a.login)];return e&&(e.ver||100)<110});
- const warn=old.length?`<div class="note" style="margin-bottom:10px;color:var(--dn)">Старая версия советника CabinetSync на: ${old.map(a=>esc(accName(a))).join(", ")}. Открытые сделки и ордера не приходят. Скачай новую версию (кнопка «Подключить MT5» вверху), замени файл в MQL5/Experts, нажми F7 в MetaEditor и перезапусти советник на графике.</div>`:"";
+ const warn=old.length?`<div class="note" style="margin-bottom:10px;color:var(--dn)">Старая версия советника CabinetSync на: ${old.map(a=>esc(accName(a))).join(", ")}. Открытые сделки и ордера не приходят. Скачай CabinetSync_v1_10.mq5 (кнопка «Подключить MT5» вверху), положи в MQL5/Experts, нажми F7 в MetaEditor, сними старый CabinetSync с графика и повесь новый CabinetSync_v1_10 с теми же параметрами.</div>`:"";
  const ords=[];for(const a of accs){const e=EA.byLogin[String(a.login)];if(e)for(const o of (e.orders||[]))ords.push({a,o})}
  const ordT=ords.length?`<h4 style="margin:14px 0 6px">Отложенные ордера · ${ords.length}</h4><div class="tbl"><table><thead><tr><th>Счёт</th><th>Инструмент</th><th>Тип</th><th class="r">Лот</th><th class="r">Цена</th><th class="r">SL</th><th class="r">TP</th></tr></thead><tbody>${ords.map(r=>`<tr><td><span class="ctag" style="--cc:${coCol(r.a.co)}"><i class="cdot"></i>${esc(accName(r.a))}</span></td><td>${esc(r.o.sym)}</td><td class="${/^buy/.test(r.o.kind)?"up":"dn"}">${esc(r.o.kind)}</td><td class="r num">${r.o.lot}</td><td class="r num">${(+r.o.price).toLocaleString("en-US",{maximumFractionDigits:5})}</td><td class="r num dim">${r.o.sl||"-"}</td><td class="r num dim">${r.o.tp||"-"}</td></tr>`).join("")}</tbody></table></div>`:"";
  const sel=UI.oa&&accs.some(a=>a.id===UI.oa)?UI.oa:"";
@@ -1109,7 +1109,7 @@ function vSe(){const st=S.set;
  ${S.companies.map((c,i)=>`<tr>${["name","p1","p2","daily","max","minDays","split","eaMax"].map(k=>`<td><input ${k==="name"?"":'type="number" step="0.5"'} data-co="${i}" data-k="${k}" value="${esc(c[k])}" style="min-width:${k==="name"?110:70}px"></td>`).join("")}<td><input type="color" data-co="${i}" data-k="color" value="${/^#/.test(coCol(c.id))?coCol(c.id):"#888888"}" style="width:46px;padding:2px;height:34px"></td><td><button class="btn sm dn" data-act="delCo" data-i="${i}">✕</button></td></tr>`).join("")}</tbody></table></div></div>
  <div class="card" data-k="set"><h3>Telegram-бот <span class="note">личные сигналы, сделки, защита и итоги</span></h3><div id="tgBox" class="note">Загрузка…</div></div>
  <div class="card" data-k="set"><h3>Советник-синхронизатор (автоматически)</h3><div class="note" style="display:flex;flex-direction:column;gap:6px">
- <div>1. Скопируй <code>CabinetSync.mq5</code> в MQL5/Experts, собери в MetaEditor.</div>
+ <div>1. Скопируй <code>CabinetSync_v1_10.mq5</code> в MQL5/Experts, собери в MetaEditor.</div>
  <div>2. В MT5: Сервис → Настройки → Советники → разрешить WebRequest для <code>${esc(location.origin)}</code>.</div>
  <div>3. Повесь CabinetSync на любой график каждого терминала. Параметры: URL <code>${esc(url)}</code>, Key - ключ из адреса этой страницы.</div>
  <div>4. В карточке счёта укажи номер логина MT5 - баланс, эквити и сделки подтянутся сами (раз в минуту).</div>
@@ -1130,7 +1130,7 @@ function mt5Modal(focusId){
  modal(`<h3>Подключить MT5<span class="sp"></span><button class="btn sm" data-act="closeM">Закрыть</button></h3>
  <div class="note" style="margin-bottom:12px">Один счёт - один терминал MT5, на нём один советник CabinetSync (торговать он не умеет, только отправляет баланс, эквити и закрытые сделки раз в минуту). Нужен отдельный терминал на каждый счёт, если нет VPS. На VPS можно держать несколько терминалов.</div>
  <div style="display:flex;flex-direction:column;gap:10px">
-  <div><div class="note">1. Скачай и положи в MQL5/Experts, потом F7 в MetaEditor</div><div class="row" style="margin-top:6px"><a class="btn sm pri" href="/CabinetSync.mq5" download>Скачать CabinetSync.mq5</a></div></div>
+  <div><div class="note">1. Скачай и положи в MQL5/Experts, потом F7 в MetaEditor</div><div class="row" style="margin-top:6px"><a class="btn sm pri" href="/CabinetSync_v1_10.mq5" download>Скачать CabinetSync v1.10</a></div></div>
   <div><div class="note">2. MT5: Сервис → Настройки → Советники → «Разрешить WebRequest для следующих URL», добавь</div><div class="cp" style="margin-top:6px"><code>${esc(location.origin)}</code><button class="btn sm" data-act="cp" data-v="${esc(location.origin)}">Копировать</button></div></div>
   <div><div class="note">3. Повесь советник на любой график и впиши параметры</div>
    <div class="cp" style="margin-top:6px"><code>${esc(url)}</code><button class="btn sm" data-act="cp" data-v="${esc(url)}">Копировать</button></div>

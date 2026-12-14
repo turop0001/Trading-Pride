@@ -66,7 +66,8 @@ def fmt_line(status, symbol, direction, note):
         emo = E_STOP  # 🔴 стоп; ⚪ только для СКИП
     elif 'ЗАКРЫТА - БУ' in str(note) or 'ЗАКРЫТА - 22:00' in str(note):
         emo = E_BE    # 🟤 коричневый; зелёный — только TP
-    return f"{emo} {symbol} ({direction}) — {note}"
+    # 14.12.2026: две строки — инструмент отдельно, статус под ним, чтобы цифры в статусе не сливались с названием
+    return f"{emo} {symbol} ({direction})\n     {note}"
 
 
 # ИСПРАВЛЕНО 28.09.2026 (по образцу пользователя, отчёт 10:04 переделан): отчёт ОТКРЫТИЯ
@@ -78,7 +79,7 @@ def fmt_line(status, symbol, direction, note):
 # ОБОИХ окон, вечером). Новости даём отдельной строкой только если сам пользователь просит.
 def build_window_open(date, window_label, window_range, lines, next_label=None, next_time=None):
     head = f"{E_BELL} Отчёт· {date} · Окно {window_label} ({window_range} {_tz()}) открыто {E_OPEN}\n\n"
-    body = "\n".join(lines)
+    body = "\n\n".join(lines)
     tail = ""
     if next_label and next_time:
         tail = f"\n\n{E_NEXT} Следующее окно — тип {next_label} (NY), старт {next_time}."
@@ -111,10 +112,10 @@ def build_update(date, window_label, time_str, changed_lines, unchanged_lines=No
     (испр. 28.09.2026: раньше заголовок группы был "Наблюдаем", хотя туда попадали и скип-строки —
     неточно; по образцу пользователя правильный заголовок именно "Без изменений:")."""
     head = f"{E_CHART} Обновление · окно {window_label} · {date} ({time_str} {_tz()})\n\n"
-    body = "\n".join(changed_lines)
+    body = "\n\n".join(changed_lines)
     tail = ""
     if unchanged_lines:
-        tail = f"\n\nБез изменений:\n" + "\n".join(unchanged_lines)
+        tail = f"\n\n— Без изменений —\n\n" + "\n\n".join(unchanged_lines)
     return head + body + tail
 
 
@@ -307,6 +308,13 @@ def _sig_from_text(text):
     elif 'ЗОЛОТО · ВХОД' in head or 'ЗОЛОТО · цена у уровня' in head: sys_ = 'GOLD'
     elif 'RNG · ВХОД' in head: sys_ = 'RNG'
     elif 'ORB · ВХОД' in head: sys_ = 'ORB'
+    elif 'ORB · ордера' in head:
+        # 14.12.2026: ордера ORB — личный бот тоже получает лоты по счетам (до срабатывания), расчёт по ширине диапазона
+        mb = re.search(r'BUY STOP (-?[\d.]+) · стоп (-?[\d.]+)', text); ms2 = re.search(r'SELL STOP (-?[\d.]+) · стоп (-?[\d.]+)', text)
+        my2 = re.search(r'\b([A-Z]{2,7}\d{0,3}) — диапазон', text)
+        if not (my2 and (mb or ms2)): return None
+        e_, s_ = (mb.groups() if mb else ms2.groups())
+        return {'sys': 'ORB', 'model': None, 'sym': my2.group(1), 'side': 'buy' if mb else 'sell', 'entry': float(e_), 'sl': float(s_), 'order': True}
     else:
         m = re.search(r'GOLD5 · (M\d) · (ВХОД|ЛИМИТКА)', head)
         if m: sys_, model = 'GOLD5', m.group(1)
