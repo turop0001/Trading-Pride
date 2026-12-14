@@ -260,6 +260,28 @@ def _raw(path, ref):
     return json.loads(http('https://api.github.com/repos/%s/contents/%s?ref=%s' % (REPO, path, ref), None, h))
 
 
+CAB = []   # структурные данные для инфографики карточки (заполняет cabinet_facts)
+
+
+def cab_card_extra(cat):
+    """Инфографика для карточки дневника и итога недели строго из цифр кабинета (не из текста модели)."""
+    if not CAB: return {}
+    fm = lambda v: ('%+.1f' % v).replace('.', ',') + '%'
+    started = sum(a['trades'] for a in CAB) > 0
+    wk = [None] * 5
+    for k in range(5):
+        v = [a['week'][k] for a in CAB if a['week'][k] is not None]
+        wk[k] = (sum(v) / len(v)) if v else None
+    ex = {'chips': [a['name'] for a in CAB][:4]}
+    ex['progress'] = [{'label': '%s · этап %d' % (a['name'], a['phase']), 'pct': a['pct'], 'target': a['tgt'], 'right': ('%s из %g%%' % (fm(a['pct']), a['tgt'])) if started else 'старт · цель +%g%%' % a['tgt']} for a in CAB][:2]
+    if started:
+        if any(v is not None for v in wk): ex['week'] = wk
+        tr = sum(a['trades'] for a in CAB); w = sum(a['wins'] for a in CAB); day = max(a['day'] for a in CAB)
+        if cat == 'review': ex['stats'] = [['Неделя', fm(sum(a['wk'] for a in CAB) / len(CAB))], ['Сделок', str(tr)], ['В плюс', str(w)]]
+        else: ex['stats'] = [['День', str(day)], ['Итог', fm(sum(a['pct'] for a in CAB) / len(CAB))], ['Сделок', str(tr)]]
+    return ex
+
+
 def cabinet_facts():
     """Цифры челленджа из кабинета (ветка feed): только проценты, без денег, лотов и номеров счетов. Пусто, если данных нет."""
     try:
@@ -271,7 +293,7 @@ def cabinet_facts():
     dk = lambda ms: dt.datetime.fromtimestamp(ms / 1000, tz).date()
     wk0 = now.date() - dt.timedelta(days=now.weekday())
     cos = {c.get('id'): c for c in st.get('companies', [])}
-    out = []; tot_tr = 0
+    out = []; tot_tr = 0; CAB.clear()
     for a in st.get('accounts', []):
         if a.get('kind') in ('personal', 'funded') or a.get('status') in ('planned', 'closed', 'failed') or not a.get('login'): continue
         e = ea.get(str(a['login']))
@@ -286,6 +308,11 @@ def cabinet_facts():
         bal, eq = float(e['bal']), float(e['eq']); phase = 2 if a.get('phase') == 2 else 1
         tgt = c.get('p2' if phase == 2 else 'p1', 10); mx = c.get('max', 10)
         used = max(0.0, min(1.0, (sb - min(eq, sb)) / (sb * mx / 100)))
+        wkd = [None] * 5
+        for k_ in range(5):
+            dd = wk0 + dt.timedelta(days=k_)
+            if dd <= now.date() and any(dk(t['tc'] * 1000) == dd for t in tr): wkd[k_] = sum(net(t) for t in tr if dk(t['tc'] * 1000) == dd) / sb * 100
+        CAB.append({'name': c.get('name', 'проп'), 'phase': phase, 'pct': (bal - sb) / sb * 100, 'tgt': tgt, 'wk': wk / sb * 100, 'trades': len(tr), 'wins': wins, 'week': wkd, 'day': ((now.date() - dk(ps)).days + 1) if ps else 0})
         day = ((now.date() - dk(ps)).days + 1) if ps else 0; tdays = len({dk(t['tc'] * 1000) for t in tr})
         out.append('Челлендж %s, этап %d, день %d от старта этапа (старт %s), торговых дней %d: %+.2f%% к старту (цель +%s%%), за неделю %+.2f%%, сегодня %+.2f%%, сделок на этапе %d (в плюс %d, в минус %d), использовано общей просадки %d%% лимита.' % (c.get('name', 'проп'), phase, day, dk(ps).strftime('%d.%m') if ps else '?', tdays, (bal - sb) / sb * 100, tgt, wk / sb * 100, td / sb * 100, len(tr), wins, loss, round(used * 100)))
     if out and tot_tr == 0: out.append('СТАТУС: ЧЕЛЛЕНДЖ ЕЩЁ НЕ НАЧАЛСЯ (сделок на этапе нет). Сегодня %s.' % ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'][now.weekday()])
@@ -504,6 +531,8 @@ def gen_posts(cats, pools, today):
             got['fmt'] = fmt
             if c == 'club': got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE
             if c in OWN or c == 'trade': got['media'] = {'type': 'card', 'query': ''}
+            if c in ('diary', 'review') and isinstance(got.get('card'), dict): got['card'].update(cab_card_extra(c))
+            if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'MT5']
             if c == 'trade': got['tpick'] = tpick
             try:
                 si = int(got.get('src', 0))
@@ -546,6 +575,8 @@ GOLD_STYLES = [   # 14.12.2026: современные тёмные карточ
     {'bg': ((8, 22, 19), (14, 38, 32)), 'glow': (60, 170, 130), 'title': (244, 242, 232), 'gold': (214, 178, 96), 'sub': (166, 190, 180), 'tile': (255, 255, 255, 13)},  # изумруд
     {'bg': ((8, 8, 8), (50, 36, 12)), 'glow': (190, 150, 60), 'title': (240, 228, 190), 'gold': (205, 165, 70), 'sub': (225, 218, 200), 'tile': (255, 255, 255, 12), 'serif': True},   # классика: serif и тонкая рамка
 ]
+# стиль карточки по рубрике (индекс в GOLD_STYLES); «Другая картинка» сдвигает на следующий стиль
+CAT_STYLE = {'diary': 0, 'review': 1, 'thought': 6, 'club': 3, 'clubq': 3, 'smart': 4, 'motiv': 5, 'story': 2, 'trade': 0, 'news': 4, 'humor': 1, 'poll': 2}
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 
 
@@ -564,7 +595,7 @@ def make_card_gold(cat, card, path, alt=0):
     инфографика (необязательное поле card['stats'] = [[подпись, значение], ...] до 3 плиток) и плавная золотая линия роста."""
     from PIL import Image, ImageDraw, ImageFilter
     import math, random
-    S = GOLD_STYLES[alt % len(GOLD_STYLES)]; W, H = 1080, 1350; a, b = S['bg']; gold = S['gold']
+    S = GOLD_STYLES[(CAT_STYLE.get(cat, 0) + alt) % len(GOLD_STYLES)]; W, H = 1080, 1350; a, b = S['bg']; gold = S['gold']
     tag = PALETTE.get(cat, PALETTE['news'])[2]
     img = Image.new('RGB', (W, H)); px = img.load()
     for y in range(H):
@@ -610,37 +641,69 @@ def make_card_gold(cat, card, path, alt=0):
         for l in _wrap(d, sub, sf, maxw):
             d.text((x0, y), l, font=sf, fill=S['sub'] + (255,)); y += 54
     d.rounded_rectangle([x0, y + 22, x0 + 96, y + 27], radius=3, fill=gold + (255,)); y += 60
-    # инфографика: плитки со значениями
+    # ---- инфографика (блоки снизу вверх): плитки, неделя по дням, шкалы прогресса, теги; выше них свечной график ----
+    RASP = (222, 70, 108); base = H - 84; cur = base
+    def layer(fn):
+        nonlocal img, d
+        ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); fn(ImageDraw.Draw(ov)); img = Image.alpha_composite(img, ov); d = ImageDraw.Draw(img, 'RGBA')
     stats = [s_ for s_ in (card.get('stats') or []) if isinstance(s_, (list, tuple)) and len(s_) == 2][:3]
-    base = H - 84
     if stats:
-        n = len(stats); gap = 20; tw_ = (maxw - gap * (n - 1)) // n; th = 150; ty2 = max(y + 20, base - th)
-        for i, (lab, val) in enumerate(stats):
-            x = x0 + i * (tw_ + gap)
-            ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
-            od.rounded_rectangle([x, ty2, x + tw_, ty2 + th], radius=26, fill=S['tile'], outline=gold + (70,), width=1)
-            img = Image.alpha_composite(img, ov); d = ImageDraw.Draw(img, 'RGBA')
+        n = len(stats); gap = 20; tw_ = (maxw - gap * (n - 1)) // n; th = 150; ty2 = cur - th
+        for i_, (lab, val) in enumerate(stats):
+            x = x0 + i_ * (tw_ + gap)
+            layer(lambda od, x=x: od.rounded_rectangle([x, ty2, x + tw_, ty2 + th], radius=26, fill=S['tile'], outline=gold + (70,), width=1))
             d.text((x + 26, ty2 + 22), str(lab).upper(), font=_geist(20, 'Medium'), fill=S['sub'] + (255,))
             vs = str(val); vf = _geist(54, 'Bold')
             while d.textlength(vs, font=vf) > tw_ - 52 and vf.size > 28: vf = _geist(vf.size - 4, 'Bold')
-            neg = vs.strip().startswith(('-', '−'))
-            d.text((x + 26, ty2 + 68), vs, font=vf, fill=((226, 74, 110) if neg else gold) + (255,))
-        chart_bottom = ty2 - 40
-    else:
-        chart_bottom = base
-    # плавная золотая линия роста с заливкой
-    top = max(y + 30, chart_bottom - 260); rnd = random.Random(title); pts = []; v = 0.0
-    for i in range(40):
-        v += rnd.uniform(-0.35, 1.0); pts.append(v)
-    lo, hi = min(pts), max(pts); xs = [x0 + int(i * (maxw / 39)) for i in range(40)]
-    ys = [int(chart_bottom - (p - lo) / (hi - lo + 1e-9) * (chart_bottom - top)) for p in pts]
-    poly = [(xs[0], chart_bottom)] + list(zip(xs, ys)) + [(xs[-1], chart_bottom)]
-    fill = Image.new('RGBA', (W, H), (0, 0, 0, 0)); fd = ImageDraw.Draw(fill)
-    for k in range(0, chart_bottom - top, 4):
-        pass
-    fd.polygon(poly, fill=gold + (38,)); img = Image.alpha_composite(img, fill)
-    d = ImageDraw.Draw(img, 'RGBA'); d.line(list(zip(xs, ys)), fill=gold + (255,), width=5, joint='curve')
-    d.ellipse([xs[-1] - 11, ys[-1] - 11, xs[-1] + 11, ys[-1] + 11], fill=gold + (255,))
+            d.text((x + 26, ty2 + 68), vs, font=vf, fill=((RASP if vs.strip().startswith(('-', '−')) else gold)) + (255,))
+        cur = ty2 - 30
+    week = card.get('week')   # 5 значений Пн–Пт: число (% за день) или None
+    if week and len(week) == 5:
+        cw = maxw // 5; wy = cur - 112
+        for k, (nm_, v) in enumerate(zip(('Пн', 'Вт', 'Ср', 'Чт', 'Пт'), week)):
+            cx = x0 + k * cw + cw // 2; col = gold if (v is not None and v >= 0) else RASP
+            layer(lambda od, cx=cx, v=v, col=col: od.ellipse([cx - 30, wy, cx + 30, wy + 60], fill=(col + (255,)) if v is not None else None, outline=(col if v is not None else S['sub']) + (255 if v is not None else 110,), width=2))
+            d.text((cx - d.textlength(nm_, font=_geist(22, 'Medium')) / 2, wy + 74), nm_, font=_geist(22, 'Medium'), fill=S['sub'] + (255,))
+            if v is not None:
+                t_ = '%+.1f' % v; tf_ = _geist(20, 'Bold'); d.text((cx - d.textlength(t_, font=tf_) / 2, wy + 20), t_, font=tf_, fill=(S['bg'][0] if col == gold else (255, 255, 255)) + (255,))
+        cur = wy - 34
+    for pr in list(reversed((card.get('progress') or [])[:2])):   # {'label','pct','target'}
+        py = cur - 78; pct = float(pr.get('pct', 0)); tg = float(pr.get('target', 10) or 10); fr = max(0.0, min(1.0, pct / tg))
+        d.text((x0, py), str(pr.get('label', '')), font=_geist(28, 'SemiBold'), fill=S['title'] + (255,))
+        rt = pr.get('right') or ('%+.1f%% из %g%%' % (pct, tg)); rf = _geist(28, 'Bold'); d.text((x0 + maxw - d.textlength(rt, font=rf), py), rt, font=rf, fill=gold + (255,))
+        ty3 = py + 46
+        layer(lambda od: od.rounded_rectangle([x0, ty3, x0 + maxw, ty3 + 16], radius=8, fill=S['sub'] + (60,)))
+        if fr > 0: layer(lambda od: od.rounded_rectangle([x0, ty3, x0 + max(16, int(maxw * fr)), ty3 + 16], radius=8, fill=gold + (255,)))
+        cur = py - 22
+    chips = [str(c_) for c_ in (card.get('chips') or [])][:4]
+    if chips:
+        cf = _geist(24, 'SemiBold'); cx = x0; cy = cur - 54
+        for c_ in chips:
+            w_ = int(d.textlength(c_, font=cf)) + 40
+            if cx + w_ > x0 + maxw: break
+            layer(lambda od, cx=cx, w_=w_: od.rounded_rectangle([cx, cy, cx + w_, cy + 48], radius=24, fill=S['tile'], outline=gold + (110,), width=1))
+            d.text((cx + 20, cy + 10), c_, font=cf, fill=gold + (255,)); cx += w_ + 14
+        cur = cy - 24
+    # свечной график в оставшемся месте
+    top = y + 20; bot = cur - 10
+    if bot - top >= 150:
+        rnd = random.Random(title); n = 30; cw_ = maxw / n; px_ = rnd.uniform(40, 60); cs = []
+        for _ in range(n):
+            o = px_; c_ = o + rnd.uniform(-5.5, 7.5) + 0.9; hi_ = max(o, c_) + rnd.uniform(1, 5); lo_ = min(o, c_) - rnd.uniform(1, 5); cs.append((o, c_, hi_, lo_)); px_ = c_
+        mn = min(c[3] for c in cs); mx = max(c[2] for c in cs); Y = lambda v: int(bot - (v - mn) / (mx - mn + 1e-9) * (bot - top - 10))
+        def grid(od):
+            for g in range(4): yy = top + 10 + g * (bot - top - 10) // 3; od.line([x0, yy, x0 + maxw, yy], fill=S['sub'] + (36,), width=1)
+        layer(grid)
+        def candles(od):
+            for k, (o, c_, hi_, lo_) in enumerate(cs):
+                cx = int(x0 + k * cw_ + cw_ / 2); col = (gold if c_ >= o else RASP) + (255,)
+                od.line([cx, Y(hi_), cx, Y(lo_)], fill=col, width=3)
+                od.rectangle([cx - int(cw_ * 0.30), min(Y(o), Y(c_)), cx + int(cw_ * 0.30), max(Y(o), Y(c_)) + 3], fill=col)
+            if alt % 2 == 0:   # скользящая средняя
+                ma = [sum(c[1] for c in cs[max(0, i2 - 6):i2 + 1]) / len(cs[max(0, i2 - 6):i2 + 1]) for i2 in range(n)]
+                od.line([(int(x0 + i2 * cw_ + cw_ / 2), Y(v)) for i2, v in enumerate(ma)], fill=S['title'] + (150,), width=3, joint='curve')
+            ly = Y(cs[-1][1]); od.line([x0, ly, x0 + maxw, ly], fill=gold + (120,), width=1)
+        layer(candles)
     img.convert('RGB').save(path, 'PNG')
 
 
