@@ -289,9 +289,17 @@ def cab_card_extra(cat):
     _wd = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][_n.weekday()]
     ex = {'chips': [a['name'] for a in CAB][:4], 'day_label': '%s · %s' % (_wd, _ds)}
     rows = []
-    for a in CAB[:4]:
+    _cab = list(CAB)
+    if len(_cab) > 6:   # много счетов: 3 лучших и 3 худших по результату
+        _s = sorted(_cab, key=lambda x: x['pct'], reverse=True)
+        _cab = _s[:3] + _s[-3:]
+    _cnt = {}; _tot = {}
+    for a in _cab: _tot[a['name']] = _tot.get(a['name'], 0) + 1
+    _kc = ['1\ufe0f\u20e3', '2\ufe0f\u20e3', '3\ufe0f\u20e3', '4\ufe0f\u20e3', '5\ufe0f\u20e3', '6\ufe0f\u20e3']
+    for a in _cab[:6]:
+        _cnt[a['name']] = _cnt.get(a['name'], 0) + 1
         left = max(0.0, a['tgt'] - a['pct']) if started else a['tgt']
-        rows.append({'name': a['name'], 'logo': lg(a.get('co'), a['name']), 'pct': a['pct'], 'target': a['tgt'], 'started': a['trades'] > 0,
+        rows.append({'name': a['name'] + ((' ' + _kc[min(_cnt[a['name']], 6) - 1]) if _tot[a['name']] > 1 else ''), 'logo': lg(a.get('co'), a['name']), 'pct': a['pct'], 'target': a['tgt'], 'started': a['trades'] > 0,
                      'sublabel': 'этап %d · день %d (с %s)' % (a['phase'], a['day'], a['since']) if a.get('since') else 'этап %d · день %d' % (a['phase'], a['day']),
                      'mini': [('Сделок', str(a['trades'])), ('В плюс · WR', ('%d · %d%%' % (a['wins'], round(100.0 * a['wins'] / a['trades']))) if a['trades'] else '0'), ('До цели', ('%.1f%%' % left).replace('.', ','))]})
     ex['rows'] = rows

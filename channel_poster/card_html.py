@@ -90,7 +90,7 @@ def build_html(cat, card, alt=0):
         lg = pr.get('logo'); lgi = ('<span class="lg"><img src="file://%s"></span>' % lg) if lg else ''
         val = E(pr.get('right') or '%s из %g%%' % (fm(pct), tg)); neg = pct < 0
         blocks.append('<div class="gc pg">%s<div class="pm"><div class="pn">%s</div><div class="ps">%s</div></div><div class="pv%s">%s</div><div class="bar"><i style="width:%.1f%%"></i></div></div>' % (lgi, E(pr.get('name', pr.get('label', ''))), E(pr.get('sublabel', '')), ' dn' if neg else '', val, fr))
-    rows = (card.get('rows') or [])[:4]
+    rows = (card.get('rows') or [])[:6]
     nr = len(rows); big = nr <= 2
     for rw in rows:
         pct = float(rw.get('pct', 0)); tg = float(rw.get('target', 10) or 10); fr = max(0.0, min(1.0, pct / tg)) * 100
@@ -155,6 +155,7 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
 .pts{display:flex;flex-direction:column;gap:12px}.pt{display:flex;align-items:center;gap:16px;font-size:34px;padding:14px 22px;border-radius:22px;background:%(card)s;border:1px solid %(line)s}
 ''' % {'A': ASSETS, 'ink': T['ink'], 'mut': T['mut'], 'bg': T['bg'], 'bg2': T['bg2'], 'glow': T['glow'], 'glow2': T['glow2'], 'card': T['card'], 'line': T['line'], 'acc': T['acc'], 'pos': T['pos'], 'neg': T['neg'], 'lf': T['logo'] or 'none'}
     if nr >= 3: css += '.top,.top img{height:120px}h1{font-size:76px;margin-top:18px}.sub{display:none}.tag{margin-top:18px}.ln{margin-top:16px}.stack{margin-top:18px;gap:12px}.rw{padding:14px 26px 16px}.lg{width:64px;height:64px}.rw .bar{margin-top:10px}.mini{margin-top:8px}.rv{font-size:38px}.rw .ps{font-size:27px}.rw .pn{font-size:36px}'
+    if nr >= 5: css += 'h1{font-size:64px;margin-top:10px}.top,.top img{height:100px}.tag{margin-top:10px}.stack{margin-top:12px;gap:10px}.rw{padding:10px 24px 12px}.lg{width:54px;height:54px}.rw .pn{font-size:32px}.rw .ps{font-size:23px}.rv{font-size:34px}.rw .bar{display:none}.mini{margin-top:4px;gap:30px}.mini b{font-size:26px}.mini small{font-size:16px}.top,.tag,h1,.ln{flex-shrink:0}'
     if nr and nr <= 2: css += '.rw.big{padding:30px 30px 32px}.rw.big .bar{margin-top:22px;height:18px}.rw.big .mini{margin-top:22px}'
     bgc = ''
     if nr:
