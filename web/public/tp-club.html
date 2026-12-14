@@ -307,6 +307,32 @@ html.rvj .rv.in{opacity:1;transform:none}
   </div>
 </div></section>
 
+<section id="results"><div class="wrap">
+  <div class="sechead">
+    <span class="eyebrow rv">Результаты Premium Club</span>
+    <h2 class="rv">Реальные цифры участников, <span class="gold">обновляются раз в неделю</span></h2>
+    <p class="lead rv">Данные собираются из кабинетов участников автоматически. Прошлые результаты не гарантируют будущих, риск потери капитала есть.</p>
+  </div>
+  <div id="rsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px"></div>
+  <div id="rsCo" style="margin-top:18px"></div>
+  <div id="rsPf" style="margin-top:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px"></div>
+</div></section>
+<script>
+(function(){var g=document.getElementById('rsGrid'),sec=document.getElementById('results');if(!g)return;sec.style.display='none';
+fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(R){if(!R||R.error||!R.participants)return;
+var m=function(v){return '$'+Math.round(v).toLocaleString('en-US')};
+var k=function(l,v,s){return '<div class="rv" style="border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)"><div style="font-size:28px;font-weight:700;color:var(--gold2)">'+v+'</div><div style="color:var(--mute);font-size:13px;margin-top:4px">'+l+'</div>'+(s?'<div style="color:var(--dim);font-size:12px;margin-top:2px">'+s+'</div>':'')+'</div>'};
+var h=k('участников клуба',R.participants)+k('челленджей в работе',R.ch1+R.ch2,'этап 1: '+R.ch1+' · этап 2: '+R.ch2)+k('funded-счетов',R.funded)+k('пройдено этапов 1',R.passed1.all)+k('получено funded',R.passed2.all);
+if(R.paid.all>0)h+=k('выплачено за всё время',m(R.paid.all),'в этом году: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month))+k('средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN);
+if(R.wr!=null&&R.trades>=50)h+=k('средний винрейт',R.wr+'%','сделок: '+R.trades);
+var pr=R.personalRet;if(pr&&pr.month!==undefined&&pr.month!==null)h+=k('личные депозиты, в среднем за месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%');
+g.innerHTML=h;
+var cs=Object.keys(R.cos||{}).map(function(n){return [n,R.cos[n]]}).filter(function(x){return x[1].ch+x[1].f>0}).sort(function(a,b){return (b[1].ch+b[1].f)-(a[1].ch+a[1].f)});
+document.getElementById('rsCo').innerHTML=cs.length?'<div style="color:var(--mute);font-size:13px;margin-bottom:8px">По проп-компаниям</div><div style="display:flex;flex-wrap:wrap;gap:8px">'+cs.map(function(x){return '<span style="border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-size:13px">'+x[0].toUpperCase()+': '+x[1].ch+' челл. · '+x[1].f+' funded</span>'}).join('')+'</div>':'';
+document.getElementById('rsPf').innerHTML=(R.proofs||[]).map(function(p){return '<a href="'+p.img+'" target="_blank" rel="noopener" style="text-decoration:none;color:var(--mute);font-size:12px"><img src="'+p.img+'" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line2)"><div style="margin-top:4px">'+p.co.toUpperCase()+' · '+m(p.amount)+'</div></a>'}).join('');
+sec.style.display='';}).catch(function(){})})();
+</script>
+
 <section id="how"><div class="wrap">
   <div class="sechead">
     <span class="eyebrow rv">Как это работает</span>
@@ -457,18 +483,6 @@ html.rvj .rv.in{opacity:1;transform:none}
     </div>
   </div>
   <p class="pay rv"><span>Оплата и подключение: напиши менеджеру в Telegram, он подскажет и поможет с запуском.</span></p>
-</div></section>
-
-<section id="results"><div class="wrap">
-  <div class="sechead">
-    <span class="eyebrow rv">Открытая статистика</span>
-    <h2 class="rv">Реальные сделки, <span class="gold">без прикрас</span></h2>
-  </div>
-  <div class="res">
-    <div class="rc rv"><div><b>СКРИН РЕЗУЛЬТАТОВ</b>Скоро здесь</div></div>
-    <div class="rc rv"><div><b>СТАТИСТИКА СЧЁТА</b>Скоро здесь</div></div>
-    <div class="rc rv"><div><b>ВЫПЛАТЫ И ВЫВОДЫ</b>Скоро здесь</div></div>
-  </div>
 </div></section>
 
 <section id="faq"><div class="wrap">
