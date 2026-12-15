@@ -1083,7 +1083,7 @@ document.getElementById('tpc-x').addEventListener('click',close);
 </script>
 <script>
 (function(){var trk=document.getElementById('hvt'),car=document.getElementById('hvc'),k=document.getElementById('hvk');if(!trk)return;
-var L=['Персональные сигналы с лотом','Система из 5+ направлений','Под разные фазы рынка','Вся система в одном кабинете','Журнал сделок ведётся сам','Риск под контролем каждый день','Понятный путь к проп-счёту','Статистика в реальном времени','Менеджер и чат на связи 24/7','Созвоны каждую неделю','Закрытое сообщество трейдеров','Обучение анализу рынка','Масштабирование до сети счетов'],N=L.length,ns='http://www.w3.org/2000/svg';
+var L=['Персональные сигналы с лотом','Система из 5+ направлений','Под разные фазы рынка','Вся система в одном кабинете','Журнал сделок ведётся сам','Риск под контролем каждый день','Понятный путь к проп-счёту','Копитрейдинг: можно не торговать сам','Статистика в реальном времени','Менеджер и чат на связи 24/7','Созвоны каждую неделю','Закрытое сообщество трейдеров','Обучение анализу рынка','Масштабирование до сети счетов'],N=L.length,ns='http://www.w3.org/2000/svg';
 L.concat(L.slice(0,3)).forEach(function(t,i){var s=document.createElement('span');s.innerHTML='<em>'+('0'+(i%N+1)).slice(-2)+'</em>'+t;trk.appendChild(s)});
 var it=trk.children,i=0,step=function(){return it[0].offsetHeight+10};
 function mark(){for(var n=0;n<it.length;n++)it[n].classList.toggle('on',n===i+1)}mark();
