@@ -5,7 +5,7 @@ import { keyOk } from '../../lib/auth';
 import { adminTok, hookSecret, tgA, bindTopic, getWork, KINDS } from '../../lib/work';
 import { mutate, loadUsers, who } from '../../lib/users';
 import { notifyWork } from '../../lib/work';
-import { tgM } from '../../lib/mgr';
+import { tgM, notifyUser } from '../../lib/mgr';
 
 const OWNER = () => String(process.env.CP_OWNER_ID || '');
 
@@ -71,6 +71,15 @@ export default async function handler(req, res) {
     const reply = (t) => tgA('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id || undefined, text: t });
     // Реплай на карточку с tg:<id> = ответ клиенту от имени менеджера
     const rp = m.reply_to_message && m.reply_to_message.text; const tgm = rp && /tg:(\d+)/.exec(rp);
+    const cabm = rp && /cab:([\w-]+)/.exec(rp);
+    if (cabm && !tgm && !m.text.startsWith('/')) {   // ответ менеджера в чат кабинета + уведомление в Telegram участника
+      const uid = cabm[1]; const ck = 'cab_' + uid; const at = Date.now();
+      const r = await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[ck] || { h: [] }; c.h = (c.h || []).concat([{ role: 'manager', content: m.text.slice(0, 1500), at }]).slice(-60); x.chats[ck] = c; return { ok: true }; }, 'cab manager reply');
+      let tgOk = false;
+      try { const { d } = await loadUsers(true); tgOk = await notifyUser(d, uid, '💬 Менеджер ответил в чате кабинета:\n\n' + m.text.slice(0, 1500) + '\n\nОтветить можно в кабинете, раздел «Чат с менеджером».'); } catch (e) { /* не критично */ }
+      await reply(r && r.ok ? '✅ Отправлено в кабинет' + (tgOk ? ' и в Telegram участника' : ' (Telegram не привязан или не доставлен)') : 'Не отправилось');
+      res.status(200).end(); return;
+    }
     if (tgm && !m.text.startsWith('/')) {
       const r = await tgM('sendMessage', { chat_id: tgm[1], text: m.text });
       await reply(r.ok ? '✅ Отправлено клиенту' : 'Не отправилось: ' + ((r && r.description) || 'ошибка'));

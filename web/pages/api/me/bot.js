@@ -3,6 +3,7 @@
 import { keyOk } from '../../../lib/auth';
 import { loadUsers, mutate } from '../../../lib/users';
 import { tgBindCheck } from '../../../lib/mgr';
+import { notifyWork } from '../../../lib/work';
 import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
 import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts } from '../../../lib/me';
 
@@ -80,7 +81,7 @@ async function body(cmd) {
 
 
 // ---- Участники клуба (15.12.2026): тот же бот «TP | Кабинет», личное меню и сигналы с лотами по их счетам
-const P_WELCOME = `${PHEAD}\n\nПривет! Это твой личный кабинет в Telegram:\n\n🔔 <b>Сигналы с лотами</b> по твоим счетам\n📊 Мои счета, итоги дня и недели\n🛡 Защита проп-счетов\n\nВыбери раздел в меню ниже.`;
+const P_WELCOME = `${PHEAD}\n\nПривет! Telegram подключён к твоему кабинету. Что дальше:\n\n1️⃣ <b>Счета.</b> В кабинете добавь счёт и укажи логин MT5, чтобы я видел баланс и считал лоты.\n2️⃣ <b>CabinetSync.</b> Подключи советник к MT5, инструкция в кабинете, раздел «Инструкция».\n3️⃣ <b>Лоты.</b> Нажми «Счета для лотов» и отметь счета, по которым нужен расчёт.\n\nДальше сигналы входа будут приходить сюда с лотами по твоим счетам. Если что-то не получается, нажми «Написать менеджеру», поможем с подключением.`;
 const P_NOPLAN = 'Личное меню доступно с активным тарифом Премиум. Оформить или продлить можно в кабинете или у менеджера в боте «TP | Менеджер».';
 const P_LINK = `${PHEAD}\n\nЭто личный бот участников клуба. Чтобы подключить его, открой кабинет → <b>Настройки</b> → «Подключить Telegram» и нажми Start здесь по ссылке.`;
 async function onParticipant(msg, cmd, arg) {
@@ -90,8 +91,9 @@ async function onParticipant(msg, cmd, arg) {
     const uid = tgBindCheck(bm[1]);
     if (!uid) return send(chat, 'Ссылка привязки неверная или устарела. Открой кабинет и нажми «Подключить Telegram» заново.');
     const id = String((msg.from && msg.from.id) || chat);
-    const r = await mutate((x) => { const u = x.users && x.users[uid]; if (!u) return { error: 1 }; u.tgchat = id; if (!u.tgid) u.tgid = id; u.kbot = true; return { ok: true, prem: isPremium(u) }; }, 'users: tg bind (cabinet bot)');
+    const r = await mutate((x) => { const u = x.users && x.users[uid]; if (!u) return { error: 1 }; u.tgchat = id; if (!u.tgid) u.tgid = id; u.kbot = true; return { ok: true, prem: isPremium(u), name: u.name || u.login }; }, 'users: tg bind (cabinet bot)');
     if (!r || !r.ok) return send(chat, 'Не нашёл твой кабинет. Открой кабинет и нажми «Подключить Telegram» заново.');
+    try { await notifyWork('clients', '🔗 Участник привязал «TP | Кабинет»: ' + (r.name || uid) + (msg.from && msg.from.username ? ' @' + msg.from.username : '') + (r.prem ? ' (Премиум)' : ' (без Премиума)')); } catch (e) { /* не критично */ }
     return send(chat, r.prem ? P_WELCOME : P_NOPLAN, r.prem ? { reply_markup: PMENU() } : undefined);
   }
   const { d } = await loadUsers(true); const f = findByChat(d, chat);
