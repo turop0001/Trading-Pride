@@ -316,6 +316,26 @@ html.rvj .rv.in{opacity:1;transform:none}
 .mstat b{font-family:var(--f-d);font-size:34px;line-height:1;color:var(--gold2)}
 .mstat span{font-size:11.5px;color:var(--mute);line-height:1.25}
 @media(max-width:420px){.tl .t b{font-size:14px}.tl .t span{font-size:11px}}
+
+.hv{position:relative;display:grid;gap:14px;padding:6px 0 0}
+.hv-main,.hv-sig,.hv-risk{border:1px solid var(--line2);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));padding:18px;min-width:0}
+.hv-main{border-color:var(--line);display:grid;gap:14px}
+.hv-hd{display:flex;justify-content:space-between;font-family:var(--f-m);font-size:12px;color:var(--fg)}.hv-hd i{font-style:normal;color:var(--gold)}
+.hv-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hv-kpi div{border:1px solid var(--line2);border-radius:12px;padding:10px;background:var(--panel)}
+.hv-kpi small{display:block;font-size:11px;color:var(--mute)}.hv-kpi b{font-family:var(--f-d);font-size:28px;line-height:1.1;color:var(--gold2)}
+.hv-kpi b.up,.up{color:var(--up)}.dn{color:var(--down)}
+.hv-eq{width:100%;height:110px;display:block}
+.hv-jr{display:grid;gap:6px}
+.hv-jr div{display:flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--panel)}
+.hv-jr em{margin-left:auto;font-style:normal;font-family:var(--f-m);font-size:11px;color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.hv-sig{display:grid;gap:8px;margin-left:clamp(0px,6vw,70px);border-color:var(--line);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.hv-tg{display:flex;align-items:center;gap:8px;font-size:13px}.hv-tg .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(120deg,var(--gold2),var(--gold));color:#17120a;font:700 10px var(--f-m)}.hv-tg i{margin-left:auto;font-style:normal;font-size:11px;color:var(--dim)}
+.hv-row{display:flex;justify-content:space-between;font-size:13.5px;border-top:1px dashed var(--line2);padding-top:7px}.hv-row span{color:var(--mute)}
+.hv-risk{display:grid;gap:7px;margin-right:clamp(0px,6vw,70px)}.hv-risk small{font-family:var(--f-m);font-size:11px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+.hv-risk .bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}.hv-risk .bar i{display:block;height:100%;width:34%;background:linear-gradient(90deg,var(--up),var(--gold2))}.hv-risk span{font-size:12.5px;color:var(--mute)}
+.hv-cap{font-family:var(--f-m);font-size:11.5px;color:var(--dim)}
 </style>
 </head><body>
 
@@ -348,10 +368,39 @@ html.rvj .rv.in{opacity:1;transform:none}
     <div class="cta rv"><a class="btn" href="#plans">Выбрать пакет</a><a class="btn ghost" data-tg href="https://t.me/trading_pride">Канал в Telegram</a></div>
     <div class="chips rv"><span class="chip"><b>5+</b> торговых систем</span><span class="chip"><b>Funded</b> · Challenge · личный деп</span><span class="chip"><b>MT5</b> подключается сам</span></div>
   </div>
-  <div class="chartcard rv">
-    <div class="hd"><span>XAUUSD · M5</span><i>схема сделки</i></div>
-    <svg id="hc" viewBox="0 0 640 380" role="img" aria-label="Схема сделки: снятие ликвидности, FVG, вход, стоп и тейк"></svg>
-    <div class="cap">Условная схема входа. Без параметров системы.</div>
+  <div class="hv rv">
+    <div class="hv-main">
+      <div class="hv-hd"><span>Личный кабинет</span><i>пример интерфейса</i></div>
+      <div class="hv-kpi">
+        <div><small>Счетов</small><b>4</b></div>
+        <div><small>Риск на сделку</small><b>0.5%</b></div>
+        <div><small>Журнал</small><b class="up">авто</b></div>
+      </div>
+      <svg class="hv-eq" viewBox="0 0 360 120" preserveAspectRatio="none" role="img" aria-label="Условная кривая баланса">
+        <defs><linearGradient id="hvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6b26a" stop-opacity=".35"/><stop offset="1" stop-color="#d6b26a" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0 98 L30 92 L55 96 L85 80 L110 84 L140 62 L168 68 L200 48 L228 54 L262 34 L292 40 L322 20 L360 12 L360 120 L0 120Z" fill="url(#hvg)"/>
+        <path d="M0 98 L30 92 L55 96 L85 80 L110 84 L140 62 L168 68 L200 48 L228 54 L262 34 L292 40 L322 20 L360 12" fill="none" stroke="#f3d796" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <div class="hv-jr">
+        <div><span class="dot up"></span>XAUUSD · лонг<em>скрин · фильтры</em></div>
+        <div><span class="dot dn"></span>EURUSD · шорт<em>скрин · фильтры</em></div>
+        <div><span class="dot up"></span>NAS100 · ORB<em>скрин · фильтры</em></div>
+      </div>
+    </div>
+    <div class="hv-sig">
+      <div class="hv-tg"><span class="av">TP</span><b>Личный бот</b><i>сейчас</i></div>
+      <div class="hv-row"><span>XAUUSD</span><b class="up">BUY</b></div>
+      <div class="hv-row"><span>Лот под твой счёт</span><b>0.42</b></div>
+      <div class="hv-row"><span>Стоп / Тейк</span><b>1R / 3R</b></div>
+      <div class="hv-row"><span>Перенос в БУ</span><b>после +1R</b></div>
+    </div>
+    <div class="hv-risk">
+      <small>Риск-система</small>
+      <div class="bar"><i></i></div>
+      <span>дневной лимит не нарушен</span>
+    </div>
+    <div class="hv-cap">Условный пример. Цифры не отражают реальные сделки.</div>
+    <div style="display:none"><svg id="hc" viewBox="0 0 640 380"></svg></div>
   </div>
 </div></section>
 
