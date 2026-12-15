@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const cabm = rp && /cab:([\w-]+)/.exec(rp);
     if (cabm && !tgm && !m.text.startsWith('/')) {   // ответ менеджера в чат кабинета + уведомление в Telegram участника
       const uid = cabm[1]; const ck = 'cab_' + uid; const at = Date.now();
-      const r = await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[ck] || { h: [] }; c.h = (c.h || []).concat([{ role: 'manager', content: m.text.slice(0, 1500), at }]).slice(-60); x.chats[ck] = c; return { ok: true }; }, 'cab manager reply');
+      const r = await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[ck] || { h: [] }; c.h = (c.h || []).concat([{ role: 'manager', content: m.text.slice(0, 1500), at, src: 'lk' }]).slice(-60); x.chats[ck] = c; return { ok: true }; }, 'cab manager reply');
       let tgOk = false;
       try { const { d } = await loadUsers(true); tgOk = await notifyUser(d, uid, '💬 Менеджер ответил в чате кабинета:\n\n' + m.text.slice(0, 1500) + '\n\nОтветить можно в кабинете, раздел «Чат с менеджером».'); } catch (e) { /* не критично */ }
       await reply(r && r.ok ? '✅ Отправлено в кабинет' + (tgOk ? ' и в Telegram участника' : ' (Telegram не привязан или не доставлен)') : 'Не отправилось');

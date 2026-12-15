@@ -75,6 +75,7 @@ export default async function handler(req, res) {
     const who = (m.from.first_name || '') + (un ? ' @' + un : '') + ' · tg:' + id;
     const kb = { inline_keyboard: [[{ text: '🤖 Вернуть Томми', callback_data: 'w:ret:' + id }, { text: '✔ Решено', callback_data: 'w:done' }]] };
     if (ch.esc) {
+      await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[id] || { h: [] }; c.h = [...(c.h || []), { role: 'user', content: m.text.slice(0, 600), at: Date.now(), src: 'tg' }].slice(-40); x.chats[id] = c; return { ok: true }; }, 'tg esc msg');
       await notifyWork('urgent', '💬 Новое сообщение в эскалированном диалоге\n' + who + '\n\n' + m.text.slice(0, 800) + '\n\nОтветь на это сообщение реплаем, и ответ уйдёт клиенту.', kb);
       res.status(200).end(); return;
     }
@@ -87,7 +88,7 @@ export default async function handler(req, res) {
     if (a.actions.includes('PAY_BASIC')) rows.push([{ text: 'Базовый: 7 дней бесплатно', url: LINKS.basic }]);
     await say(a.reply || '...', rows.length ? { inline_keyboard: rows } : undefined);
     const esc = a.actions.includes('ESCALATE');
-    await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[id] || { h: [] }; c.h = [...(c.h || []), { role: 'user', content: m.text.slice(0, 600) }, { role: 'assistant', content: (a.reply || '').slice(0, 600) }].slice(-12); if (esc) c.esc = true; c.un = un; c.ts = Date.now(); x.chats[id] = c; return { ok: true }; }, 'chat tommy');
+    await mutate((x) => { x.chats = x.chats || {}; const c = x.chats[id] || { h: [] }; c.h = [...(c.h || []), { role: 'user', content: m.text.slice(0, 600), at: Date.now(), src: 'tg' }, { role: 'assistant', content: (a.reply || '').slice(0, 600), at: Date.now() + 1, src: 'tg' }].slice(-40); if (esc) c.esc = true; c.un = un; c.ts = Date.now(); x.chats[id] = c; return { ok: true }; }, 'chat tommy');
     if (esc) await notifyWork('urgent', '🔥 Томми зовёт менеджера\n' + who + '\n\nКлиент: ' + m.text.slice(0, 500) + '\nТомми: ' + (a.reply || '').slice(0, 400) + '\n\nОтветь на это сообщение реплаем, и ответ уйдёт клиенту.', kb);
     else if (a.actions.some((x) => x.startsWith('PAY'))) await notifyWork('clients', '👥 Клиент готов оплатить (Томми)\n' + who);
   } catch (e) { /* 200, чтобы Telegram не повторял */ }

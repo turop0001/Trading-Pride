@@ -1203,7 +1203,7 @@ function mmList(){
   const logos=[...new Set(a.map(x=>x.co))].slice(0,4).map(c=>`<span class="mml">${coLg(c,24)}</span>`).join("");
   const acc=a.length?a.map(x=>`<div class="mma"><div class="mmal">${coLg(x.co,38)}<div style="min-width:0"><b>${esc(co(x.co).name)} ${kfmt(+x.size)}</b><div class="dim">${kn[x.kind]||x.kind}${x.kind==="challenge"?" · этап "+x.phase:""}</div><div class="dim">${x.start?"с "+dlong(x.start):"без даты"} · сделок ${x.trades}</div></div></div><b class="mmp ${x.pct>0?"up":x.pct<0?"dn":""}">${x.pct==null?"-":pc(x.pct)}</b></div>`).join(""):'<div class="dim" style="padding:10px 2px;font-size:14px">Счета ещё не добавлены</div>';
   return `<details class="mmc" ${UI.mo[m.uid]?"open":""} ontoggle="mmTog('${esc(m.uid)}',this.open)"><summary><span class="mmav">${ini(m.name||m.login)}</span><span class="mmh"><b>${esc(m.login)}${m.name?" · "+esc(m.name):""}</b><span class="dim">в кабинете с ${m.created?dlong(m.created):"-"}</span></span><span class="mmg">${logos}</span><span class="mmch"><b>${a.length}</b><small>${a.length===1?"счёт":"счетов"}</small></span><i class="mmar"></i></summary>
-  <div class="mmb"><div class="mms"><div><small>Сделок</small><b>${tr}</b></div>${ks.map(([k,n])=>`<div><small>${kn[k]}</small><b>${n}</b></div>`).join("")}<div><small>Выплачено</small><b>${m.paid?money(m.paid):"-"}</b></div></div>${acc}</div></details>`}).join("");
+  <div class="mmb"><div style="margin-bottom:10px"><button class="btn sm pri" type="button" onclick="admChat('${esc(m.uid)}')">💬 Чат с менеджером</button></div><div class="mms"><div><small>Сделок</small><b>${tr}</b></div>${ks.map(([k,n])=>`<div><small>${kn[k]}</small><b>${n}</b></div>`).join("")}<div><small>Выплачено</small><b>${m.paid?money(m.paid):"-"}</b></div></div>${acc}</div></details>`}).join("");
  return cards||'<div class="empty">Никого не найдено</div>'}
 function mmF(k,v){UI.mf[k]=v;const e=document.getElementById("mmList");if(e)e.innerHTML=mmList();const c=document.getElementById("mmCnt");if(c)c.textContent="Показано "+(e?e.querySelectorAll(".mmc").length:0)+" из "+(((RS||{}).members||[]).filter(m=>m.uid!=="owner").length)}
 function mmTog(u,o){UI.mo=UI.mo||{};if(o)UI.mo[u]=1;else delete UI.mo[u]}
@@ -1235,6 +1235,24 @@ function admMembers(){
 #cc-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--bg2)}
 #cc-f textarea{flex:1;resize:none;height:40px;max-height:90px;background:var(--card);color:var(--fg);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font:inherit}
 #cc-f button{background:var(--acc);color:#14120a;border:0;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
+
+/* админка: чат с участником */
+#ac-o{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+#ac-o.on{display:flex}
+#ac-w{width:min(560px,100%);height:min(640px,100%);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-radius:14px;overflow:hidden}
+#ac-w .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+#ac-w .hd b{font-size:14px}#ac-w .hd small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+#ac-w .hd .x{background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer}
+#ac-m{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+#ac-m .m{max-width:84%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#ac-m .m small{display:block;color:var(--mut);font-size:10.5px;margin-top:3px}
+#ac-m .u{align-self:flex-start;background:var(--bg2);border:1px solid var(--line)}
+#ac-m .a{align-self:flex-end;background:var(--card);border:1px dashed var(--line2);color:var(--mut)}
+#ac-m .g{align-self:flex-end;background:var(--accbg);border:1px solid var(--acc)}
+#ac-m .s{align-self:center;color:var(--mut);font-size:12px}
+#ac-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--bg2)}
+#ac-f textarea{flex:1;resize:none;height:44px;max-height:110px;background:var(--card);color:var(--fg);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font:inherit}
+#ac-f button{background:var(--acc);color:#14120a;border:0;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
 </style>
  <div class="card" style="margin-top:14px"><h3>Участники и счета<span class="sp"></span><button class="btn sm" onclick="mmAll(1)">Раскрыть все</button><button class="btn sm" onclick="mmAll(0)">Свернуть все</button></h3><div class="dim" style="font-size:14px;margin-bottom:6px">подключились: <b>${M.length}</b> · со счетами: <b>${M.filter(m=>m.accounts.length).length}</b></div>${flt}</div>`;
 }
@@ -1603,6 +1621,28 @@ boot();
   var u=document.createElement("div");u.className="m u";u.textContent=x;m.appendChild(u);var w=document.createElement("div");w.className="s";w.textContent="Печатает…";m.appendChild(w);m.scrollTop=m.scrollHeight;
   fetch("/api/cabchat",{method:"POST",headers:hd(),body:JSON.stringify({text:x})}).then(function(r){return r.json()}).then(function(j){busy=false;if(j&&j.ok){seen=draw(j)}else{w.textContent=j&&j.error==="rate"?"Слишком часто, подожди минуту":"Не отправилось, попробуй ещё раз"}}).catch(function(){busy=false;w.textContent="Нет связи, попробуй ещё раз"})};
  var tries=0,iv=setInterval(function(){tries++;if(typeof ME!=="undefined"&&ME&&ME.me){clearInterval(iv);if(!ME.me.owner){b.style.display="flex";load(true);timer=setInterval(function(){load(false)},60000)}}else if(tries>60)clearInterval(iv)},500);
+})();
+</script>
+
+<div id="ac-o"><div id="ac-w"><div class="hd"><b id="ac-n">Чат<small id="ac-s"></small></b><span style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" id="ac-r">Вернуть Томми</button><button type="button" class="x" id="ac-x" aria-label="Закрыть">×</button></span></div><div id="ac-m"></div><form id="ac-f"><textarea id="ac-t" placeholder="Ответ от имени менеджера: уйдёт в кабинет и в Telegram участника" maxlength="1500"></textarea><button type="submit">Ответить</button></form></div></div>
+<script>
+(function(){
+ var o=document.getElementById("ac-o"),m=document.getElementById("ac-m"),t=document.getElementById("ac-t"),f=document.getElementById("ac-f"),tm=null,uid="";
+ function hd(){return {"x-pult-key":KEY,"content-type":"application/json"}}
+ function tm2(ms){if(!ms)return"";var d=new Date(ms);return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
+ function draw(j){document.getElementById("ac-n").firstChild.nodeValue=(j.name||"Участник")+" · чат";document.getElementById("ac-s").textContent=(j.tg?"Telegram привязан":"Telegram не привязан, ответ придёт только в кабинет")+(j.esc?" · диалог у менеджера":" · отвечает Томми");
+  m.innerHTML="";var H=j.h||[];if(!H.length){var e=document.createElement("div");e.className="s";e.textContent="Переписки пока нет";m.appendChild(e)}
+  H.forEach(function(x){var c=x.r==="user"?"u":x.r==="manager"?"g":"a";var d=document.createElement("div");d.className="m "+c;d.textContent=x.t;var s=document.createElement("small");
+   var who=x.r==="user"?"Участник":x.r==="manager"?"Менеджер":"Томми";var src=x.r==="manager"?"в ЛК и Telegram":(x.src==="tg"?"из Telegram":"из ЛК");s.textContent=who+" · "+src+(x.at?" · "+tm2(x.at):"");d.appendChild(s);m.appendChild(d)});
+  m.scrollTop=m.scrollHeight}
+ function load(){if(!uid)return;fetch("/api/cabchat?uid="+encodeURIComponent(uid),{headers:hd(),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)draw(j)}).catch(function(){})}
+ window.admChat=function(u){uid=u;o.classList.add("on");m.innerHTML='<div class="s">Загрузка…</div>';load();clearInterval(tm);tm=setInterval(load,8000);setTimeout(function(){t.focus()},60)};
+ function close(){o.classList.remove("on");clearInterval(tm);uid=""}
+ document.getElementById("ac-x").onclick=close;o.addEventListener("click",function(e){if(e.target===o)close()});
+ document.getElementById("ac-r").onclick=function(){fetch("/api/cabchat",{method:"POST",headers:hd(),body:JSON.stringify({uid:uid,ret:1})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)draw(j)})};
+ t.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
+ f.onsubmit=function(e){e.preventDefault();var x=t.value.trim();if(!x||!uid)return;t.value="";
+  fetch("/api/cabchat",{method:"POST",headers:hd(),body:JSON.stringify({uid:uid,text:x})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){draw(j);if(!j.sentTg&&j.tg){var d=document.createElement("div");d.className="s";d.textContent="В Telegram не доставлено";m.appendChild(d)}}}).catch(function(){})};
 })();
 </script>
 </body></html>
