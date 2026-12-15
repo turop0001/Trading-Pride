@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Trading Pride Club</title>
+<link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" type="image/svg+xml" href="/icon.svg?v=3"><link rel="apple-touch-icon" href="/icon-180.png?v=3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Одностраничный сайт закрытого трейдинг-клуба Trading Pride: пакеты доступа с ценами, личный кабинет, персональные сигналы под счёт, торговый журнал, копитрейдинг и личное сопровождение. Тёмный дизайн с золотыми акцентами, анимированный фон, интро-заставка, переключатель периода оплаты. Похоже на лендинг трейдинг-академии или клуба.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1054,7 +1055,7 @@ document.getElementById('sbBar').style.width='30%';
   var LK={premium:'https://web.tribute.tg/s/1g2L',basic:'https://web.tribute.tg/s/1g2v'};
   var hist=[],busy=false,greeted=false,unread=1;
   function sid(){try{var s=sessionStorage.getItem('tpc_s');if(!s){s=Math.random().toString(36).slice(2,10);sessionStorage.setItem('tpc_s',s)}return s}catch(e){return 'anon'}}
-  function ld(){try{var j=JSON.parse(sessionStorage.getItem('tpc_h')||'[]');if(Array.isArray(j))hist=j}catch(e){}}
+  function ld(){try{var j=JSON.parse(sessionStorage.getItem('tpc_h')||'[]');if(Array.isArray(j))hist=j;if(hist.length&&hist[0].role==='assistant'&&hist[0].content.indexOf('Я Елена, помогу')>-1){hist[0].content='Привет! Я Елена из Trading Pride. Помогу разобраться, как устроен клуб, и подобрать пакет под твою задачу. Что для тебя сейчас главное: торговать по готовым сигналам, пройти проп-челлендж, навести порядок в сделках или просто понять, как всё работает? Отвечу коротко и по делу.';sv()}}catch(e){}}
   function sv(){try{sessionStorage.setItem('tpc_h',JSON.stringify(hist.slice(-30)))}catch(e){}}
   function scr(){B.scrollTop=B.scrollHeight}
   function add(role,text,save){var d=document.createElement('div');d.className='tpc-m '+(role==='user'?'me':'bot');d.textContent=text;B.appendChild(d);scr();if(save!==false){hist.push({role:role,content:text});sv()}return d}
