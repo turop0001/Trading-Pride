@@ -7,8 +7,9 @@ import { summarize, lotsBlock, esc, money, pct, bar, pickedAccounts, MULTS, SITE
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
 
-export async function loadMine(uid) {
-  const [s, e] = await Promise.all([readBig(`feed/u/${uid}.json`, null, 'feed'), readBig('feed/cabinet_ea.json', null, 'feed')]);
+export async function loadMine(uid, eaAll) {
+  // eaAll: уже загруженный feed/cabinet_ea.json (при рассылке читаем его один раз на всех участников)
+  const [s, e] = await Promise.all([readBig(`feed/u/${uid}.json`, null, 'feed'), eaAll || readBig('feed/cabinet_ea.json', null, 'feed')]);
   const by = {}; for (const [l, r] of Object.entries((e.data && e.data.byLogin) || {})) if (r && r.by === uid) by[l] = r;
   return { state: s.data && s.data.state, ea: by };
 }
@@ -96,12 +97,16 @@ export async function onText(m, d) {
 // Рассылка сигнала Премиум-участникам с лотами по их счетам
 export async function fanout(b) {
   const { d } = await loadUsers(true); const now = Date.now(); let n = 0;
+  const eaAll = await readBig('feed/cabinet_ea.json', null, 'feed').catch(() => null);
   const ids = Object.entries(d.users || {}).filter(([, u]) => u.tgchat && isPremium(u, now) && (u.pbot || {}).signals !== false);
   await Promise.all(ids.map(async ([uid, u]) => {
     try {
       let t = esc(String(b.text || '').slice(0, 3500));
-      if (b.sig) { const lb = await lotsBlock(b.sig, u.pbot || {}, await loadMine(uid), { skipSys: ['GOLD5'] }); if (lb) t += lb; }
-      const r = await tgM('sendMessage', { chat_id: u.tgchat, text: t, parse_mode: 'HTML', disable_web_page_preview: true }); if (r.ok) n++;
+      // лоты не должны блокировать доставку: при ошибке или долгом расчёте (7 с) сигнал уходит без них
+      if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, await loadMine(uid, eaAll), { skipSys: ['GOLD5'] }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t += lb; } catch (e) { /* без лотов */ } }
+      let r = await tgM('sendMessage', { chat_id: u.tgchat, text: t, parse_mode: 'HTML', disable_web_page_preview: true });
+      if (!r.ok) r = await tgM('sendMessage', { chat_id: u.tgchat, text: String(b.text || '').slice(0, 3500), disable_web_page_preview: true });   // запасной: обычный текст
+      if (r.ok) n++;
     } catch (e) { /* пропуск */ }
   }));
   return n;
