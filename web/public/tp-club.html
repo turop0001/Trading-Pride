@@ -418,7 +418,7 @@ html.rvj .rv.in{opacity:1;transform:none}
     <div class="num rv"><b>∞</b><span>счетов в одном кабинете: Challenge, Funded и личный депозит</span></div>
     <div class="num rv"><b>2</b><span>собственных индикатора для TradingView</span></div>
     <div class="num rv"><b>1/нед</b><span>групповой созвон: разбор рынка и сделок участников</span></div>
-    <div class="num rv nm"><b>TP | Кабинет</b><span>личный Telegram-бот: лот для входа, БУ и закрытие</span></div>
+    <div class="num rv nm"><b>TP | Кабинет</b><span>твой персональный Telegram-бот: лот для входа, БУ и закрытие</span></div>
   </div>
   <p class="fine rv">Цифры исторические и относятся к прошлым сделкам. Результат зависит от тебя и рынка. Гарантий дохода никто дать не может.</p>
 </div></section>
@@ -538,7 +538,7 @@ function draw(R){var pr=R.personalRet||{},g='',t=[];
  if(R.paid&&R.paid.all>0){g+=card('Выплачено за всё время',m(R.paid.all),'за год: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month),'g',R.paid.all)+card('Средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN,'g',R.avgPayout);t.push('Выплачено<b class="u">'+m(R.paid.all)+'</b>')}
  if(pr.month!==undefined&&pr.month!==null){g+=card('Личный депозит, месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%',pr.month>=0?'g':'')}
  if(R.trades>0)t.push('Сделок у участников<b>'+R.trades+'</b>');
- t.push('Сделок в истории систем<b class="u">1000+</b>','Рынки<b>GOLD · FX · Индексы</b>','Торговых систем<b>5+</b>','Вход<b>M5</b>','Личный Telegram-бот<b class="u">на каждый счёт</b>');
+ t.push('Сделок в истории систем<b class="u">1000+</b>','Рынки<b>GOLD · FX · Индексы</b>','Торговых систем<b>5+</b>','Вход<b>M5</b>','Персональный Telegram-бот<b class="u">на каждый счёт</b>');
  if(!g){sec.style.display='none';return}
  sec.style.display='';$('rsGrid').innerHTML=g;
  var tk=t.map(function(x){return '<span>'+x+'</span>'}).join('');$('rsTick').innerHTML='<div class="tr">'+tk+tk+tk+tk+'</div>';
