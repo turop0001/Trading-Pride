@@ -303,6 +303,16 @@ html.rvj .rv.in{opacity:1;transform:none}
 @media(max-width:900px){.cpy{grid-template-columns:1fr}}
 @media(max-width:480px){.flow{grid-template-columns:1fr}.flow .ar{transform:rotate(90deg)}}
 .fit.wide .yes ul{columns:1}
+.fit ul{gap:10px}
+.fit li{grid-template-columns:30px 1fr;align-items:start;gap:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);line-height:1.5;transition:transform .25s,border-color .25s,background .25s}
+.fit li:hover{transform:translateY(-2px);border-color:rgba(233,196,106,.38);background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(233,196,106,.16),transparent 70%),linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+.fit .no li:hover{border-color:rgba(240,93,107,.4);background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(240,93,107,.14),transparent 70%),linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+.fit li b{display:block;color:var(--fg);font-weight:600;font-size:15.5px;margin-bottom:2px}
+.fit li::before{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;margin-top:1px;background:rgba(70,209,155,.14);border:1px solid rgba(70,209,155,.35)}
+.fit .no li::before{background:rgba(240,93,107,.12);border-color:rgba(240,93,107,.35)}
+.fit .yes li{border-color:rgba(70,209,155,.16)}.fit .no li{border-color:rgba(240,93,107,.14)}
+@media(max-width:520px){.fit li{padding:12px 13px;gap:11px;grid-template-columns:26px 1fr}.fit li::before{width:24px;height:24px;font-size:12px}}
+
 
 .mentor .feat li{grid-template-columns:20px 1fr}
 .mentor .feat b{color:var(--gold2);font-weight:600}
@@ -715,21 +725,21 @@ document.getElementById('sbBar').style.width='30%';
   <div class="sechead"><span class="eyebrow rv">Честно о клубе</span><h2 class="rv">Кому подойдёт клуб, <span class="gold">а кому нет</span></h2></div>
   <div class="fit wide">
     <div class="yes rv"><h3>Подойдёт, если</h3><ul>
-      <li>Хочешь торговать по системе, а не по настроению, и принимаешь правила риска.</li>
-      <li>Устал от FOMO, тильта и ранних выходов и хочешь убрать эмоции из решений.</li>
-      <li>Нет времени сидеть у монитора: сигналы и уведомления приходят тебе сами.</li>
-      <li>Изучал много материалов, проходил курсы и пробовал разные системы, но результат не тот, что ожидал: сливы продолжаются, а знания не складываются в рабочий порядок. Здесь правила уже готовы, а учиться можно постепенно, прямо в процессе.</li>
-      <li>Работаешь с проп-компаниями или личным депозитом и хочешь видеть любое число счетов в одном кабинете.</li>
-      <li>Не любишь вести журнал: сделки, скрины и фильтры записываются сами.</li>
-      <li>Думаешь масштабно: хочешь выстроить сеть счетов и растить аллокацию от $1 млн, управляя всем из одного кабинета.</li>
-      <li>Хочешь быть в сообществе: чат, еженедельные созвоны, менторы и ответы на любые вопросы.</li>
-      <li>Хочешь вообще пассивный вариант: подключить личный счёт к копитрейдингу и спокойно наблюдать.</li>
+      <li><span><b>Торговать по системе.</b> А не по настроению, и ты принимаешь правила риска.</span></li>
+      <li><span><b>Устал от FOMO и тильта.</b> Хочешь убрать эмоции и ранние выходы из решений.</span></li>
+      <li><span><b>Нет времени сидеть у монитора.</b> Сигналы и уведомления приходят тебе сами.</span></li>
+      <li><span><b>Учился, но результата нет.</b> Читал, проходил курсы, пробовал разные системы, а сливы продолжаются. Здесь правила готовы, а учиться можно прямо в процессе.</span></li>
+      <li><span><b>Проп-компании или личный депозит.</b> Любое число счетов видно в одном кабинете.</span></li>
+      <li><span><b>Не любишь вести журнал.</b> Сделки, скрины и фильтры записываются сами.</span></li>
+      <li><span><b>Думаешь масштабно.</b> Сеть счетов и рост аллокации от $1 млн, всё из одного кабинета.</span></li>
+      <li><span><b>Хочешь быть в сообществе.</b> Чат, еженедельные созвоны, менторы и ответы на любые вопросы.</span></li>
+      <li><span><b>Нужен пассивный вариант.</b> Подключи личный счёт к копитрейдингу и спокойно наблюдай.</span></li>
     </ul></div>
     <div class="no rv"><h3>Не подойдёт, если</h3><ul>
-      <li>Ищешь быстрый заработок без риска или обещание доходности.</li>
-      <li>Хочешь входить по своему усмотрению и менять правила на ходу.</li>
-      <li>Не готов выдерживать серии убытков и лимиты просадки.</li>
-      <li>Ждёшь гарантированного дохода: в трейдинге его не даёт никто.</li>
+      <li><span><b>Быстрый заработок без риска.</b> Или обещание доходности.</span></li>
+      <li><span><b>Входы по своему усмотрению.</b> И правила, которые меняешь на ходу.</span></li>
+      <li><span><b>Серии убытков и лимиты просадки.</b> Ты не готов их выдерживать.</span></li>
+      <li><span><b>Гарантированный доход.</b> В трейдинге его не даёт никто.</span></li>
     </ul></div>
   </div>
 </div></section>
@@ -1097,5 +1107,8 @@ var g=document.createElementNS(ns,'g');g.setAttribute('class',cl<op?'up':'dn');v
 var rc=document.createElementNS(ns,'rect');rc.setAttribute("x",x-4);rc.setAttribute("y",Math.min(op,cl));rc.setAttribute("width",8);rc.setAttribute('height',Math.max(Math.abs(op-cl),2));rc.setAttribute('rx',1);g.appendChild(rc);k.appendChild(g);cs.push([g,x])}
 if(!rm&&cs[0][0].animate)cs.forEach(function(c){var t=.38*(c[1]-20)/480;c[0].animate([{opacity:0,transform:'scaleY(.15)',offset:0},{opacity:0,transform:'scaleY(.15)',offset:t},{opacity:1,transform:'scaleY(1)',offset:Math.min(t+.04,.9)},{opacity:1,transform:'scaleY(1)',offset:.92},{opacity:0,transform:'scaleY(1)',offset:1}],{duration:9000,iterations:Infinity,easing:'ease-out'})})}
 })();
+</script>
+<script>
+(function(){var f=document.querySelector('#fit .fit');if(!f||!window.matchMedia('(hover:hover)').matches)return;f.addEventListener('mousemove',function(e){var li=e.target.closest&&e.target.closest('li');if(!li)return;var r=li.getBoundingClientRect();li.style.setProperty('--mx',(e.clientX-r.left)+'px');li.style.setProperty('--my',(e.clientY-r.top)+'px')})})();
 </script>
 </body></html>
