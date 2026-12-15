@@ -1,6 +1,9 @@
 // Личный бот-кабинет владельца (@TradingPride_privatLK_bot): приветствие, меню, статус счетов, итоги, уведомления, инструкция.
 // Один раз: /api/me/bot?setup=1&k=<ключ Пульта> — веб-хук, команды, описание. Привязка: кнопка «Подключить Telegram» в Настройках кабинета.
 import { keyOk } from '../../../lib/auth';
+import { loadUsers, mutate } from '../../../lib/users';
+import { tgBindCheck } from '../../../lib/mgr';
+import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
 import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts } from '../../../lib/me';
 
 const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
@@ -75,6 +78,32 @@ async function body(cmd) {
   if (cmd === 'week') return weekText(); if (cmd === 'guard') return guardText(); return '';
 }
 
+
+// ---- Участники клуба (15.12.2026): тот же бот «TP | Кабинет», личное меню и сигналы с лотами по их счетам
+const P_WELCOME = `${PHEAD}\n\nПривет! Это твой личный кабинет в Telegram:\n\n🔔 <b>Сигналы с лотами</b> по твоим счетам\n📊 Мои счета, итоги дня и недели\n🛡 Защита проп-счетов\n\nВыбери раздел в меню ниже.`;
+const P_NOPLAN = 'Личное меню доступно с активным тарифом Премиум. Оформить или продлить можно в кабинете или у менеджера в боте «TP | Менеджер».';
+const P_LINK = `${PHEAD}\n\nЭто личный бот участников клуба. Чтобы подключить его, открой кабинет → <b>Настройки</b> → «Подключить Telegram» и нажми Start здесь по ссылке.`;
+async function onParticipant(msg, cmd, arg) {
+  const chat = msg.chat.id;
+  const bm = /^b_(\S+)/.exec(arg || '');
+  if (cmd === 'start' && bm) {
+    const uid = tgBindCheck(bm[1]);
+    if (!uid) return send(chat, 'Ссылка привязки неверная или устарела. Открой кабинет и нажми «Подключить Telegram» заново.');
+    const id = String((msg.from && msg.from.id) || chat);
+    const r = await mutate((x) => { const u = x.users && x.users[uid]; if (!u) return { error: 1 }; u.tgchat = id; if (!u.tgid) u.tgid = id; u.kbot = true; return { ok: true, prem: isPremium(u) }; }, 'users: tg bind (cabinet bot)');
+    if (!r || !r.ok) return send(chat, 'Не нашёл твой кабинет. Открой кабинет и нажми «Подключить Telegram» заново.');
+    return send(chat, r.prem ? P_WELCOME : P_NOPLAN, r.prem ? { reply_markup: PMENU() } : undefined);
+  }
+  const { d } = await loadUsers(true); const f = findByChat(d, chat);
+  if (!f) return send(chat, P_LINK);
+  const [uid, u] = f;
+  if (!u.kbot) { try { await mutate((x) => { if (x.users && x.users[uid]) x.users[uid].kbot = true; return { ok: true }; }, 'users: kbot'); } catch (e) { /* не критично */ } }
+  if (!isPremium(u)) return send(chat, P_NOPLAN);
+  if (cmd === 'start') return send(chat, P_WELCOME, { reply_markup: PMENU() });
+  if (await pText(msg, d, tg)) return;
+  return send(chat, `${PHEAD}\n\nВыбери раздел:`, { reply_markup: PMENU() });
+}
+
 async function onMessage(msg) {
   if (msg.chat.type !== 'private') return;
   const chat = msg.chat.id; const text = (msg.text || '').trim();
@@ -86,7 +115,7 @@ async function onMessage(msg) {
     await patchCfg((c) => { c.chat = chat; });
     return send(chat, WELCOME, { reply_markup: MENU(cfg) });
   }
-  if (!cfg.chat || cfg.chat !== chat) return send(chat, `${HEAD}\n\nЭто личный бот. Чтобы привязать его к кабинету, открой кабинет → <b>Настройки</b> → «Подключить Telegram».`);
+  if (!cfg.chat || cfg.chat !== chat) return onParticipant(msg, cmd, arg);
   if (cmd === 'start') return send(chat, WELCOME, { reply_markup: MENU(cfg) });
   if (cmd === 'menu') return send(chat, `${HEAD}\n\nВыбери раздел:`, { reply_markup: MENU(cfg) });
   if (cmd === 'guide' || cmd === 'help') return send(chat, GUIDE, { reply_markup: BACK });
@@ -99,8 +128,8 @@ async function onMessage(msg) {
 async function onCallback(cb) {
   const chat = cb.message.chat.id; const mid = cb.message.message_id; const d = cb.data || '';
   const { cfg } = await loadCfg();
+  if (!cfg.chat || cfg.chat !== chat) { await pCallback(cb, tg); return; }   // участники клуба
   await tg('answerCallbackQuery', { callback_query_id: cb.id });
-  if (!cfg.chat || cfg.chat !== chat) return;
   const edit = (text, kb) => tg('editMessageText', { chat_id: chat, message_id: mid, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: kb });
   if (d === 'm:menu') return edit(`${HEAD}\n\nВыбери раздел:`, MENU(cfg));
   if (d === 'm:guide') return edit(GUIDE, BACK);

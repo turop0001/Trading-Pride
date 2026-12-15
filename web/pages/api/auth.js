@@ -118,8 +118,8 @@ export default async function handler(req, res) {
     if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
 
     if (b.a === 'tglink') {   // ссылка привязки личного Telegram (бот «TP | Менеджер»)
-      const { tgBindToken, MGR_USER } = await import('../../lib/mgr');
-      res.status(200).json({ ok: true, url: 'https://t.me/' + MGR_USER() + '?start=b_' + tgBindToken(w.uid) }); return;
+      const { tgBindToken, KB_USER } = await import('../../lib/mgr');
+      res.status(200).json({ ok: true, url: 'https://t.me/' + KB_USER() + '?start=b_' + tgBindToken(w.uid) }); return;
     }
     if (b.a === 'setemail') {
       const email = String(b.email || '').trim().toLowerCase();

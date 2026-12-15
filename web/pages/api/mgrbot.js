@@ -2,10 +2,13 @@
 // Окружение Vercel: TG_MANAGER_BOT_TOKEN, ANTHROPIC_API_KEY, PULT_KEY. Один раз открыть: /api/mgrbot?setup=1&k=<ключ кабинета>
 import { keyOk } from '../../lib/auth';
 import { loadUsers, mutate, siteUrl, who } from '../../lib/users';
-import { mgrTok, mgrSecret, tgM, codeText, tgBindCheck } from '../../lib/mgr';
+import { mgrTok, mgrSecret, tgM, codeText, tgBindCheck, KB_USER } from '../../lib/mgr';
 import { TOMMY_SYS, LINKS, askClaude, cleanMsgs } from '../../lib/tommy';
 import { notifyWork } from '../../lib/work';
-import { onCallback as pCallback, onText as pText, isPremium, OFFER } from '../../lib/pbot';
+import { isPremium } from '../../lib/pbot';
+
+// Личное меню, счета и сигналы с лотами живут в боте «TP | Кабинет»; этот бот только общение, приветствие и помощь с подключением
+const CAB = () => ({ inline_keyboard: [[{ text: '📲 Открыть TP | Кабинет', url: 'https://t.me/' + KB_USER() }]] });
 
 const hits = new Map();
 const HELLO = 'Привет! Я Томми, ИИ-ассистент клуба Trading Pride. Помогу с пакетами, оплатой, кабинетом и MT5. Что тебя интересует?';
@@ -15,7 +18,7 @@ export default async function handler(req, res) {
     if (req.query.setup && (keyOk(req) || ((await who(req)) || {}).owner)) {
       if (!mgrTok()) { res.status(200).json({ error: 'TG_MANAGER_BOT_TOKEN не задан' }); return; }
       const a = await tgM('setWebhook', { url: siteUrl() + '/api/mgrbot', secret_token: mgrSecret(), allowed_updates: ['message', 'callback_query'] });
-      const b = await tgM('setMyCommands', { commands: [{ command: 'start', description: 'Начать и получить код доступа' }, { command: 'menu', description: 'Личный кабинет (Премиум)' }, { command: 'status', description: 'Мои счета' }, { command: 'today', description: 'Результат за сегодня' }, { command: 'week', description: 'Результат за неделю' }, { command: 'guard', description: 'Защита счетов' }, { command: 'accounts', description: 'Счета для лотов' }] });
+      const b = await tgM('setMyCommands', { commands: [{ command: 'start', description: 'Начать и получить код доступа' }, { command: 'menu', description: 'Личный кабинет в TP | Кабинет' }] });
       res.status(200).json({ webhook: a, commands: b }); return;
     }
     res.status(200).json({ ok: true }); return;
@@ -24,7 +27,7 @@ export default async function handler(req, res) {
   if (req.headers['x-telegram-bot-api-secret-token'] !== mgrSecret()) { res.status(401).end(); return; }
   try {
     const cbq = (req.body || {}).callback_query;
-    if (cbq && cbq.message && cbq.message.chat.type === 'private') { await pCallback(cbq); res.status(200).end(); return; }
+    if (cbq && cbq.message && cbq.message.chat.type === 'private') { await tgM('answerCallbackQuery', { callback_query_id: cbq.id }); if (/^p[:atx]/.test(cbq.data || '')) await tgM('sendMessage', { chat_id: cbq.message.chat.id, text: 'Личное меню теперь в боте «TP | Кабинет».', reply_markup: CAB() }); res.status(200).end(); return; }
     const m = (req.body || {}).message;
     if (!m || !m.text || !m.from || m.chat.type !== 'private') { res.status(200).end(); return; }
     const id = String(m.from.id), un = String(m.from.username || '').toLowerCase();
@@ -39,7 +42,7 @@ export default async function handler(req, res) {
       const uid = tgBindCheck(bm[1]);
       if (!uid) { await say('Ссылка привязки неверная или устарела. Открой кабинет и нажми «Подключить Telegram» заново.'); res.status(200).end(); return; }
       const r = await mutate((x) => { const u = x.users && x.users[uid]; if (!u) return { error: 1 }; u.tgchat = id; if (!u.tgid) u.tgid = id; return { ok: true, name: u.name || u.login }; }, 'users: tg bind');
-      const u0 = (await loadUsers(true)).d.users[uid]; await say(r.ok ? '✅ Готово, Telegram привязан к кабинету' + (r.name ? ' (' + r.name + ')' : '') + '.\n\n🔔 Сюда будут приходить напоминания о подписке и важные сообщения клуба.\n💬 Вопросы можно писать прямо здесь, я отвечу 24/7.' + (isPremium(u0) ? '\n\n💎 У тебя активен Премиум: нажми кнопку ниже, чтобы открыть личный кабинет со счетами, итогами и лотами в сигналах.' : '') : 'Не нашёл твой кабинет. Напиши менеджеру.', r.ok && isPremium(u0) ? OFFER : undefined);
+      const u0 = (await loadUsers(true)).d.users[uid]; await say(r.ok ? '✅ Готово, Telegram привязан к кабинету' + (r.name ? ' (' + r.name + ')' : '') + '.\n\n🔔 Сюда будут приходить напоминания о подписке и важные сообщения клуба.\n💬 Вопросы можно писать прямо здесь, я отвечу 24/7.' + (isPremium(u0) ? '\n\n💎 У тебя активен Премиум: личный кабинет со счетами, итогами и лотами в сигналах работает в боте «TP | Кабинет». Нажми кнопку ниже и Start.' : '') : 'Не нашёл твой кабинет. Напиши менеджеру.', r.ok && isPremium(u0) ? CAB() : undefined);
       if (r.ok) await notifyWork('clients', '🔗 Участник привязал Telegram: ' + (r.name || uid) + (un ? ' @' + un : ''));
       res.status(200).end(); return;
     }
@@ -56,13 +59,13 @@ export default async function handler(req, res) {
       }
       res.status(200).end(); return;
     }
-    if (await pText(m, d)) { res.status(200).end(); return; }
+    if (/^\/(menu|status|today|week|guard|accounts)\b/.test(m.text.trim())) { await say('Личный кабинет со счетами, итогами и лотами теперь в боте «TP | Кабинет».', CAB()); res.status(200).end(); return; }
     if (m.text.trim().startsWith('/start')) {
       const fu = Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === id);
       if (fu) {
         const nm = fu[1].name || fu[1].login || '';
         const PRE = '🦁 Привет' + (nm ? ', ' + nm : '') + '! Добро пожаловать в Trading Pride 🤝\n\nЯ Томми, ИИ-ассистент клуба 🤖 Работаю 24/7 и помогаю с тарифами, оплатой, кабинетом и подключением MT5.\n\n✅ Твой Telegram привязан к кабинету, сюда будут приходить напоминания о подписке и важные сообщения клуба.\n';
-        if (isPremium(fu[1])) { await say(PRE + '\n💎 Тариф Премиум активен. Здесь у тебя личный кабинет:\n\n📊 Мои счета: баланс, эквити и результат от старта\n📅 Сегодня и 🗓 Неделя: итоги по каждому счёту\n🛡 Защита: сколько осталось до дневного и общего лимита просадки\n💼 Лоты: в каждом сигнале расчёт лота под твои счета, риск считается по правилам систем\n🔔 Уведомления: включай и выключай сигналы\n\n🧭 С чего начать: нажми кнопку ниже, открой «Счета для лотов» и отметь счета, по которым нужен расчёт.\n\n💬 Любой вопрос можно написать прямо сюда, отвечу сам, а если нужен человек, позову менеджера.', OFFER); res.status(200).end(); return; }
+        if (isPremium(fu[1])) { await say(PRE + '\n💎 Тариф Премиум активен. Личный кабинет со счетами, итогами, защитой и лотами в каждом сигнале работает в боте «TP | Кабинет». Нажми кнопку ниже и Start, дальше помогу с подключением счетов, если нужно.\n\n💬 Любой вопрос можно написать прямо сюда, отвечу сам, а если нужен человек, позову менеджера.', CAB()); res.status(200).end(); return; }
         await say(PRE + '\n💎 Личное меню со счетами, итогами и лотами в сигналах открывается с тарифом Премиум.\n\n💬 Если хочешь узнать про тарифы, оплату или подключение MT5, просто напиши сюда, отвечу.'); res.status(200).end(); return;
       }
       await say(HELLO); res.status(200).end(); return; }

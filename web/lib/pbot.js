@@ -1,7 +1,7 @@
 // Личное меню участника в боте «TP | Менеджер» (только привязанные, с активным Премиумом) и рассылка сигналов с лотами.
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
-import { tgM } from './mgr';
+import { tgM, tgK, KB_USER } from './mgr';
 import { summarize, lotsBlock, esc, money, pct, bar, pickedAccounts, MULTS, SITE } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
@@ -54,13 +54,13 @@ function notifyView(u) {
 const NOPLAN = 'Личное меню доступно с активным тарифом Премиум. Оформить или продлить можно в кабинете или у меня здесь.';
 
 // Возвращает true, если обработано
-export async function onCallback(cb) {
+export async function onCallback(cb, api = tgM) {
   const dta = cb.data || ''; if (!/^p[:atx]/.test(dta) || !(dta.startsWith('p:') || /^p[atx]:/.test(dta))) return false;
   const chat = cb.message.chat.id; const mid = cb.message.message_id;
-  await tgM('answerCallbackQuery', { callback_query_id: cb.id });
+  await api('answerCallbackQuery', { callback_query_id: cb.id });
   const { d } = await loadUsers(true); const f = findByChat(d, chat); if (!f) return true;
   const [uid, u] = f;
-  const edit = (t, kb) => tgM('editMessageText', { chat_id: chat, message_id: mid, text: t, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: kb });
+  const edit = (t, kb) => api('editMessageText', { chat_id: chat, message_id: mid, text: t, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: kb });
   if (!isPremium(u)) return edit(NOPLAN, undefined), true;
   if (dta === 'p:menu') return edit(`${HEAD}\n\nВыбери раздел:`, MENU()), true;
   if (dta === 'p:accts') { const v = await acctsView(u, uid); return edit(v.text, v.kb), true; }
@@ -83,15 +83,15 @@ export async function onCallback(cb) {
   return true;
 }
 // Команды /menu /status ... Возвращает true, если обработано
-export async function onText(m, d) {
+export async function onText(m, d, api = tgM) {
   const cmd = (m.text || '').trim().startsWith('/') ? m.text.trim().split(/\s+/)[0].split('@')[0].slice(1).toLowerCase() : '';
   if (!['menu', 'status', 'today', 'week', 'guard', 'accounts'].includes(cmd)) return false;
   const f = findByChat(d, m.chat.id); if (!f) return false;
   const [uid, u] = f;
-  if (!isPremium(u)) { await tgM('sendMessage', { chat_id: m.chat.id, text: NOPLAN }); return true; }
-  if (cmd === 'menu') { await tgM('sendMessage', { chat_id: m.chat.id, text: `${HEAD}\n\nВыбери раздел:`, parse_mode: 'HTML', reply_markup: MENU() }); return true; }
-  if (cmd === 'accounts') { const v = await acctsView(u, uid); await tgM('sendMessage', { chat_id: m.chat.id, text: v.text, parse_mode: 'HTML', reply_markup: v.kb }); return true; }
-  await tgM('sendMessage', { chat_id: m.chat.id, text: await text(cmd, uid), parse_mode: 'HTML', reply_markup: BACK }); return true;
+  if (!isPremium(u)) { await api('sendMessage', { chat_id: m.chat.id, text: NOPLAN }); return true; }
+  if (cmd === 'menu') { await api('sendMessage', { chat_id: m.chat.id, text: `${HEAD}\n\nВыбери раздел:`, parse_mode: 'HTML', reply_markup: MENU() }); return true; }
+  if (cmd === 'accounts') { const v = await acctsView(u, uid); await api('sendMessage', { chat_id: m.chat.id, text: v.text, parse_mode: 'HTML', reply_markup: v.kb }); return true; }
+  await api('sendMessage', { chat_id: m.chat.id, text: await text(cmd, uid), parse_mode: 'HTML', reply_markup: BACK }); return true;
 }
 
 // Рассылка сигнала Премиум-участникам с лотами по их счетам
@@ -104,9 +104,16 @@ export async function fanout(b) {
       let t = esc(String(b.text || '').slice(0, 3500));
       // лоты не должны блокировать доставку: при ошибке или долгом расчёте (7 с) сигнал уходит без них
       if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, await loadMine(uid, eaAll), { skipSys: ['GOLD5'] }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t += lb; } catch (e) { /* без лотов */ } }
-      let r = await tgM('sendMessage', { chat_id: u.tgchat, text: t, parse_mode: 'HTML', disable_web_page_preview: true });
-      if (!r.ok) r = await tgM('sendMessage', { chat_id: u.tgchat, text: String(b.text || '').slice(0, 3500), disable_web_page_preview: true });   // запасной: обычный текст
-      if (r.ok) n++;
+      // сначала «TP | Кабинет» (если участник его запускал), запасной канал «TP | Менеджер»; при отказе форматирования, обычный текст
+      const chans = u.kbot ? [tgK, tgM] : [tgM];
+      if (!u.kbot) t += `\n\n📲 Личный кабинет и сигналы с лотами теперь в боте «TP | Кабинет»: открой t.me/${KB_USER()} и нажми Start.`;
+      const plain = String(b.text || '').slice(0, 3500); let done = false;
+      for (const api of chans) {
+        let r = await api('sendMessage', { chat_id: u.tgchat, text: t, parse_mode: 'HTML', disable_web_page_preview: true });
+        if (!r.ok) r = await api('sendMessage', { chat_id: u.tgchat, text: plain, disable_web_page_preview: true });
+        if (r.ok) { done = true; break; }
+      }
+      if (done) n++;
     } catch (e) { /* пропуск */ }
   }));
   return n;
