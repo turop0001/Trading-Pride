@@ -1,7 +1,7 @@
 // Личное меню участника в боте «TP | Менеджер» (только привязанные, с активным Премиумом) и рассылка сигналов с лотами.
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
-import { tgM, tgK, KB_USER } from './mgr';
+import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
 import { summarize, lotsBlock, esc, money, pct, bar, pickedAccounts, MULTS, SITE } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
@@ -18,6 +18,7 @@ export const MENU = () => ({ inline_keyboard: [
   [{ text: '📊 Мои счета', callback_data: 'p:status' }, { text: '📅 Сегодня', callback_data: 'p:today' }],
   [{ text: '🗓 Неделя', callback_data: 'p:week' }, { text: '🛡 Защита', callback_data: 'p:guard' }],
   [{ text: '💼 Счета для лотов', callback_data: 'p:accts' }, { text: '🔔 Уведомления', callback_data: 'p:notify' }],
+  [{ text: '💬 Написать менеджеру', url: 'https://t.me/' + MGR_USER() }],
   [{ text: '🌐 Открыть кабинет', url: SITE() + '/cabinet' }],
 ] });
 const BACK = { inline_keyboard: [[{ text: '⬅️ Меню', callback_data: 'p:menu' }]] };
