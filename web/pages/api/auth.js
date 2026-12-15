@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       if (!w) { res.status(401).json({ error: 'нет доступа' }); return; }
       const { d } = await loadUsers(true);
       const u = d.users[w.uid];
-      const out = { me: { tgbound: !!(u && u.tgchat), uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
+      const out = { me: { tgbound: !!(u && u.tgchat), kbot: !!(u && u.kbot), uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
       if (w.owner) {
         out.users = Object.entries(d.users).filter(([id]) => id !== 'owner').map(([id, x]) => pub(id, x));
         out.paid = Object.entries(d.paid || {}).map(([k, v]) => ({ k, until: v.until, plan: v.plan, tg: v.un || '', tgid: v.tgid || '' }));
