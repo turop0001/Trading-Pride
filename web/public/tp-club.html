@@ -1053,7 +1053,7 @@ document.getElementById('sbBar').style.width='30%';
     if(w.children.length){B.appendChild(w);scr()}}
   function chips(){var w=document.createElement('div');w.className='tpc-q';w.id='tpc-q';['Что входит в клуб?','Сколько стоит?','У меня проп-счёт','Хочу без эмоций торговать'].forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=function(){send(t)};w.appendChild(b)});B.appendChild(w);scr()}
   function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-  function greet(){greeted=true;typing(true);wait(1100).then(function(){typing(false);add('assistant','Привет! Я Елена, помогу разобраться с клубом и выбрать пакет. Расскажи, чего хочешь: убрать эмоции из торговли, вести журнал, торговать проп-счета?');chips()})}
+  function greet(){greeted=true;typing(true);wait(1100).then(function(){typing(false);add('assistant','Привет! Я Елена из Trading Pride. Помогу разобраться, как устроен клуб, и подобрать пакет под твою задачу. Что для тебя сейчас главное: торговать по готовым сигналам, пройти проп-челлендж, навести порядок в сделках или просто понять, как всё работает? Отвечу коротко и по делу.');chips()})}
   function open(){P.classList.add('on');L.style.display='none';unread=0;var b=L.querySelector('.bd');if(b)b.remove();
     if(!B.children.length){ld();if(hist.length){hist.forEach(function(m){add(m.role,m.content,false)});greeted=true}else greet()}
     setTimeout(function(){I.focus()},50)}
