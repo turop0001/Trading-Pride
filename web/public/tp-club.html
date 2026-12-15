@@ -322,7 +322,7 @@ html.rvj .rv.in{opacity:1;transform:none}
 .hv-card{position:relative;aspect-ratio:520/470;border:1px solid var(--line2);border-radius:26px;overflow:hidden;background:radial-gradient(90% 70% at 85% 6%,rgba(233,196,106,.17),transparent 62%),linear-gradient(180deg,#111114,#08080a);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
 .hv-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hv-grid path{stroke:rgba(255,255,255,.05);stroke-width:1;fill:none}
-.hv-candles rect{fill:rgba(233,196,106,.10);stroke:rgba(233,196,106,.28);stroke-width:1}.hv-candles line{stroke:rgba(233,196,106,.28);stroke-width:1}
+.hv-candles g{transform-box:fill-box;transform-origin:50% 100%}.hv-candles .up rect{fill:rgba(233,196,106,.20);stroke:rgba(233,196,106,.6)}.hv-candles .up line{stroke:rgba(233,196,106,.6)}.hv-candles .dn rect{fill:rgba(176,122,115,.16);stroke:rgba(176,122,115,.5)}.hv-candles .dn line{stroke:rgba(176,122,115,.5)}.hv-candles rect,.hv-candles line{stroke-width:1}
 .hv-sys,.hv-mood{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:hvdraw 9s linear infinite}
 .hv-sys{stroke-width:3.4;filter:drop-shadow(0 0 9px rgba(233,196,106,.55))}
 .hv-mood{stroke:#8d6a66;stroke-width:2}
@@ -392,9 +392,9 @@ html.rvj .rv.in{opacity:1;transform:none}
         </defs>
         <g class="hv-grid"><path d="M0 120H520M0 200H520M0 280H520M0 360H520M0 440H520M104 0V470M208 0V470M312 0V470M416 0V470"/></g>
         <g id="hvk" class="hv-candles"></g>
-        <path class="hv-area" d="M20 400 C25.0 398.7 40.7 392.2 50 392 C59.3 391.8 66.7 401.7 76 399 C85.3 396.3 96.7 378.7 106 376 C115.3 373.3 122.7 387.0 132 383 C141.3 379.0 152.0 355.8 162 352 C172.0 348.2 182.7 363.7 192 360 C201.3 356.3 208.7 333.7 218 330 C227.3 326.3 237.3 344.0 248 338 C258.7 332.0 272.0 300.0 282 294 C292.0 288.0 298.7 307.7 308 302 C317.3 296.3 328.7 265.5 338 260 C347.3 254.5 354.0 275.7 364 269 C374.0 262.3 388.0 226.7 398 220 C408.0 213.3 414.7 237.0 424 229 C433.3 221.0 445.0 180.0 454 172 C463.0 164.0 470.3 191.7 478 181 C485.7 170.3 496.3 120.2 500 108 L500 470 L20 470Z" fill="url(#hvg)"/>
+        <path class="hv-area" d="M20 400 C80 392 120 372 160 352 S240 316 280 288 S370 232 420 190 S480 130 500 100 L500 470 L20 470Z" fill="url(#hvg)"/>
         <path id="hvm" class="hv-mood" pathLength="1" d="M20 400 L52 362 L78 410 L112 352 L138 428 L176 380 L204 440 L244 388 L270 452 L310 410 L336 456 L380 420 L420 432 L500 424"/>
-        <path id="hvp" class="hv-sys" pathLength="1" stroke="url(#hvl)" d="M20 400 C25.0 398.7 40.7 392.2 50 392 C59.3 391.8 66.7 401.7 76 399 C85.3 396.3 96.7 378.7 106 376 C115.3 373.3 122.7 387.0 132 383 C141.3 379.0 152.0 355.8 162 352 C172.0 348.2 182.7 363.7 192 360 C201.3 356.3 208.7 333.7 218 330 C227.3 326.3 237.3 344.0 248 338 C258.7 332.0 272.0 300.0 282 294 C292.0 288.0 298.7 307.7 308 302 C317.3 296.3 328.7 265.5 338 260 C347.3 254.5 354.0 275.7 364 269 C374.0 262.3 388.0 226.7 398 220 C408.0 213.3 414.7 237.0 424 229 C433.3 221.0 445.0 180.0 454 172 C463.0 164.0 470.3 191.7 478 181 C485.7 170.3 496.3 120.2 500 108"/>
+        <path id="hvp" class="hv-sys" pathLength="1" stroke="url(#hvl)" d="M20 400 C80 392 120 372 160 352 S240 316 280 288 S370 232 420 190 S480 130 500 100"/>
         <g class="hv-tip"><g><animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.38;1"><mpath href="#hvp"/></animateMotion><circle class="halo" r="7"/><circle class="core" r="5"/></g></g>
         <g class="hv-tip hv-tip2"><g><animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.38;1"><mpath href="#hvm"/></animateMotion><circle r="3.5"/></g></g>
       </svg>
@@ -1089,9 +1089,12 @@ function mark(){for(var n=0;n<it.length;n++)it[n].classList.toggle('on',n===i+1)
 var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(!rm)setInterval(function(){if(document.hidden)return;i++;trk.style.transition='';trk.style.transform='translateY('+(-i*step())+'px)';mark();
 if(i===N){setTimeout(function(){trk.style.transition='none';i=0;trk.style.transform='translateY(0)';mark();void trk.offsetHeight;trk.style.transition=''},820)}},2000);
-if(k){var pts=[[20,400],[162,352],[282,294],[398,220],[500,108]],seed=7;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+if(k){var pts=[[20,400],[160,352],[280,288],[420,190],[500,100]],seed=11,e=0,pc=null;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
 function y(x){for(var n=1;n<pts.length;n++)if(x<=pts[n][0]){var a=pts[n-1],b=pts[n];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return pts[4][1]}
-for(var x=30;x<=500;x+=20){var c=y(x)+(r()-.5)*46,h=10+r()*24,w=9,wk=h/2+4+r()*8;var g=document.createElementNS(ns,'line');g.setAttribute('x1',x);g.setAttribute('x2',x);g.setAttribute('y1',c-wk);g.setAttribute('y2',c+wk);k.appendChild(g);var e=document.createElementNS(ns,'rect');e.setAttribute('x',x-w/2);e.setAttribute('y',c-h/2);e.setAttribute('width',w);e.setAttribute('height',h);e.setAttribute('rx',1.5);k.appendChild(e)}}
+var cs=[];for(var x=26;x<=502;x+=13){e=e*.62+(r()-.5)*58-(r()<.16?22:0);var cl=y(x)+e,op=pc===null?cl+6:pc,hi=Math.min(op,cl)-3-r()*9,lo=Math.max(op,cl)+3+r()*9;pc=cl;
+var g=document.createElementNS(ns,'g');g.setAttribute('class',cl<op?'up':'dn');var ln=document.createElementNS(ns,'line');ln.setAttribute('x1',x);ln.setAttribute('x2',x);ln.setAttribute('y1',hi);ln.setAttribute('y2',lo);g.appendChild(ln);
+var rc=document.createElementNS(ns,'rect');rc.setAttribute("x",x-4);rc.setAttribute("y",Math.min(op,cl));rc.setAttribute("width",8);rc.setAttribute('height',Math.max(Math.abs(op-cl),2));rc.setAttribute('rx',1);g.appendChild(rc);k.appendChild(g);cs.push([g,x])}
+if(!rm&&cs[0][0].animate)cs.forEach(function(c){var t=.38*(c[1]-20)/480;c[0].animate([{opacity:0,transform:'scaleY(.15)',offset:0},{opacity:0,transform:'scaleY(.15)',offset:t},{opacity:1,transform:'scaleY(1)',offset:Math.min(t+.04,.9)},{opacity:1,transform:'scaleY(1)',offset:.92},{opacity:0,transform:'scaleY(1)',offset:1}],{duration:9000,iterations:Infinity,easing:'ease-out'})})}
 })();
 </script>
 </body></html>
