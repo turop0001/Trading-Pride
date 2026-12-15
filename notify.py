@@ -353,8 +353,17 @@ def _mirror(text, photo_path=None):
         if photo_path:
             body['photo'] = base64.b64encode(open(photo_path, 'rb').read()).decode()
         site = os.environ.get('PULT_SITE', 'https://trading-pride-three.vercel.app')
-        req = urllib.request.Request(site + '/api/me/push', json.dumps(body).encode(), {'Content-Type': 'application/json', 'x-pult-key': key})
-        return bool(json.load(urllib.request.urlopen(req, timeout=12)).get('ok'))
+        last = None
+        for att in (1, 2):   # 15.12.2026: таймаут 30 с и одна повторная попытка, ответ сервера пишем в лог
+            try:
+                req = urllib.request.Request(site + '/api/me/push', json.dumps(body).encode(), {'Content-Type': 'application/json', 'x-pult-key': key})
+                last = json.load(urllib.request.urlopen(req, timeout=30))
+                if last.get('ok'): return True
+                print('личный бот: ответ сервера', json.dumps(last, ensure_ascii=False)[:160])
+                break
+            except Exception as e:
+                print('личный бот: попытка', att, 'не удалась:', str(e)[:80])
+        return False
     except Exception as e:
         print('личный бот: не отправлено:', str(e)[:80])
         return False

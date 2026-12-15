@@ -3,22 +3,23 @@
 import { keyOk } from '../../../lib/auth';
 import { fanout } from '../../../lib/pbot';
 import { loadCfg, tg, lotsBlock, esc } from '../../../lib/me';
-export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
+export const config = { maxDuration: 30, api: { bodyParser: { sizeLimit: '4mb' } } };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
   if (!keyOk(req)) return res.status(401).json({ ok: false });
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    let fan = 0;
-    if (b.sig && !b.photo && b.kind !== 'report') { try { fan = await fanout(b); } catch (e) { /* участникам не ушло */ } }
+    // 15.12.2026: рассылка участникам идёт параллельно и не задерживает личное сообщение владельцу (раньше владелец ждал её и мог не успеть за таймаут)
+    let fanP = Promise.resolve(0);
+    if (b.sig && !b.photo && b.kind !== 'report') { fanP = fanout(b).catch(() => 0); }
     const { cfg } = await loadCfg();
-    if (!cfg.chat) return res.status(200).json({ ok: true, skipped: 'not bound', fan });
+    if (!cfg.chat) return res.status(200).json({ ok: true, skipped: 'not bound', fan: await fanP });
     const kind = b.kind === 'report' ? 'reports' : 'signals';
-    if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan });
+    if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan: await fanP });
     let text = String(b.text || '').slice(0, 3500); let mode = {};
     if (b.sig && !b.photo && cfg.lots !== false) {
-      try { const lb = await lotsBlock(b.sig, cfg); if (lb) { text = esc(text) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }
+      try { const lb = await Promise.race([lotsBlock(b.sig, cfg), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = esc(text) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
     }
     if (b.photo) {
       const fd = new FormData();
@@ -28,7 +29,10 @@ export default async function handler(req, res) {
       const r = await fetch(`https://api.telegram.org/bot${tok}/sendPhoto`, { method: 'POST', body: fd }).then((x) => x.json());
       return res.status(200).json({ ok: !!r.ok });
     }
-    const r = await tg('sendMessage', Object.assign({ chat_id: cfg.chat, text, disable_web_page_preview: true }, mode));
-    return res.status(200).json({ ok: !!r.ok });
+    let r = await tg('sendMessage', Object.assign({ chat_id: cfg.chat, text, disable_web_page_preview: true }, mode));
+    // если Telegram не принял HTML-разметку, отправляем обычным текстом без лотов-форматирования, чтобы вход не пропал
+    if (!r.ok && mode.parse_mode) r = await tg('sendMessage', { chat_id: cfg.chat, text: String(b.text || '').slice(0, 3500), disable_web_page_preview: true });
+    const fan = await fanP;
+    return res.status(200).json({ ok: !!r.ok, fan, err: r.ok ? undefined : String(r.description || '').slice(0, 100) });
   } catch (e) { return res.status(200).json({ ok: false, error: String(e.message || e).slice(0, 120) }); }
 }
