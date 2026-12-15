@@ -336,6 +336,12 @@ html.rvj .rv.in{opacity:1;transform:none}
 .hv-risk{display:grid;gap:7px;margin-right:clamp(0px,6vw,70px)}.hv-risk small{font-family:var(--f-m);font-size:11px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
 .hv-risk .bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}.hv-risk .bar i{display:block;height:100%;width:34%;background:linear-gradient(90deg,var(--up),var(--gold2))}.hv-risk span{font-size:12.5px;color:var(--mute)}
 .hv-cap{font-family:var(--f-m);font-size:11.5px;color:var(--dim)}
+
+.pic{margin:0 0 18px;position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+.pic img{display:block;width:100%;height:clamp(200px,28vw,340px);object-fit:cover}
+.pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(7,8,10,.75))}
+.pic figcaption{position:absolute;left:clamp(16px,2.4vw,28px);bottom:clamp(14px,2vw,24px);z-index:1;font-family:var(--f-d);font-size:clamp(20px,2.6vw,32px);font-weight:700;line-height:1.1;max-width:22ch}
+.cpy .info .pic{margin:0}.cpy .info .pic img{height:clamp(150px,18vw,210px)}
 </style>
 </head><body>
 
@@ -565,6 +571,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
     <h2 class="rv">Ты не один: <span class="gold">чат, созвоны и поддержка</span></h2>
     <p class="lead rv">Система даёт сигналы. Люди помогают понять рынок и не срываться в трудные дни.</p>
   </div>
+  <figure class="pic rv"><img src="/club/community.jpg" alt="Онлайн-созвон участников клуба" loading="lazy"><figcaption>Живое сообщество и созвоны раз в неделю</figcaption></figure>
   <div class="com">
     <div class="c rv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><h3>Общий чат участников</h3><p>Обсуждаем рынок и сделки, делимся опытом. Поддержка опытных участников и менторов рядом в любой день.</p></div>
     <div class="c rv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span><h3>Еженедельные созвоны</h3><p>Групповой разбор рынка и сделок раз в неделю. Помогает каждому участнику улучшать собственный результат.</p></div>
@@ -592,6 +599,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
       <div class="rv"><a class="btn" data-mgr href="#plans">Хочу копитрейдинг</a></div>
     </div>
     <div class="info rv">
+      <figure class="pic"><img src="/club/copy.jpg" alt="Спокойное наблюдение за счётом" loading="lazy"><figcaption>Ты просто наблюдаешь</figcaption></figure>
       <div class="flow">
         <div class="n"><b>Наши счета</b>торгуют по системе</div><span class="ar">→</span>
         <div class="n"><b>Копирование</b>автоматически</div><span class="ar">→</span>
