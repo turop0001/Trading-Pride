@@ -259,7 +259,8 @@ html.rvj .rv.in{opacity:1;transform:none}
 .num span{font-size:13.5px;color:var(--mute);line-height:1.4}
 .nums .fine{margin-top:16px}
 @media(max-width:940px){.nums .grid{grid-template-columns:1fr 1fr}}
-@media(max-width:420px){.num{padding:16px 14px}.num span{font-size:12.5px}}
+.num.nm b{font-size:clamp(22px,2.4vw,32px);white-space:nowrap;padding-block:6px}
+@media(max-width:420px){.num.nm b{font-size:20px}.num{padding:16px 14px}.num span{font-size:12.5px}}
 .stat80{border:1px solid var(--line);border-radius:22px;padding:clamp(22px,3vw,34px);margin-bottom:22px;background:linear-gradient(120deg,rgba(239,106,94,.08),rgba(214,178,106,.06));display:grid;grid-template-columns:auto 1fr;gap:clamp(18px,3vw,40px);align-items:center}
 .stat80 .big{font-family:var(--f-d);font-size:clamp(64px,10vw,120px);line-height:.9;font-weight:700;color:var(--gold2)}
 .stat80 p{margin:0 0 14px;font-size:clamp(16px,1.6vw,19px)}
@@ -335,14 +336,14 @@ html.rvj .rv.in{opacity:1;transform:none}
 .hv-top{position:absolute;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;align-items:center;z-index:3;font:500 11px var(--f-m);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .hv-top b{display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--fg,#f3efe6)}.hv-top b:before{content:"";width:7px;height:7px;border-radius:50%;background:#46d19b;box-shadow:0 0 0 0 rgba(70,209,155,.6);animation:hvlive 2s infinite}.hv-top i{font-style:normal;color:var(--dim)}
 @keyframes hvlive{70%{box-shadow:0 0 0 8px rgba(70,209,155,0)}100%{box-shadow:0 0 0 0 rgba(70,209,155,0)}}
-.hv-car{position:absolute;left:16px;top:46px;width:min(310px,66%);height:164px;overflow:hidden;z-index:3;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
+.hv-car{position:absolute;left:16px;top:46px;width:min(330px,70%);height:164px;overflow:hidden;z-index:3;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
 .hv-trk{display:grid;gap:10px;transition:transform .8s cubic-bezier(.65,0,.25,1)}
 .hv-trk span{height:48px;display:flex;align-items:center;gap:12px;padding:0 16px 0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(18,18,22,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .5s,border-color .5s,background .5s,box-shadow .5s}
 .hv-trk span em{flex:none;font:500 11px var(--f-m);font-style:normal;letter-spacing:.08em;color:var(--dim);transition:color .5s}
 .hv-trk span.on{color:#fff;border-color:rgba(233,196,106,.55);background:linear-gradient(90deg,rgba(233,196,106,.18),rgba(18,18,22,.82));box-shadow:0 0 32px rgba(233,196,106,.14)}.hv-trk span.on em{color:#f3d98b}
 .hv-lb{position:absolute;z-index:3;right:20px;font:500 11px var(--f-m);letter-spacing:.12em;text-transform:uppercase}
 .hv-lb1{top:9%;color:#f3d98b;top:calc(21.3% - 34px)}.hv-lb2{bottom:2%;color:#b07a73}
-@media(max-width:520px){.hv-car{left:12px;top:44px;height:146px;width:68%}.hv-trk span{height:42px;font-size:12.5px;padding:0 12px 0 11px;gap:9px}.hv-trk{gap:10px}.hv-lb{right:14px;font-size:10px}}
+@media(max-width:520px){.hv-car{left:10px;top:44px;height:146px;width:calc(100% - 20px)}.hv-trk span{height:42px;font-size:12.5px;padding:0 12px 0 11px;gap:9px;width:max-content;max-width:100%}.hv-trk{gap:10px}.hv-lb{right:14px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.hv-sys,.hv-mood{animation:none;stroke-dashoffset:0}.hv-area{animation:none;opacity:1}.hv-tip{display:none}}
 .hv-cap{font-family:var(--f-m);font-size:11.5px;color:var(--dim)}
 
@@ -381,7 +382,7 @@ html.rvj .rv.in{opacity:1;transform:none}
     <h1 class="rv">Клуб трейдеров: торгуй <span class="gold">по системе</span>, а не по настроению</h1>
     <p class="lead rv">Личные сигналы с лотами под каждый счёт, авто-журнал, чат, еженедельные созвоны и наставники. Эмоции уходят из сделок, остаётся порядок.</p>
     <div class="cta rv"><a class="btn" href="#plans">Выбрать пакет</a><a class="btn ghost" data-tg href="https://t.me/trading_pride">Канал в Telegram</a></div>
-    <div class="chips rv"><span class="chip"><b>5+</b> торговых систем</span><span class="chip"><b>Funded</b> · Challenge · личный деп</span><span class="chip"><b>MT5</b> подключается сам</span></div>
+    <div class="chips rv"><span class="chip"><b>Готовый лот</b> для входа в сделку</span><span class="chip"><b>Всё в одном</b> кабинете</span><span class="chip"><b>Сделки</b> без эмоций, по системе</span><span class="chip"><b>Риск</b> под контролем</span><span class="chip"><b>Журнал</b> ведётся сам</span><span class="chip"><b>Менеджер</b> на связи</span></div>
   </div>
   <div class="hv rv">
     <div class="hv-card" role="img" aria-label="Иллюстрация: ровный рост по системе и рваная кривая по настроению на одном рынке">
@@ -410,14 +411,14 @@ html.rvj .rv.in{opacity:1;transform:none}
 
 <section class="nums" id="nums"><div class="wrap">
   <div class="grid">
-    <div class="num rv"><b>5+</b><span>торговых систем</span></div>
-    <div class="num rv"><b>1000+</b><span>сделок за несколько лет: системы проверены историей</span></div>
+    <div class="num rv"><b>5+</b><span>гибких торговых систем под разные фазы рынка</span></div>
+    <div class="num rv"><b>1000+</b><span>сделок за годы работы: системы проверены историей</span></div>
     <div class="num rv"><b>40–70%</b><span>средний винрейт по сделкам, зависит от стратегии</span></div>
-    <div class="num rv"><b>24/7</b><span>личный кабинет работает полностью автоматически</span></div>
-    <div class="num rv"><b>∞</b><span>счетов в одной сети: Challenge, Funded и личный депозит</span></div>
+    <div class="num rv"><b>24/7</b><span>кабинет работает сам: журнал, статистика, сигналы</span></div>
+    <div class="num rv"><b>∞</b><span>счетов в одном кабинете: Challenge, Funded и личный депозит</span></div>
     <div class="num rv"><b>2</b><span>собственных индикатора для TradingView</span></div>
-    <div class="num rv"><b>1/нед</b><span>групповой созвон с разбором рынка и сделок</span></div>
-    <div class="num rv"><b>Бот</b><span>личный Telegram-бот: лоты, вход, БУ, закрытие</span></div>
+    <div class="num rv"><b>1/нед</b><span>групповой созвон: разбор рынка и сделок участников</span></div>
+    <div class="num rv nm"><b>TP | Кабинет</b><span>личный Telegram-бот: лот для входа, БУ и закрытие</span></div>
   </div>
   <p class="fine rv">Цифры исторические и относятся к прошлым сделкам. Результат зависит от тебя и рынка. Гарантий дохода никто дать не может.</p>
 </div></section>
@@ -1082,7 +1083,7 @@ document.getElementById('tpc-x').addEventListener('click',close);
 </script>
 <script>
 (function(){var trk=document.getElementById('hvt'),car=document.getElementById('hvc'),k=document.getElementById('hvk');if(!trk)return;
-var L=['Личные сигналы с лотами','Кабинет: всё в одном месте','Масштабирование счетов','Авто-журнал сделок','Чат и менеджер на связи','Созвоны каждую неделю','Наставники клуба','Funded и Challenge','Копитрейдинг на личный деп','Контроль риска каждый день','Обучение анализу рынка','MT5 подключается сам'],N=L.length,ns='http://www.w3.org/2000/svg';
+var L=['Персональные сигналы с лотом','Система из 5+ направлений','Под разные фазы рынка','Вся система в одном кабинете','Журнал сделок ведётся сам','Риск под контролем каждый день','Понятный путь к проп-счёту','Статистика в реальном времени','Менеджер и чат на связи 24/7','Созвоны каждую неделю','Закрытое сообщество трейдеров','Обучение анализу рынка','Масштабирование до сети счетов'],N=L.length,ns='http://www.w3.org/2000/svg';
 L.concat(L.slice(0,3)).forEach(function(t,i){var s=document.createElement('span');s.innerHTML='<em>'+('0'+(i%N+1)).slice(-2)+'</em>'+t;trk.appendChild(s)});
 var it=trk.children,i=0,step=function(){return it[0].offsetHeight+10};
 function mark(){for(var n=0;n<it.length;n++)it[n].classList.toggle('on',n===i+1)}mark();
