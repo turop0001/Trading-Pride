@@ -978,6 +978,7 @@ document.getElementById('sbBar').style.width='30%';
 <style>
 .tgf{display:none!important}
 #tpc-l{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:90;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,#14161b,#0c0e12);color:var(--fg);font:600 14px var(--f-b);cursor:pointer;box-shadow:0 14px 40px -8px rgba(0,0,0,.8),0 8px 30px -10px rgba(214,178,106,.55);transition:transform .2s,border-color .2s}
+@media(max-width:640px){#tpc-l{transition:padding .25s,transform .2s}#tpc-l.mini{padding:6px;gap:0}#tpc-l.mini>span:last-child{display:none}}
 #tpc-l:hover{transform:translateY(-2px);border-color:var(--gold)}
 #tpc-l .av{width:40px;height:40px;position:relative}
 #tpc-l .av::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:var(--up);border:2px solid #0c0e12}
@@ -1049,7 +1050,7 @@ document.getElementById('sbBar').style.width='30%';
   function open(){P.classList.add('on');L.style.display='none';unread=0;var b=L.querySelector('.bd');if(b)b.remove();
     if(!B.children.length){ld();if(hist.length){hist.forEach(function(m){add(m.role,m.content,false)});greeted=true}else greet()}
     setTimeout(function(){I.focus()},50)}
-  function close(){P.classList.remove('on');L.style.display='flex'}
+  function close(){P.classList.remove('on');L.style.display='flex';mini()}
   function send(text){text=String(text||'').trim();if(!text||busy)return;var q=document.getElementById('tpc-q');if(q)q.remove();
     busy=true;S.disabled=true;I.value='';I.style.height='42px';add('user',text);
     var t0=Date.now();wait(700+Math.random()*500).then(function(){typing(true)});
@@ -1057,7 +1058,14 @@ document.getElementById('sbBar').style.width='30%';
       var ok=j&&j.ok&&j.reply,txt=ok?j.reply:'Что-то со связью. Напиши Томми в Telegram, он на связи 24/7 и поможет.',acts=ok?(j.actions||[]):['TELEGRAM'];
       var need=Math.min(3800,900+txt.length*22),el=Date.now()-t0;return wait(Math.max(0,need-el)).then(function(){typing(true);return txt}).then(function(x){return x}).then(function(x){typing(false);add('assistant',x);actions(acts)})
     }).then(function(){busy=false;S.disabled=false;I.focus()})}
-  L.addEventListener('click',open);document.getElementById('tpc-x').addEventListener('click',close);
+  var mob=matchMedia('(max-width:640px)'),exp=false,sy=0;
+  function mini(){if(mob.matches){L.classList.add('mini');exp=false}}
+  function unmini(){L.classList.remove('mini');exp=true;sy=window.scrollY}
+  mini();
+  L.addEventListener('click',function(){if(mob.matches&&L.classList.contains('mini')){unmini();return}open()});
+  window.addEventListener('scroll',function(){if(exp&&Math.abs(window.scrollY-sy)>40)mini()},{passive:true});
+  mob.addEventListener&&mob.addEventListener('change',function(){if(!mob.matches){L.classList.remove('mini')}else mini()});
+document.getElementById('tpc-x').addEventListener('click',close);
   F.addEventListener('submit',function(e){e.preventDefault();send(I.value)});
   I.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(I.value)}});
   I.addEventListener('input',function(){I.style.height='42px';I.style.height=Math.min(96,I.scrollHeight)+'px'});
