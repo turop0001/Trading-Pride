@@ -155,11 +155,12 @@ def _orb_sides(d):
     sd = d.get('sides') or {}
     out = ''
     if sd.get('buy', True):
-        out += f"▲ BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])} · {E_TARGET} тейк 4R {_p(d['tp_buy'])}\n"
+        out += f"▲ BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])}\n     {E_TARGET} Тейк 4R ({_p(d['tp_buy'])})\n"
     else:
         out += f"▲ BUY STOP не ставим: цена уже у верхней границы {_p(d['hi'])}\n"
+    out += "\n"
     if sd.get('sell', True):
-        out += f"🔻 SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])} · {E_TARGET} тейк 4R {_p(d['tp_sell'])}\n"
+        out += f"🔻 SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])}\n     {E_TARGET} Тейк 4R ({_p(d['tp_sell'])})\n"
     else:
         out += f"🔻 SELL STOP не ставим: цена уже у нижней границы {_p(d['lo'])}\n"
     return out
@@ -185,7 +186,7 @@ def orb_entry(sym, pos):
             f"{E_ENTRY} {sym} ({DIR_LONG if long else DIR_SHORT}) — сработал {'BUY' if long else 'SELL'} STOP\n\n"
             f"Вход {_p(pos['entry'])}\n"
             f"Стоп: {_p(pos['sl'])}\n"
-            f"{E_TARGET} Тейк 4R: {_p(pos['tp'])}\n"
+            f"{E_TARGET} Тейк 4R ({_p(pos['tp'])})\n"
             f"{E_NEWS} Риск: 0,2% депозита. Без лесенки и БУ, закрыть в конце сессии.")
 
 
