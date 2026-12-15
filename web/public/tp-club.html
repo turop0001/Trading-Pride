@@ -187,6 +187,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .seg button small{font-family:var(--f-m);font-size:11px;color:var(--gold);margin-left:6px}
 .seg button.on{background:linear-gradient(120deg,var(--gold2),var(--gold));color:#17120a}
 .seg button.on small{color:#4a3510}
+@media(max-width:400px){.seg{max-width:100%}.seg button{padding:10px 11px;font-size:13px}.seg button small{margin-left:3px;font-size:10px}}
 .seg button:focus-visible,.btn:focus-visible,summary:focus-visible,.tgf:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
 .plan{position:relative;border:1px solid var(--line2);border-radius:24px;padding:28px 26px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -769,7 +770,7 @@ document.getElementById('sbBar').style.width='30%';
         <li>Адаптивный риск под тип счёта (проп-челлендж, funded, личный) и размер допустимой просадки</li>
         
         <li>Автоматическая синхронизация с MT5, любое число счетов</li>
-        <li><b>Готовая система масштабирования:</b> как выстроить сеть из разных счетов и поэтапно растить аллокацию от $1 млн и выше. Управлять всей сетью удобно в одном месте, в TP кабинете</li>
+        <li><span><b>Готовая система масштабирования:</b> как выстроить сеть из разных счетов и поэтапно растить аллокацию от $1 млн и выше. Управлять всей сетью удобно в одном месте, в TP кабинете</span></li>
         <li>Комьюнити с менторами, ежедневная поддержка, открытая статистика реальных сделок</li><li>База знаний и обучение: техническая часть рынка, разборы стратегий, технический анализ</li><li>Еженедельные групповые созвоны с разбором рынка и сделок</li>
       </ul>
       <a class="btn block" href="https://web.tribute.tg/s/1g2L" target="_blank" rel="noopener">Оформить Премиум</a>
