@@ -318,24 +318,32 @@ html.rvj .rv.in{opacity:1;transform:none}
 .mstat span{font-size:11.5px;color:var(--mute);line-height:1.25}
 @media(max-width:420px){.tl .t b{font-size:14px}.tl .t span{font-size:11px}}
 
-.hv{position:relative;display:grid;gap:14px;padding:6px 0 0}
-.hv-main,.hv-sig,.hv-risk{border:1px solid var(--line2);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));padding:18px;min-width:0}
-.hv-main{border-color:var(--line);display:grid;gap:14px}
-.hv-hd{display:flex;justify-content:space-between;font-family:var(--f-m);font-size:12px;color:var(--fg)}.hv-hd i{font-style:normal;color:var(--gold)}
-.hv-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.hv-kpi div{border:1px solid var(--line2);border-radius:12px;padding:10px;background:var(--panel)}
-.hv-kpi small{display:block;font-size:11px;color:var(--mute)}.hv-kpi b{font-family:var(--f-d);font-size:28px;line-height:1.1;color:var(--gold2)}
-.hv-kpi b.up,.up{color:var(--up)}.dn{color:var(--down)}
-.hv-eq{width:100%;height:110px;display:block}
-.hv-jr{display:grid;gap:6px}
-.hv-jr div{display:flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--panel)}
-.hv-jr em{margin-left:auto;font-style:normal;font-family:var(--f-m);font-size:11px;color:var(--dim)}
-.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
-.hv-sig{display:grid;gap:8px;margin-left:clamp(0px,6vw,70px);border-color:var(--line);box-shadow:0 18px 50px rgba(0,0,0,.45)}
-.hv-tg{display:flex;align-items:center;gap:8px;font-size:13px}.hv-tg .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(120deg,var(--gold2),var(--gold));color:#17120a;font:700 10px var(--f-m)}.hv-tg i{margin-left:auto;font-style:normal;font-size:11px;color:var(--dim)}
-.hv-row{display:flex;justify-content:space-between;font-size:13.5px;border-top:1px dashed var(--line2);padding-top:7px}.hv-row span{color:var(--mute)}
-.hv-risk{display:grid;gap:7px;margin-right:clamp(0px,6vw,70px)}.hv-risk small{font-family:var(--f-m);font-size:11px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
-.hv-risk .bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}.hv-risk .bar i{display:block;height:100%;width:34%;background:linear-gradient(90deg,var(--up),var(--gold2))}.hv-risk span{font-size:12.5px;color:var(--mute)}
+.hv{position:relative;display:grid;gap:12px;padding:6px 0 0}
+.hv-card{position:relative;aspect-ratio:520/470;border:1px solid var(--line2);border-radius:26px;overflow:hidden;background:radial-gradient(90% 70% at 85% 6%,rgba(233,196,106,.17),transparent 62%),linear-gradient(180deg,#111114,#08080a);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
+.hv-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hv-grid path{stroke:rgba(255,255,255,.05);stroke-width:1;fill:none}
+.hv-candles rect{fill:rgba(233,196,106,.10);stroke:rgba(233,196,106,.28);stroke-width:1}.hv-candles line{stroke:rgba(233,196,106,.28);stroke-width:1}
+.hv-sys,.hv-mood{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:hvdraw 9s linear infinite}
+.hv-sys{stroke-width:3.4;filter:drop-shadow(0 0 9px rgba(233,196,106,.55))}
+.hv-mood{stroke:#8d6a66;stroke-width:2}
+.hv-area{opacity:0;animation:hvfade 9s ease infinite}
+.hv-tip{animation:hvtip 9s linear infinite}.hv-tip .core{fill:#fff0b8}.hv-tip .halo{fill:rgba(243,217,139,.35);transform-box:fill-box;transform-origin:center;animation:hvpulse 1.8s ease-out infinite}.hv-tip2 circle{fill:#b07a73}
+@keyframes hvdraw{0%{stroke-dashoffset:1;opacity:1}38%{stroke-dashoffset:0}92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes hvfade{0%,25%{opacity:0}42%,92%{opacity:1}100%{opacity:0}}
+@keyframes hvtip{0%,92%{opacity:1}100%{opacity:0}}
+@keyframes hvpulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(3);opacity:0}}
+.hv-top{position:absolute;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;align-items:center;z-index:3;font:500 11px var(--f-m);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.hv-top b{display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--fg,#f3efe6)}.hv-top b:before{content:"";width:7px;height:7px;border-radius:50%;background:#46d19b;box-shadow:0 0 0 0 rgba(70,209,155,.6);animation:hvlive 2s infinite}.hv-top i{font-style:normal;color:var(--dim)}
+@keyframes hvlive{70%{box-shadow:0 0 0 8px rgba(70,209,155,0)}100%{box-shadow:0 0 0 0 rgba(70,209,155,0)}}
+.hv-car{position:absolute;left:16px;top:46px;width:min(310px,66%);height:164px;overflow:hidden;z-index:3;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%)}
+.hv-trk{display:grid;gap:10px;transition:transform .8s cubic-bezier(.65,0,.25,1)}
+.hv-trk span{height:48px;display:flex;align-items:center;gap:12px;padding:0 16px 0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(18,18,22,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .5s,border-color .5s,background .5s,box-shadow .5s}
+.hv-trk span em{flex:none;font:500 11px var(--f-m);font-style:normal;letter-spacing:.08em;color:var(--dim);transition:color .5s}
+.hv-trk span.on{color:#fff;border-color:rgba(233,196,106,.55);background:linear-gradient(90deg,rgba(233,196,106,.18),rgba(18,18,22,.82));box-shadow:0 0 32px rgba(233,196,106,.14)}.hv-trk span.on em{color:#f3d98b}
+.hv-lb{position:absolute;z-index:3;right:20px;font:500 11px var(--f-m);letter-spacing:.12em;text-transform:uppercase}
+.hv-lb1{top:9%;color:#f3d98b;top:calc(21.3% - 34px)}.hv-lb2{bottom:2%;color:#b07a73}
+@media(max-width:520px){.hv-car{left:12px;top:44px;height:146px;width:68%}.hv-trk span{height:42px;font-size:12.5px;padding:0 12px 0 11px;gap:9px}.hv-trk{gap:10px}.hv-lb{right:14px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.hv-sys,.hv-mood{animation:none;stroke-dashoffset:0}.hv-area{animation:none;opacity:1}.hv-tip{display:none}}
 .hv-cap{font-family:var(--f-m);font-size:11.5px;color:var(--dim)}
 
 .pic{margin:0 0 18px;position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
@@ -376,35 +384,24 @@ html.rvj .rv.in{opacity:1;transform:none}
     <div class="chips rv"><span class="chip"><b>5+</b> торговых систем</span><span class="chip"><b>Funded</b> · Challenge · личный деп</span><span class="chip"><b>MT5</b> подключается сам</span></div>
   </div>
   <div class="hv rv">
-    <div class="hv-main">
-      <div class="hv-hd"><span>Личный кабинет</span><i>пример интерфейса</i></div>
-      <div class="hv-kpi">
-        <div><small>Счетов</small><b>4</b></div>
-        <div><small>Риск на сделку</small><b>0.5%</b></div>
-        <div><small>Журнал</small><b class="up">авто</b></div>
-      </div>
-      <svg class="hv-eq" viewBox="0 0 360 120" preserveAspectRatio="none" role="img" aria-label="Условная кривая баланса">
-        <defs><linearGradient id="hvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6b26a" stop-opacity=".35"/><stop offset="1" stop-color="#d6b26a" stop-opacity="0"/></linearGradient></defs>
-        <path d="M0 98 L30 92 L55 96 L85 80 L110 84 L140 62 L168 68 L200 48 L228 54 L262 34 L292 40 L322 20 L360 12 L360 120 L0 120Z" fill="url(#hvg)"/>
-        <path d="M0 98 L30 92 L55 96 L85 80 L110 84 L140 62 L168 68 L200 48 L228 54 L262 34 L292 40 L322 20 L360 12" fill="none" stroke="#f3d796" stroke-width="2.2" stroke-linejoin="round"/>
+    <div class="hv-card" role="img" aria-label="Иллюстрация: ровный рост по системе и рваная кривая по настроению на одном рынке">
+      <svg viewBox="0 0 520 470" class="hv-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="hvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c46a" stop-opacity=".30"/><stop offset="1" stop-color="#e9c46a" stop-opacity="0"/></linearGradient>
+          <linearGradient id="hvl" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="500" y2="0"><stop offset="0" stop-color="#a8812f"/><stop offset=".6" stop-color="#e9c46a"/><stop offset="1" stop-color="#fff0b8"/></linearGradient>
+        </defs>
+        <g class="hv-grid"><path d="M0 120H520M0 200H520M0 280H520M0 360H520M0 440H520M104 0V470M208 0V470M312 0V470M416 0V470"/></g>
+        <g id="hvk" class="hv-candles"></g>
+        <path class="hv-area" d="M20 400 C25.0 398.7 40.7 392.2 50 392 C59.3 391.8 66.7 401.7 76 399 C85.3 396.3 96.7 378.7 106 376 C115.3 373.3 122.7 387.0 132 383 C141.3 379.0 152.0 355.8 162 352 C172.0 348.2 182.7 363.7 192 360 C201.3 356.3 208.7 333.7 218 330 C227.3 326.3 237.3 344.0 248 338 C258.7 332.0 272.0 300.0 282 294 C292.0 288.0 298.7 307.7 308 302 C317.3 296.3 328.7 265.5 338 260 C347.3 254.5 354.0 275.7 364 269 C374.0 262.3 388.0 226.7 398 220 C408.0 213.3 414.7 237.0 424 229 C433.3 221.0 445.0 180.0 454 172 C463.0 164.0 470.3 191.7 478 181 C485.7 170.3 496.3 120.2 500 108 L500 470 L20 470Z" fill="url(#hvg)"/>
+        <path id="hvm" class="hv-mood" pathLength="1" d="M20 400 L52 362 L78 410 L112 352 L138 428 L176 380 L204 440 L244 388 L270 452 L310 410 L336 456 L380 420 L420 432 L500 424"/>
+        <path id="hvp" class="hv-sys" pathLength="1" stroke="url(#hvl)" d="M20 400 C25.0 398.7 40.7 392.2 50 392 C59.3 391.8 66.7 401.7 76 399 C85.3 396.3 96.7 378.7 106 376 C115.3 373.3 122.7 387.0 132 383 C141.3 379.0 152.0 355.8 162 352 C172.0 348.2 182.7 363.7 192 360 C201.3 356.3 208.7 333.7 218 330 C227.3 326.3 237.3 344.0 248 338 C258.7 332.0 272.0 300.0 282 294 C292.0 288.0 298.7 307.7 308 302 C317.3 296.3 328.7 265.5 338 260 C347.3 254.5 354.0 275.7 364 269 C374.0 262.3 388.0 226.7 398 220 C408.0 213.3 414.7 237.0 424 229 C433.3 221.0 445.0 180.0 454 172 C463.0 164.0 470.3 191.7 478 181 C485.7 170.3 496.3 120.2 500 108"/>
+        <g class="hv-tip"><g><animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.38;1"><mpath href="#hvp"/></animateMotion><circle class="halo" r="7"/><circle class="core" r="5"/></g></g>
+        <g class="hv-tip hv-tip2"><g><animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.38;1"><mpath href="#hvm"/></animateMotion><circle r="3.5"/></g></g>
       </svg>
-      <div class="hv-jr">
-        <div><span class="dot up"></span>XAUUSD · лонг<em>скрин · фильтры</em></div>
-        <div><span class="dot dn"></span>EURUSD · шорт<em>скрин · фильтры</em></div>
-        <div><span class="dot up"></span>NAS100 · ORB<em>скрин · фильтры</em></div>
-      </div>
-    </div>
-    <div class="hv-sig">
-      <div class="hv-tg"><span class="av">TP</span><b>Личный бот</b><i>сейчас</i></div>
-      <div class="hv-row"><span>XAUUSD</span><b class="up">BUY</b></div>
-      <div class="hv-row"><span>Лот под твой счёт</span><b>0.42</b></div>
-      <div class="hv-row"><span>Стоп / Тейк</span><b>1R / 3R</b></div>
-      <div class="hv-row"><span>Перенос в БУ</span><b>после +1R</b></div>
-    </div>
-    <div class="hv-risk">
-      <small>Риск-система</small>
-      <div class="bar"><i></i></div>
-      <span>дневной лимит не нарушен</span>
+      <div class="hv-top"><b>Система работает</b><i>иллюстрация</i></div>
+      <div class="hv-car" id="hvc" aria-hidden="true"><div class="hv-trk" id="hvt"></div></div>
+      <div class="hv-lb hv-lb1">по системе</div>
+      <div class="hv-lb hv-lb2">по настроению</div>
     </div>
     <div class="hv-cap">Условный пример. Цифры не отражают реальные сделки.</div>
     <div style="display:none"><svg id="hc" viewBox="0 0 640 380"></svg></div>
@@ -1081,6 +1078,20 @@ document.getElementById('tpc-x').addEventListener('click',close);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&P.classList.contains('on'))close()});
   document.querySelectorAll('[data-mgr]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();open()})});
   var bd=document.createElement('span');bd.className='bd';bd.textContent='1';setTimeout(function(){if(!P.classList.contains('on')&&unread)L.querySelector('.av').appendChild(bd)},4000);
+})();
+</script>
+<script>
+(function(){var trk=document.getElementById('hvt'),car=document.getElementById('hvc'),k=document.getElementById('hvk');if(!trk)return;
+var L=['Личные сигналы с лотами','Кабинет: всё в одном месте','Масштабирование счетов','Авто-журнал сделок','Чат и менеджер на связи','Созвоны каждую неделю','Наставники клуба','Funded и Challenge','Копитрейдинг на личный деп','Контроль риска каждый день','Обучение анализу рынка','MT5 подключается сам'],N=L.length,ns='http://www.w3.org/2000/svg';
+L.concat(L.slice(0,3)).forEach(function(t,i){var s=document.createElement('span');s.innerHTML='<em>'+('0'+(i%N+1)).slice(-2)+'</em>'+t;trk.appendChild(s)});
+var it=trk.children,i=0,step=function(){return it[0].offsetHeight+10};
+function mark(){for(var n=0;n<it.length;n++)it[n].classList.toggle('on',n===i+1)}mark();
+var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!rm)setInterval(function(){if(document.hidden)return;i++;trk.style.transition='';trk.style.transform='translateY('+(-i*step())+'px)';mark();
+if(i===N){setTimeout(function(){trk.style.transition='none';i=0;trk.style.transform='translateY(0)';mark();void trk.offsetHeight;trk.style.transition=''},820)}},2000);
+if(k){var pts=[[20,400],[162,352],[282,294],[398,220],[500,108]],seed=7;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+function y(x){for(var n=1;n<pts.length;n++)if(x<=pts[n][0]){var a=pts[n-1],b=pts[n];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return pts[4][1]}
+for(var x=30;x<=500;x+=20){var c=y(x)+(r()-.5)*46,h=10+r()*24,w=9,wk=h/2+4+r()*8;var g=document.createElementNS(ns,'line');g.setAttribute('x1',x);g.setAttribute('x2',x);g.setAttribute('y1',c-wk);g.setAttribute('y2',c+wk);k.appendChild(g);var e=document.createElementNS(ns,'rect');e.setAttribute('x',x-w/2);e.setAttribute('y',c-h/2);e.setAttribute('width',w);e.setAttribute('height',h);e.setAttribute('rx',1.5);k.appendChild(e)}}
 })();
 </script>
 </body></html>
