@@ -77,9 +77,29 @@ def fmt_line(status, symbol, direction, note):
 # по методологии (см. трейдинг/система-и-анализ.md), они по ошибке добавлялись в старый
 # промпт report-задачи. "Итог дня" появляется только в build_daily_summary (после закрытия
 # ОБОИХ окон, вечером). Новости даём отдельной строкой только если сам пользователь просит.
+import re as _re
+
+def _compact(lines):
+    """15.12.2026: строки «НАБЛЮДАЕМ» и «СКИП» по нескольким инструментам сводим в одну строку через « | »:
+    «🟡 НАБЛЮДАЕМ: AUDUSD | NAS100 | US30». Остальные статусы (вынос, вход, закрыта и т.д.) остаются подробными."""
+    keep, groups, order = [], {}, []
+    for l in lines:
+        m = _re.match(r'^(\S+) (\S+) \((.*?)\)\n\s+(НАБЛЮДАЕМ|СКИП)\s*$', str(l))
+        if not m:
+            keep.append(l); continue
+        emo, sym, d, note = m.groups()
+        k = (emo, note)
+        if k not in groups:
+            groups[k] = []; order.append(k)
+        groups[k].append(sym if d.strip() in ('—', '-', '') else f"{sym} ({d})")
+    out = [f"{emo} {note}: " + " | ".join(items) for (emo, note) in order for items in [groups[(emo, note)]]]
+    return keep, out
+
+
 def build_window_open(date, window_label, window_range, lines, next_label=None, next_time=None):
     head = f"{E_BELL} Отчёт· {date} · Окно {window_label} ({window_range} {_tz()}) открыто {E_OPEN}\n\n"
-    body = "\n\n".join(lines)
+    keep, comp = _compact(lines)
+    body = "\n\n".join(keep) + (("\n\n" if keep else "") + "\n".join(comp) if comp else "")
     tail = ""
     if next_label and next_time:
         tail = f"\n\n{E_NEXT} Следующее окно — тип {next_label} (NY), старт {next_time}."
@@ -112,10 +132,12 @@ def build_update(date, window_label, time_str, changed_lines, unchanged_lines=No
     (испр. 28.09.2026: раньше заголовок группы был "Наблюдаем", хотя туда попадали и скип-строки —
     неточно; по образцу пользователя правильный заголовок именно "Без изменений:")."""
     head = f"{E_CHART} Обновление · окно {window_label} · {date} ({time_str} {_tz()})\n\n"
-    body = "\n\n".join(changed_lines)
+    ck, cc = _compact(changed_lines)
+    body = "\n\n".join(ck) + (("\n\n" if ck else "") + "\n".join(cc) if cc else "")
     tail = ""
     if unchanged_lines:
-        tail = f"\n\n— Без изменений —\n\n" + "\n\n".join(unchanged_lines)
+        uk, uc = _compact(unchanged_lines)
+        tail = "\n\n— Без изменений —\n\n" + "\n".join(uc) + (("\n\n" if uc and uk else "") + "\n\n".join(uk) if uk else "")
     return head + body + tail
 
 
