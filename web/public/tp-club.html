@@ -699,7 +699,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
 </div></section>
 
 <script>
-(function(){var L=[['S1','Золото','ждёт сигнал'],['S2','Индексы','ждёт сигнал'],['S3','Форекс','ждёт сигнал'],['S4','Сессионный вход','ждёт сигнал'],['S5','Золото · отложенные','ждёт сигнал']];
+(function(){var L=[['S1','Золото','ждёт сигнал'],['S2','Индексы','ждёт сигнал'],['S3','Форекс','ждёт сигнал'],['S4','Сессионный вход','ждёт сигнал'],['S5','GOLD - трендовый/контртренд','ждёт сигнал']];
 var box=document.getElementById('sbList');if(!box)return;
 box.innerHTML=L.map(function(x,i){return '<div class="sbi" id="sbi'+i+'"><span class="id">'+x[0]+'</span><div><b>'+x[1]+'</b><div class="bar"><i style="animation-delay:'+(i*.5)+'s"></i></div></div><span class="st w">ждёт сигнал</span></div>'}).join('');
 var ST=[['ждёт сигнал','w'],['вход','e'],['сопровождение','m'],['закрыта','w']],k=0;
