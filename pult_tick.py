@@ -643,13 +643,41 @@ def _risk_pct_for(win, sym=None):
         return base
 
 
+
+_REAL_EA = {}
+def _real_orb(ystr, sym):
+    """15.12.2026: реальный результат ORB в R по сделке советника (feed/cabinet_ea.json), а не расчёт Пульта по свечам: Пульт и советник закрывают
+    сессию по разной цене. R = направление * (закрытие - вход) / |вход - стоп|. None — реальной сделки нет (останется расчёт Пульта)."""
+    import json, os, urllib.request, datetime as _d, zoneinfo
+    canon = {'US100': 'NAS100', 'NAS100': 'NAS100', 'USTEC': 'NAS100', 'DAX40': 'GER40', 'GER40': 'GER40'}
+    try:
+        if 'd' not in _REAL_EA:
+            h = {'Accept': 'application/vnd.github.raw', 'User-Agent': 'pult'}
+            tok = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+            if tok: h['Authorization'] = f'Bearer {tok}'
+            _REAL_EA['d'] = json.load(urllib.request.urlopen(urllib.request.Request(lc.FEED_URL.format('cabinet_ea'), headers=h), timeout=20))
+        tz = zoneinfo.ZoneInfo('Europe/Riga')
+        by = (_REAL_EA['d'] or {}).get('byLogin') or {}
+        for login in ('540345427', '27024234', '540359043', '27029563'):   # сначала основной счёт челленджа
+            for t in (by.get(login) or {}).get('trades') or []:
+                if not (t.get('magic') == 26120501 or str(t.get('comment', '')).upper().startswith('ORB')): continue
+                if canon.get(str(t.get('sym', '')).upper()) != canon.get(str(sym).upper()): continue
+                if _d.datetime.fromtimestamp(int(t['tc']), tz).strftime('%Y-%m-%d') != ystr: continue
+                risk = abs(float(t['open']) - float(t['sl']))
+                if risk <= 0: continue
+                sg = 1 if t['side'] == 'buy' else -1
+                return round(sg * (float(t['close']) - float(t['open'])) / risk, 2)
+    except Exception as e:
+        print('real orb failed:', e)
+    return None
+
 def _day_report(state, yday, tg, did):
     """11.12.2026: единый отчёт дня за прошедший день (шлётся в 00:00 UTC+2/UTC+3, когда закрыты все системы, включая ORB NAS100 в 23:00).
     Тип A, Тип C, RNG, GOLD, ORB — всегда; GOLD5 — только если были сделки (модель M1–M5 в скобках)."""
     ystr = yday.strftime('%Y-%m-%d'); ydstr = yday.strftime('%d.%m.%Y')
     sections, total = [], 0.0
     had = False
-    for w in ('A', 'C'):
+    for w in ('A',):   # 15.12.2026: Тип C убран из отчётов
         res = {s: state.get(f'{s}_{w}', {}) for s in syms_of(w) if state.get(f'{s}_{w}', {}).get('date') == ystr}
         if not res:
             sections.append((w, [], [])); continue
@@ -673,27 +701,29 @@ def _day_report(state, yday, tg, did):
             _ls = []; _sub = 0.0; _k = 0
             for _x in _rg.get('hist') or []:
                 if _x.get('type') == _typ and _x.get('date_exit') == ystr:
-                    _r = float(_x.get('r') or 0); _k += 1; _sub += _r; had = True
+                    _r = float(_x.get('r') or 0)
+                    if _typ == 'O':
+                        _rr_ = _real_orb(ystr, _x.get('symbol'))
+                        if _rr_ is not None: _r = _rr_
+                    _k += 1; _sub += _r; had = True
                     _res = str(_x.get('res') or '')
                     if _typ == 'F':
                         _res = {'TP': '\u0442\u0435\u0439\u043a', 'SL': '\u0441\u0442\u043e\u043f', 'BE': '\u0431\u0435\u0437\u0443\u0431\u044b\u0442\u043e\u043a', 'TIME': '\u0437\u0430\u043a\u0440\u044b\u0442\u0438\u0435 22:55'}.get(_res, _res)
-                        _who = f"{_x.get('symbol')} ({_sd(_x)}, {_x.get('model')})"
+                        _who = f"{_x.get('symbol')} \u00b7 {_sd(_x)} \u00b7 {_x.get('model')}"
                     else:
-                        _who = f"{_x.get('symbol')} ({_sd(_x)})"
+                        _who = f"{_x.get('symbol')} \u00b7 {_sd(_x)}"
                     _tail = f" (+{abs(_r) * 0.2:.2f}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)".replace('+', _sg(_r) or '') if _typ == 'O' else ''
                     _res = '\u0437\u0430\u043a\u0440\u044b\u0442\u043e \u0432 \u043a\u043e\u043d\u0446\u0435 \u0441\u0435\u0441\u0441\u0438\u0438' if (_typ == 'O' and _res == '\u0421\u0435\u0441\u0441\u0438\u044f') else _res
-                    _ls.append(f"{_em(_r, 0.05)} {_who} \u2014 {_res} \u00b7 {_sg(_r)}{abs(_r):.2f}R{_tail}" if _typ in ('O', 'F') else f"{_em(_r, 0.05)} {_who} \u2014 {_res} \u00b7 {_sg(_r)}{abs(_r):.1f}R")
+                    _ls.append(f"{_em(_r, 0.05)} {_who} \u00b7 {_res} \u00b7 {_sg(_r)}{abs(_r):.2f}R" if _typ in ('O', 'F') else f"{_em(_r, 0.05)} {_who} \u00b7 {_res} \u00b7 {_sg(_r)}{abs(_r):.1f}R")
                     if _typ in ('O', 'F'): _ext[_nm] = _ext.get(_nm, 0.0) + _r
             if _typ in ('R', 'G'):
                 _rg_sum += _sub
             if _typ == 'G':
                 _p = (_rg.get('gold') or {}).get('pos')
-                if _p: _ls.append('\U0001F7E1 XAUUSD \u2014 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
+                if _p: _ls.append('\U0001F7E1 XAUUSD \u00b7 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
             elif _typ == 'R':
                 for _sy, _rr in (_rg.get('rng') or {}).items():
                     if (_rr or {}).get('pos'): _ls.append(f'\U0001F7E1 {_sy} \u2014 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
-            if _typ in ('F', 'O') and _k:
-                _ls.append(f"\U0001F3AF \u0418\u0442\u043e\u0433 {_nm}: {_sg(_sub)}{abs(_sub):.2f}R" + (f" ({_sg(_sub)}{abs(_sub) * 0.2:.2f}% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)" if _typ == 'O' else ''))
             if _typ == 'F' and not _ls:
                 continue          # GOLD5 \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0431\u044b\u043b\u0438 \u0441\u0434\u0435\u043b\u043a\u0438
             sections.append((_nm, _ls, []))
@@ -704,9 +734,9 @@ def _day_report(state, yday, tg, did):
         return
     _xt = []
     _sgn = lambda v: '+' if v > 0 else ('\u2212' if v < 0 else '')
-    if 'ORB' in _ext: _xt.append("ORB " + _sgn(_ext['ORB']) + format(abs(_ext['ORB']) * 0.2, '.2f') + "% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430")
-    if 'GOLD5' in _ext: _xt.append("GOLD5 " + _sgn(_ext['GOLD5']) + format(abs(_ext['GOLD5']), '.1f') + "R")
-    tg(build_daily_summary(ydstr, sections, total, _xt).replace('\u041e\u0442\u0447\u0451\u0442 \u0434\u043d\u044f \u00b7 ' + ydstr, '\u041e\u0442\u0447\u0451\u0442 \u0434\u043d\u044f \u00b7 ' + ydstr + ' (' + daily_title_models(sections) + ')', 1))
+    if 'ORB' in _ext: _xt.append("ORB: " + _sgn(_ext['ORB']) + format(abs(_ext['ORB']), '.2f') + "R (" + _sgn(_ext['ORB']) + format(abs(_ext['ORB']) * 0.2, '.2f') + "% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)")
+    if 'GOLD5' in _ext: _xt.append("GOLD5: " + _sgn(_ext['GOLD5']) + format(abs(_ext['GOLD5']), '.1f') + "R")
+    tg(build_daily_summary(ydstr, sections, total, _xt))
     did.append('summary')
     try:
         for w in ('A', 'C'):

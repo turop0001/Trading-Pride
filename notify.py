@@ -169,7 +169,8 @@ def build_tp_hit(symbol, direction, target_price, time_str, pct):
             f"{E_MONEY} Итог: {pct:+.1f}% депозита")
 
 
-MODEL_ICON = {'A': '🔹 ', 'C': '⚡ ', 'RNG': '⏺️ ', 'GOLD': '🔸 ', 'GOLD5': '🟡 ', 'ORB': '🔶 '}   # 02.12.2026: иконки моделей в отчёте дня
+MODEL_ICON = {}   # 15.12.2026: иконки моделей убраны — у всех заголовков один и тот же значок, смысловые смайлы только у результата сделки
+E_HEAD = '\U0001F539'   # 🔹 заголовок модели (одинаковый у всех)
 
 
 def daily_title_models(sections):
@@ -177,35 +178,42 @@ def daily_title_models(sections):
     return ' · '.join((l if l in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {l}') for l, _ls, _w in sections)
 
 
+def _one_line(l):
+    """«🔴 AUDUSD (▲ LONG)\n     ЗАКРЫТА - SL в 12:30 · −1.0R» -> «🔴 AUDUSD · LONG · ЗАКРЫТА - SL в 12:30 · −1.0R» (одна строка на сделку)."""
+    m = _re.match(r'^(\S+) (\S+) \((.*?)\)\n\s+(.*)$', str(l), _re.S)
+    if not m: return l
+    e, sym, d, note = m.groups()
+    d = d.replace('▲ ', '').replace('\U0001F53B ', '').strip()
+    note = note.replace('ЗАКРЫТА - ', '').replace('ЗАКРЫТА ', '')
+    return f"{e} {sym} · {d} · {note}"
+
+
 def build_daily_summary(date, sections, total_pct, extra=None):
-    """sections: список (window_label, [entry/skip-строки], [наблюдаем-строки на watch])."""
-    out = [f"{E_CHART} Отчёт дня · {date}\n"]
+    """15.12.2026: структура — заголовок, по блоку на модель (одинаковый значок 🔹), сделки по одной строке со смайлом результата,
+    внизу «Итог дня» отдельными строками. Тип C не показывается. sections: список (window_label, [строки], [наблюдаем])."""
+    out = [f"{E_CHART} Отчёт дня · {date}", ""]
+    traded_main = False
     for label, lines, watch in sections:
-        # 01.12.2026: кратко — если сделок не было, одна строка без списка инструментов; при сделках — только они
-        _nm = MODEL_ICON.get(label, '') + (label if label in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {label}')
-        _tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
-        if _tr:
-            out.append(f"{_nm}:")
-            out.extend(_tr)
+        if label == 'C': continue
+        nm = label if label in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {label}'
+        tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
+        if tr:
+            out.append(f"{E_HEAD} {nm}")
+            out.extend(_one_line(l) for l in tr)
+            if label not in ('ORB', 'GOLD5'): traded_main = True
         else:
-            out.append(f"{_nm}: сделок не было")
+            out.append(f"{E_HEAD} {nm} — сделок не было")
         if watch:
-            out.append(f"\n{E_EYES} Наблюдаем (без выноса):")
-            out.append(", ".join(watch))
+            out.append(f"{E_EYES} Наблюдаем (без выноса): " + ", ".join(watch))
         out.append("")
-    sign = '+' if total_pct > 0 else ('-' if total_pct < 0 else '')
-    # 11.12.2026: ORB и GOLD5 считаются отдельно (другой риск) — в итоге дня идут своими частями
-    _main_traded = any(('СКИП' not in l.upper() and 'нет данных' not in l) for _l, ls, _w in sections if _l not in ('ORB', 'GOLD5') for l in ls)
-    parts = []
+    sign = '+' if total_pct > 0 else ('−' if total_pct < 0 else '')
+    out.append(f"{E_TARGET} Итог дня")
     if round(total_pct, 1) == 0:
-        # 31.10.2026: нулевой итог — «Безубыток», если сделки были; если входов не было вообще — «сделок не было»
-        if _main_traded: parts.append("безубыток (0,0R)")
-        elif not extra: parts.append("сделок не было (0,0R)")
+        out.append("• Тип A / RNG / GOLD: " + ("безубыток (0,0R)" if traded_main else "сделок не было"))
     else:
-        parts.append(f"{sign}{abs(total_pct):.1f}R")
-    if extra and parts: parts[0] = "A/C/RNG/GOLD " + parts[0]
-    parts += list(extra or [])
-    out.append(f"{E_TARGET} Итог дня: " + " · ".join(parts))
+        out.append(f"• Тип A / RNG / GOLD: {sign}{abs(total_pct):.1f}R")
+    for x in (extra or []):
+        out.append(f"• {x}")
     return "\n".join(out)
 
 # --- Недельный отчёт (утверждён пользователем 06.10.2026): пятница 22:00 Рига, риск 1% на сделку, отдельно Тип A и C ---

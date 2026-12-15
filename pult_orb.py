@@ -98,6 +98,9 @@ def _day(sym, cfg, m5, t_m5, day, now_ts):
             elif hit_tp:
                 out['closed'] = dict(pos, res='TP', exit=pos['tp'], t_exit=t, r=ORB['M']); pos = None
     price = m5[min(i2, len(m5)) - 1][4] if i2 > i0 and now_ts >= tc else None
+    # 15.12.2026: советник закрывает позицию за 5 минут до конца сессии (15:55 Нью-Йорк / 17:25 Берлин) — берём открытие бара tc-300, а не закрытие последней свечи
+    _b5 = [b for b in m5[i0:i2] if b[0] == tc - 300]
+    if _b5 and now_ts >= tc: price = _b5[0][1]
     last = [b for b in m5 if b[0] <= now_ts + 300][-1:]
     cur = last[0][4] if last else None
     if pos is not None:
