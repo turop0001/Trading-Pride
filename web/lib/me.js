@@ -18,16 +18,25 @@ export async function tg(method, body) {
 export const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 export const send = (chat, text, extra) => tg('sendMessage', Object.assign({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }, extra || {}));
 
+let lastCfg = null;
+// 16.12.2026: раньше при любой ошибке GitHub (лимит запросов) конфиг считался пустым и личные сигналы тихо пропускались.
+// Теперь: свежий конфиг; при ошибке последний удачный; если и его нет, чат владельца из CP_OWNER_ID (флаг stale запрещает запись).
 export async function loadCfg() {
-  const { data, sha } = await readJson('me/bot.json', null, 'channel').catch(() => ({ data: null, sha: null }));
-  return { cfg: Object.assign({}, DEF, data || {}), sha };
+  try {
+    const { data, sha } = await readJson('me/bot.json', null, 'channel');
+    const cfg = Object.assign({}, DEF, data || {}); lastCfg = cfg;
+    return { cfg, sha };
+  } catch (e) {
+    const base = lastCfg || Object.assign({}, DEF, { chat: process.env.CP_OWNER_ID ? Number(process.env.CP_OWNER_ID) : null });
+    return { cfg: Object.assign({}, base), sha: null, stale: true };
+  }
 }
 export async function saveCfg(cfg, sha) {
   try { await writeJson('me/bot.json', cfg, sha, 'me bot', 'channel'); return true; } catch (e) { return false; }
 }
 export async function patchCfg(fn) {
   for (let i = 0; i < 3; i++) {
-    const { cfg, sha } = await loadCfg(); fn(cfg);
+    const { cfg, sha, stale } = await loadCfg(); if (stale) return null; fn(cfg);
     if (await saveCfg(cfg, sha)) return cfg;
   }
   return null;

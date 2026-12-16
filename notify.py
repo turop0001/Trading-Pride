@@ -376,15 +376,16 @@ def _mirror(text, photo_path=None):
             body['photo'] = base64.b64encode(open(photo_path, 'rb').read()).decode()
         site = os.environ.get('PULT_SITE', 'https://trading-pride-three.vercel.app')
         last = None
-        for att in (1, 2):   # 15.12.2026: таймаут 30 с и одна повторная попытка, ответ сервера пишем в лог
+        for att in (1, 2, 3):   # 16.12.2026: три попытки с паузой (лимит GitHub на стороне сайта бывает временным), ответ сервера в лог
             try:
                 req = urllib.request.Request(site + '/api/me/push', json.dumps(body).encode(), {'Content-Type': 'application/json', 'x-pult-key': key})
                 last = json.load(urllib.request.urlopen(req, timeout=30))
                 if last.get('ok'): return True
                 print('личный бот: ответ сервера', json.dumps(last, ensure_ascii=False)[:160])
-                break
+                import time as _t; _t.sleep(6)
             except Exception as e:
                 print('личный бот: попытка', att, 'не удалась:', str(e)[:80])
+                import time as _t; _t.sleep(6)
         return False
     except Exception as e:
         print('личный бот: не отправлено:', str(e)[:80])
@@ -421,8 +422,15 @@ def _basic_copy(tok, text='', photo=None):
         return False
 
 
+def _mirror_bg(text, photo_path=None):
+    """16.12.2026: личная копия уходит в фоне и после группы, чтобы повторы не задерживали сообщение в группу."""
+    import threading
+    t = threading.Thread(target=_mirror, args=(text, photo_path), daemon=False)
+    t.start()
+
+
 def send_telegram(text: str) -> bool:
-    _mirror(text)
+    _mirror_bg(text)
     tok = os.environ.get('TG_BOT_TOKEN', '')
     chat = os.environ.get('TG_CHAT_ID', '')
     thread_id = os.environ.get('TG_THREAD_ID') or None
@@ -461,7 +469,7 @@ if __name__ == '__main__':
 
 def send_telegram_photo(path: str, caption: str) -> bool:
     """Картинка + подпись одним сообщением (sendPhoto, подпись ≤ 1024). Те же TG_* настройки."""
-    _mirror(caption, path)
+    _mirror_bg(caption, path)
     import uuid
     tok = os.environ.get('TG_BOT_TOKEN', '')
     chat = os.environ.get('TG_CHAT_ID', '')

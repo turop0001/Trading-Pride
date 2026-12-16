@@ -57,7 +57,7 @@ def next_wake(riga, flags=None):
 
 
 GER_PLACEHOLDER = {'sym': 'GER40', 'window': 'A', 'line_status': 'skip', 'direction': '—',
-                   'note': 'СКИП (Тип A по GER40 отключён с 06.11; GER40 работает в окне C)', 'status_key': 'nodata',
+                   'note': 'Тип A по GER40 не торгуется (отключён с 06.11). GER40 торгуется Типом C в окне C (с 16:30 UTC+2) и по ORB: ордера выставляются после диапазона открытия, вход и итог приходят отдельными сообщениями', 'status_key': 'nodata',
                    'reasons': [], 'tg_note': 'СКИП'}
 
 
