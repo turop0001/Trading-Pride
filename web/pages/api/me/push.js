@@ -10,6 +10,7 @@ export default async function handler(req, res) {
   if (!keyOk(req)) return res.status(401).json({ ok: false });
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if (b.text) b.text = String(b.text).replace(/(\b\d{2}\.\d{2}(?:\.\d{2,4})?) (\d{1,2}:\d{2})\b/g, '$1 | $2');   // 16.12.2026: дата и время через « | » (только в личных ботах, группа и разбор сигналов не затронуты)
     // 15.12.2026: рассылка участникам идёт параллельно и не задерживает личное сообщение владельцу (раньше владелец ждал её и мог не успеть за таймаут)
     let fanP = Promise.resolve(0);
     if (!b.photo && !/^🔔 Тест/.test(String(b.text || ''))) { fanP = fanout(b).catch(() => 0); }   // 16.12.2026: участникам уходят ВСЕ сообщения группы «Сделки» (старт сессии, ордера, входы, итоги, отчёты); лоты — только к сигналам (b.sig)
