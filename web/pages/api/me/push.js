@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     // 15.12.2026: рассылка участникам идёт параллельно и не задерживает личное сообщение владельцу (раньше владелец ждал её и мог не успеть за таймаут)
     let fanP = Promise.resolve(0);
-    if (b.sig && !b.photo && b.kind !== 'report') { fanP = fanout(b).catch(() => 0); }
+    if (!b.photo && !/^🔔 Тест/.test(String(b.text || ''))) { fanP = fanout(b).catch(() => 0); }   // 16.12.2026: участникам уходят ВСЕ сообщения группы «Сделки» (старт сессии, ордера, входы, итоги, отчёты); лоты — только к сигналам (b.sig)
     const { cfg, stale } = await loadCfg();
     if (!cfg.chat) return res.status(200).json({ ok: false, skipped: 'not bound', stale: !!stale, fan: await fanP });   // 16.12.2026: ok:false, чтобы Python повторил и в логе была причина
     const kind = b.kind === 'report' ? 'reports' : 'signals';
