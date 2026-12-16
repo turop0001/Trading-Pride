@@ -380,7 +380,8 @@ def _mirror(text, photo_path=None):
             try:
                 req = urllib.request.Request(site + '/api/me/push', json.dumps(body).encode(), {'Content-Type': 'application/json', 'x-pult-key': key})
                 last = json.load(urllib.request.urlopen(req, timeout=30))
-                if last.get('ok'): return True
+                print('личный бот: ответ сервера', json.dumps(last, ensure_ascii=False)[:160])   # 16.12.2026: всегда пишем ответ (skipped/err/fan) для диагностики
+                if last.get('ok') and not last.get('skipped') and not last.get('err'): return True
                 print('личный бот: ответ сервера', json.dumps(last, ensure_ascii=False)[:160])
                 import time as _t; _t.sleep(6)
             except Exception as e:
