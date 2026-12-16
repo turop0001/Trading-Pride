@@ -43,7 +43,7 @@ def lots_block(lots):
 # ------------------------------------------------------------------ золото
 def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375):
     kind = 'BUY' if side == 'buy' else 'SELL'
-    return (f"{E_BELL} ЗОЛОТО · цена у уровня · {_dm(ts)} ({_tz()})\n\n"
+    return (f"{E_BELL} GOLD (120-H3) · цена у уровня · {_dm(ts)} ({_tz()})\n\n"
             f"{E_WATCH} XAUUSD — {kind} STOP {_p(level)} (до уровня {_p(dist)} $, цена {_p(price)})\n\n"
             f"Стоп: {_p(sl)}\n"
             f"{E_TARGET} Тейк 3R: {_p(tp)}\n"
@@ -53,7 +53,7 @@ def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375):
 
 def gold_entry(pos, lots, risk_pct=0.375):
     long = pos['side'] == 'long'
-    return (f"{E_BELL} ЗОЛОТО · ВХОД · {_dm(pos['t'])} ({_tz()})\n\n"
+    return (f"{E_BELL} GOLD (120-H3) · ВХОД · {_dm(pos['t'])} ({_tz()})\n\n"
             f"{E_ENTRY} XAUUSD ({DIR_LONG if long else DIR_SHORT}) — сработал {'BUY' if long else 'SELL'} STOP\n\n"
             f"Вход {_p(pos['entry'])}\n"
             f"Стоп: {_p(pos['sl'])}\n"
@@ -72,7 +72,7 @@ def gold_exit(c, risk_pct=0.375):
     r = c.get('r', 0)
     long = c['side'] == 'long'
     d = DIR_LONG if long else DIR_SHORT
-    head = f"{E_BELL} ЗОЛОТО · {'ТЕЙК' if tp else 'СТОП'} · {_dm(c['t_exit'])} ({_tz()})"
+    head = f"{E_BELL} GOLD (120-H3) · {'ТЕЙК' if tp else 'СТОП'} · {_dm(c['t_exit'])} ({_tz()})"
     return (f"{head}\n\n{'🟢' if tp else '🔴'} XAUUSD ({d}) — {'TP 🎯' if tp else 'SL'} по {_p(c['exit'])}\n"
             f"{'💰' if tp else '💸'} Итог: {_r(r)}R ({_r(r * risk_pct, 2)}% депозита)")
 

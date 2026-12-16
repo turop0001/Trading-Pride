@@ -335,7 +335,7 @@ def _sig_from_text(text):
     sys_ = model = None
     m = re.search(r'СИГНАЛ · тип ([AC])\b', head)
     if m: sys_ = m.group(1)
-    elif 'ЗОЛОТО · ВХОД' in head or 'ЗОЛОТО · цена у уровня' in head: sys_ = 'GOLD'
+    elif any(k in head for k in ('ЗОЛОТО · ВХОД','ЗОЛОТО · цена у уровня','GOLD (120-H3) · ВХОД','GOLD (120-H3) · цена у уровня')): sys_ = 'GOLD'
     elif 'RNG · ВХОД' in head: sys_ = 'RNG'
     elif 'ORB · ВХОД' in head: sys_ = 'ORB'
     elif 'ORB · ордера' in head:
@@ -350,7 +350,7 @@ def _sig_from_text(text):
         if m: sys_, model = 'GOLD5', m.group(1)
     if not sys_ or 'Вход' not in text: return None
     me = re.search(r'Вход (?:по лимитке )?(-?[\d.]+)', text); ms = re.search(r'Стоп: (-?[\d.]+)', text)
-    my = re.search(r'\b([A-Z]{2,7}\d{0,3}) \(', text)
+    my = re.search(r'\b([A-Z]{2,7}\d{0,3}) \(', text.split('\n', 1)[-1])   # без заголовка («GOLD (120-H3)» не символ)
     if not (me and ms and my): return None
     low = text.upper()
     side = 'sell' if ('SHORT' in low or 'SELL' in low.split('СТОП')[0]) else 'buy'
@@ -382,7 +382,7 @@ def _mirror(text, photo_path=None):
                 last = json.load(urllib.request.urlopen(req, timeout=30))
                 print('личный бот: ответ сервера', json.dumps(last, ensure_ascii=False)[:160])   # 16.12.2026: всегда пишем ответ (skipped/err/fan) для диагностики
                 if last.get('ok') and not last.get('skipped') and not last.get('err'): return True
-                print('личный бот: ответ сервера', json.dumps(last, ensure_ascii=False)[:160])
+                if last.get('skipped') == 'muted': return True   # уведомления этого типа выключены в кабинете — не ошибка
                 import time as _t; _t.sleep(6)
             except Exception as e:
                 print('личный бот: попытка', att, 'не удалась:', str(e)[:80])

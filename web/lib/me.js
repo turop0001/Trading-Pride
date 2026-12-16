@@ -21,10 +21,13 @@ export const send = (chat, text, extra) => tg('sendMessage', Object.assign({ cha
 let lastCfg = null;
 // 16.12.2026: раньше при любой ошибке GitHub (лимит запросов) конфиг считался пустым и личные сигналы тихо пропускались.
 // Теперь: свежий конфиг; при ошибке последний удачный; если и его нет, чат владельца из CP_OWNER_ID (флаг stale запрещает запись).
+let cfgAt = 0, cfgSha = null;
 export async function loadCfg() {
+  // 16.12.2026: кэш на 45 с — минутные опросы Пульта и сигналы больше не выбирают лимит GitHub API (из-за него личные сигналы тихо пропадали)
+  if (lastCfg && Date.now() - cfgAt < 45000 && !process.env.ME_NO_CACHE) return { cfg: Object.assign({}, lastCfg), sha: cfgSha };
   try {
     const { data, sha } = await readJson('me/bot.json', null, 'channel');
-    const cfg = Object.assign({}, DEF, data || {}); lastCfg = cfg;
+    const cfg = Object.assign({}, DEF, data || {}); lastCfg = cfg; cfgAt = Date.now(); cfgSha = sha;
     return { cfg, sha };
   } catch (e) {
     const base = lastCfg || Object.assign({}, DEF, { chat: process.env.CP_OWNER_ID ? Number(process.env.CP_OWNER_ID) : null });
@@ -47,7 +50,12 @@ export const dayKey = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, y
 export const money = (v, sign) => { const a = Math.abs(v); return (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + a.toLocaleString('en-US', { maximumFractionDigits: a >= 1000 ? 0 : 2 }); };
 export const pct = (v) => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(2) + '%';
 
+let allCache = null, allAt = 0;
 export async function loadAll() {
+  if (allCache && Date.now() - allAt < 40000) return allCache;
+  try { allCache = await loadAll0(); allAt = Date.now(); return allCache; } catch (e) { if (allCache) return allCache; throw e; }
+}
+async function loadAll0() {
   const [s, e] = await Promise.all([readBig('feed/cabinet.json', null, 'feed'), readBig('feed/cabinet_ea.json', null, 'feed')]);
   return { state: s.data && s.data.state, ea: (e.data && e.data.byLogin) || {} };
 }

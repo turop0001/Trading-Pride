@@ -29,13 +29,27 @@ async function mirror(path, branch, data, sha) {
   } catch (e) { /* зеркало не критично */ }
 }
 
+// 16.12.2026: экономия лимита GitHub (5000/ч на токен). Условные запросы (If-None-Match) с ответом 304 лимит не тратят;
+// копия файла хранится в памяти экземпляра. При ошибке лимита/500 отдаём последнюю сохранённую копию, а не падаем.
+const GC = {};
+const gkey = (path, branch) => (branch || '') + ':' + path;
+const hit = (c) => ({ data: JSON.parse(c.str), sha: c.sha }); // копия, чтобы правки вызывающего не портили кэш
+const stale = (e) => e && (e.status === 403 || e.status === 429 || e.status >= 500);
+
 export async function readJson(path, fallback, branch) {
   if (!process.env.GH_TOKEN) throw new Error('GH_TOKEN не задан в переменных окружения Vercel');
-  const r = await fetch(`https://api.github.com/repos/${repo()}/contents/${path}${branch ? `?ref=${branch}` : ''}`, { headers: hdr(), cache: 'no-store' });
+  const k = gkey(path, branch), c = GC[k];
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${repo()}/contents/${path}${branch ? `?ref=${branch}` : ''}`, { headers: { ...hdr(), ...(c && c.etag ? { 'If-None-Match': c.etag } : {}) }, cache: 'no-store' });
+  } catch (e) { if (c) return hit(c); throw e; }
+  if (r.status === 304 && c) return hit(c);
   if (r.status === 404) return { data: fallback, sha: null };
-  if (!r.ok) throw await ghErr(r);
+  if (!r.ok) { const e = await ghErr(r); if (c && stale(e)) return hit(c); throw e; }
   const j = await r.json();
-  return { data: JSON.parse(Buffer.from(j.content, j.encoding || 'base64').toString('utf-8')), sha: j.sha };
+  const data = JSON.parse(Buffer.from(j.content, j.encoding || 'base64').toString('utf-8'));
+  GC[k] = { etag: r.headers.get('etag'), str: JSON.stringify(data), sha: j.sha };
+  return { data, sha: j.sha };
 }
 
 export async function writeJson(path, data, sha, message, branch, compact) {
@@ -50,6 +64,7 @@ export async function writeJson(path, data, sha, message, branch, compact) {
   });
   if (!r.ok) throw await ghErr(r);
   const out = await r.json();
+  GC[gkey(path, branch)] = { etag: null, str: JSON.stringify(data), sha: out && out.content && out.content.sha };
   await mirror(path, branch, data, out && out.content && out.content.sha);
   return out;
 }
@@ -57,13 +72,25 @@ export async function writeJson(path, data, sha, message, branch, compact) {
 // Большой файл (>1 МБ) Contents API отдаёт без content — читаем «сырым» + sha отдельно.
 export async function readBig(path, fallback, branch) {
   const q = `https://api.github.com/repos/${repo()}/contents/${path}${branch ? `?ref=${branch}` : ''}`;
-  const m = await fetch(q, { headers: { ...hdr(), Accept: 'application/vnd.github.object+json' }, cache: 'no-store' });
+  const k = gkey(path, branch), c = GC[k];
+  let m;
+  try {
+    m = await fetch(q, { headers: { ...hdr(), Accept: 'application/vnd.github.object+json', ...(c && c.etag ? { 'If-None-Match': c.etag } : {}) }, cache: 'no-store' });
+  } catch (e) { if (c) return hit(c); throw e; }
+  if (m.status === 304 && c) return hit(c);
   if (m.status === 404) return { data: fallback, sha: null, missingRef: true };
-  if (!m.ok) throw await ghErr(m);
+  if (!m.ok) { const e = await ghErr(m); if (c && stale(e)) return hit(c); throw e; }
   const meta = await m.json();
-  const r = await fetch(q, { headers: { ...hdr(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
-  if (!r.ok) throw await ghErr(r);
-  return { data: JSON.parse(await r.text()), sha: meta.sha };
+  const etag = m.headers.get('etag');
+  let data;
+  if (meta.content && meta.encoding === 'base64') data = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf-8')); // файл до 1 МБ: один запрос вместо двух
+  else {
+    const r = await fetch(q, { headers: { ...hdr(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+    if (!r.ok) { const e = await ghErr(r); if (c && stale(e)) return hit(c); throw e; }
+    data = JSON.parse(await r.text());
+  }
+  GC[k] = { etag, str: JSON.stringify(data), sha: meta.sha };
+  return { data, sha: meta.sha };
 }
 
 export async function ensureBranch(branch) {
