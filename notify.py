@@ -81,17 +81,27 @@ import re as _re
 
 def _compact(lines):
     """15.12.2026: строки «НАБЛЮДАЕМ» и «СКИП» по нескольким инструментам сводим в одну строку через « | »:
-    «🟡 НАБЛЮДАЕМ: AUDUSD | NAS100 | US30». Остальные статусы (вынос, вход, закрыта и т.д.) остаются подробными."""
-    keep, groups, order = [], {}, []
+    «🟡 НАБЛЮДАЕМ: AUDUSD | NAS100 | US30».
+    17.12.2026: любые другие одинаковые статусы (например «ВЫНОС») тоже в одну запись через « | »:
+    «⚠️ AUDUSD (▲ LONG) | UK100 (▲ LONG) | NAS100 (🔻 SHORT)\n     ВЫНОС». Статусы с разными цифрами (вход, закрыта) остаются подробными."""
+    keep, groups, order, other, slots = [], {}, [], {}, {}
     for l in lines:
-        m = _re.match(r'^(\S+) (\S+) \((.*?)\)\n\s+(НАБЛЮДАЕМ|СКИП)\s*$', str(l))
+        m = _re.match(r'^(\S+) (\S+) \((.*?)\)\n\s+(.+?)\s*$', str(l), _re.S)
         if not m:
             keep.append(l); continue
         emo, sym, d, note = m.groups()
+        if note in ('НАБЛЮДАЕМ', 'СКИП'):
+            k = (emo, note)
+            if k not in groups:
+                groups[k] = []; order.append(k)
+            groups[k].append(sym if d.strip() in ('—', '-', '') else f"{sym} ({d})")
+            continue
         k = (emo, note)
-        if k not in groups:
-            groups[k] = []; order.append(k)
-        groups[k].append(sym if d.strip() in ('—', '-', '') else f"{sym} ({d})")
+        if k not in other:
+            other[k] = []; slots[k] = len(keep); keep.append(None)
+        other[k].append((l, sym if d.strip() in ('—', '-', '') else f"{sym} ({d})"))
+    for k, it in other.items():
+        keep[slots[k]] = it[0][0] if len(it) == 1 else f"{k[0]} " + " | ".join(x[1] for x in it) + f"\n     {k[1]}"
     out = [f"{emo} {note}: " + " | ".join(items) for (emo, note) in order for items in [groups[(emo, note)]]]
     return keep, out
 
