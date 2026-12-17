@@ -104,7 +104,7 @@ export async function fanout(b) {
     try {
       let t = esc(String(b.text || '').slice(0, 3500));
       // лоты не должны блокировать доставку: при ошибке или долгом расчёте (7 с) сигнал уходит без них
-      if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, await loadMine(uid, eaAll), { skipSys: ['GOLD5'] }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t += lb; } catch (e) { /* без лотов */ } }
+      if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, await loadMine(uid, eaAll)), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t += lb; } catch (e) { /* без лотов */ } }
       // сначала «TP | Кабинет» (если участник его запускал), запасной канал «TP | Менеджер»; при отказе форматирования, обычный текст
       const chans = u.kbot ? [tgK, tgM] : [tgM];
       if (!u.kbot) t += `\n\n📲 Личный кабинет и сигналы с лотами теперь в боте «TP | Кабинет»: открой t.me/${KB_USER()} и нажми Start.`;

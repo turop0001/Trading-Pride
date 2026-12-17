@@ -143,6 +143,21 @@ def events(res, prev_seen, silent):
             ev.append((f"F:be:{i}", N.gf_be(x)))
         if x['status'] == 'closed':
             ev.append((f"F:exit:{i}", N.gf_exit(x)))
+    # 17.12.2026: короткие статусы GOLD5 (FVG появилась / касание) — участникам без Пульта; группируем модели одной зоны в одно сообщение
+    zf = {}; zt = {}
+    for e in gf.get('events') or []:
+        if e['t'] < _now2 - 2 * 3600:
+            continue
+        if e['kind'] == 'fvg':
+            z = zf.setdefault(e['zid'], dict(tf=e['tf'], d=e['d'], bot=e['bot'], top=e['top'], t=e['t'], tags=[]))
+            z['tags'].append(e['tag'])
+        else:
+            z = zt.setdefault((e['zid'], e['t']), dict(tf=e['tf'], d=e['d'], bot=e['bot'], top=e['top'], t=e['t'], models=[]))
+            z['models'].append((e['tag'], e['model']))
+    for zid, z in zf.items():
+        ev.append((f"F:fvg:{zid}", N.gf_fvg(z)))
+    for (zid, tt), z in zt.items():
+        ev.append((f"F:touch:{zid}:{tt}", N.gf_touch(z)))
     out = []
     for key, txt in ev:
         if key in prev_seen:

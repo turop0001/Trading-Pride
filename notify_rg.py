@@ -207,6 +207,7 @@ def orb_exit(sym, c, risk_pct=0.2):
 _GF_WHY = {1: 'H4 FVG · касание · лимитка', 2: 'H4 FVG · слом структуры M5', 3: 'H4 FVG · только шорт · слом M5',
            4: 'H1 FVG · инверсия M15 · Нью-Йорк', 5: 'H4 FVG · инверсия M5'}
 _GF_CONF = {2: 'слом структуры M5', 3: 'слом структуры M5', 4: 'инверсия FVG на M15', 5: 'инверсия FVG на M5'}
+_GF_WAIT = {2: 'слом структуры M5', 3: 'слом структуры M5', 4: 'инверсию FVG на M15', 5: 'инверсию FVG на M5'}
 _GF_SC = (('Челлендж', 2.0), ('Funded', 1.0), ('Личный', 3.0))
 
 
@@ -259,3 +260,27 @@ def gf_exit(x):
     res = ' · '.join(f"{n} {_r(r * rk * m, 2)}%" for n, m in _GF_SC)
     return (f"{_gf_head(x, word, x['t_exit'])}\n\n{ico} XAUUSD ({_gf_dir(x)}) — {tail} по {_p(x['exit_px'])}\n"
             f"{'💰' if r > 0 else '💸' if r < 0 else '➖'} Итог: {_r(r, 1)}R ({res} депозита)")
+
+
+def _gf_tf(tf):
+    return 'H4' if tf == 14400 else 'H1'
+
+
+def gf_fvg(z):
+    """17.12.2026: короткий статус — появилась FVG, какие модели её ждут (z: tf, d, bot, top, t, tags)."""
+    tf = _gf_tf(z['tf'])
+    return (f"{_gf_head({'tag': 'FVG ' + tf}, 'зона', z['t'])}\n\n"
+            f"{E_WATCH} XAUUSD ({DIR_LONG if z['d'] == 1 else DIR_SHORT}) — FVG {tf} {_p(z['bot'])} – {_p(z['top'])}\n"
+            f"{' · '.join(z['tags'])}: ждём касания")
+
+
+def gf_touch(z):
+    """17.12.2026: короткий статус — касание FVG, чего именно ждём дальше (z: tf, d, bot, top, t, models)."""
+    tf = _gf_tf(z['tf'])
+    by = {}
+    for tag, mod in z['models']:
+        by.setdefault(_GF_WAIT.get(mod, 'подтверждение'), []).append(tag)
+    lines = '\n'.join(f"{' · '.join(t)} — ждём {c}" for c, t in by.items())
+    return (f"{_gf_head({'tag': 'FVG ' + tf}, 'касание', z['t'])}\n\n"
+            f"{E_WATCH} XAUUSD ({DIR_LONG if z['d'] == 1 else DIR_SHORT}) — цена коснулась FVG {tf} {_p(z['bot'])} – {_p(z['top'])}\n"
+            f"{lines}")

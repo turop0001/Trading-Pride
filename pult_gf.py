@@ -186,6 +186,7 @@ def simulate_srv(m5, h1=None, d1=None, models=(1, 2, 3, 4, 5)):
 
 
 def _simulate_srv(m5, h1, d1, models):
+    del _EV[:]
     if len(m5) < 50:
         return []
     h1rows = h1 if h1 else agg(m5, 3600)
@@ -206,6 +207,9 @@ def _atr_d1(D1, srv):
     day = srv - srv % 86400
     j = bisect.bisect_left(D1.t, day) - 1
     return D1.atr[j] if j >= 0 else 0.0
+
+
+_EV = []                  # 17.12.2026: события FVG для уведомлений (появление зоны / касание), заполняется при simulate
 
 
 def _run_model(m, m5, m5t, M15, m15t, H, D1):
@@ -279,6 +283,9 @@ def _run_model(m, m5, m5t, M15, m15t, H, D1):
                             x += 86400
                         fv.append(dict(d=d, bot=bot, top=top, ext=ext, atr=atr, size=size, of=of, tStart=ts, tEnd=e,
                                        k0=0, st=0, ord=None))
+                        if m != 1:
+                            _EV.append(dict(kind='fvg', model=m, tag=TAG[m], d=d, tf=P['tf'], bot=bot, top=top, t=ts,
+                                            zid='%d-%d-%d' % (P['tf'], ts, d)))
         # --- OnM5: касание по последней закрытой M5 свече
         b = m5[i - 1]
         for f in fv:
@@ -292,6 +299,8 @@ def _run_model(m, m5, m5t, M15, m15t, H, D1):
             if P['trig'] == 0:
                 _del_ord(f, out); f['st'] = 2; continue
             f['st'] = 1; f['k0'] = b[0] - b[0] % ltf_sec
+            _EV.append(dict(kind='touch', model=m, tag=TAG[m], d=f['d'], tf=P['tf'], bot=f['bot'], top=f['top'], t=b[0] + 300,
+                            zid='%d-%d-%d' % (P['tf'], f['tStart'], f['d'])))
         # --- OnLtf: подтверждение на младшем ТФ (при новой свече младшего ТФ)
         lb = T - T % ltf_sec
         lprev = m5t[i - 1] - m5t[i - 1] % ltf_sec
@@ -448,6 +457,7 @@ def run(feed, now_ts, keep_h=120):
             y = dict(x); y['fvg'] = list(y['fvg'])
             out.append(y)
     price = m5[-1][4]
-    return dict(ok=True, price=price, price_t=m5[-1][0] + 300, trades=out,
+    evs = [dict(e, t=utc_of(e['t'])) for e in _EV]
+    return dict(ok=True, price=price, price_t=m5[-1][0] + 300, trades=out, events=evs,
                 open=[x for x in out if x['status'] == 'open'], pending=[x for x in out if x['status'] == 'pending'],
                 closed=[x for x in out if x['status'] == 'closed'][-30:])
