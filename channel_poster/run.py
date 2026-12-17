@@ -75,6 +75,7 @@ def fetch(u):
     return out
 
 
+CARD_ONLY_CATS = {'news', 'smart', 'motiv', 'story', 'edu', 'analysis'}   # эти рубрики идут с нашей иллюстрацией (card_art), а не со стоковым фото; гифки для humor остаются
 POOL_OF = {'news': ['news', 'analysis'], 'humor': ['humor', 'smart'], 'smart': ['smart', 'edu', 'analysis'], 'motiv': ['edu', 'smart', 'analysis'], 'story': ['analysis', 'edu', 'smart'], 'trade': ['analysis']}
 WIN_H = {'news': 36, 'analysis': 72, 'edu': 24 * 10, 'humor': 24 * 10, 'smart': 24 * 10}   # окно давности (часы) по рубрике канала
 
@@ -1109,7 +1110,7 @@ def main():
                     r = send_photo(OWNER, png, html_text(p['text']), kb)
                     drafts[did]['photo'] = r['result']['photo'][-1]['file_id']; drafts[did]['kind'] = 'photo'; drafts[did]['tkey'] = p['tpick']['key']; drafts[did]['tframe'] = fr0; tdone = True
                 except Exception as e: print('! скрин сделки не вышел, делаю карточку:', repr(e)[:150])
-            got = None if tdone else find_media(p.get('media'), p['cat'], used)
+            got = None if (tdone or p['cat'] in CARD_ONLY_CATS) else find_media(p.get('media'), p['cat'], used)
             if got:
                 try:
                     drafts[did]['photo'] = send_url_media(OWNER, got[0], got[1], html_text(p['text']), kb); drafts[did]['kind'] = got[0]; drafts[did]['murl'] = got[1]; used.add(got[1])
