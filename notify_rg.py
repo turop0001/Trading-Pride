@@ -215,8 +215,11 @@ def _gf_risk(base):
     return ' · '.join(f"{n} {base * k:g}%" for n, k in _GF_SC)
 
 
-def _gf_head(x, what, ts):
-    return f"{E_BELL} GOLD5 · {x['tag']} · {what} · {_dm(ts)} ({_tz()})"
+def _gf_head(x, what, ts, sub=None):
+    """18.12.2026: модель(и) в скобках рядом с GOLD5: «GOLD5 (M3) · ВХОД · дата»; для FVG-статусов sub = 'FVG H1'."""
+    ms = x.get('tags') or [x['tag']]
+    mid = f" · {sub}" if sub else ''
+    return f"{E_BELL} GOLD5 ({' · '.join(ms)}){mid} · {what} · {_dm(ts)} ({_tz()})"
 
 
 def _gf_dir(x):
@@ -269,9 +272,9 @@ def _gf_tf(tf):
 def gf_fvg(z):
     """17.12.2026: короткий статус — появилась FVG, какие модели её ждут (z: tf, d, bot, top, t, tags)."""
     tf = _gf_tf(z['tf'])
-    return (f"{_gf_head({'tag': 'FVG ' + tf}, 'зона', z['t'])}\n\n"
+    return (f"{_gf_head({'tags': z['tags']}, 'зона', z['t'], 'FVG ' + tf)}\n\n"
             f"{E_WATCH} XAUUSD ({DIR_LONG if z['d'] == 1 else DIR_SHORT}) — FVG {tf} {_p(z['bot'])} – {_p(z['top'])}\n"
-            f"{' · '.join(z['tags'])}: ждём касания")
+            f"Ждём касания")
 
 
 def gf_touch(z):
@@ -280,7 +283,9 @@ def gf_touch(z):
     by = {}
     for tag, mod in z['models']:
         by.setdefault(_GF_WAIT.get(mod, 'подтверждение'), []).append(tag)
-    lines = '\n'.join(f"{' · '.join(t)} — ждём {c}" for c, t in by.items())
-    return (f"{_gf_head({'tag': 'FVG ' + tf}, 'касание', z['t'])}\n\n"
+    tags = [t for ts_ in by.values() for t in ts_]
+    lines = (f"Ждём {next(iter(by))}" if len(by) == 1 else
+             '\n'.join(f"{' · '.join(t)} — ждём {c}" for c, t in by.items()))
+    return (f"{_gf_head({'tags': tags}, 'касание', z['t'], 'FVG ' + tf)}\n\n"
             f"{E_WATCH} XAUUSD ({DIR_LONG if z['d'] == 1 else DIR_SHORT}) — цена коснулась FVG {tf} {_p(z['bot'])} – {_p(z['top'])}\n"
             f"{lines}")

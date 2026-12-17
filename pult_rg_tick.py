@@ -149,6 +149,10 @@ def events(res, prev_seen, silent):
     for e in gf.get('events') or []:
         if e['t'] < _now2 - 2 * 3600:
             continue
+        # 18.12.2026: вне сессии модели статусы FVG/касание не шлём (новых входов уже не будет)
+        import pult_gf as _GF
+        if not _GF.in_sess(_GF.PRESET[e['model']]['sess'], e['t']):
+            continue
         if e['kind'] == 'fvg':
             z = zf.setdefault(e['zid'], dict(tf=e['tf'], d=e['d'], bot=e['bot'], top=e['top'], t=e['t'], tags=[]))
             z['tags'].append(e['tag'])
