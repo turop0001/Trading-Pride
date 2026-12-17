@@ -33,8 +33,9 @@ def _hot_reload():
     if bad:                                  # конфликт состояния при pop: берём свою (stash) версию
         for f in bad: sh('git', 'checkout', '--theirs', '--', f)
         sh('git', 'reset', '-q'); sh('git', 'stash', 'drop', '-q')
-    import pult_ctx, pult_s1, pult_rules, state_sync
-    for mod in (pult_ctx, pult_s1, pult_rules, state_sync, lc, pult_tick):
+    # 17.12.2026: раньше notify (тексты сообщений) не перезагружался — правки формата доходили только после перезапуска цикла; теперь перезагружаем и его
+    import notify, notify_rg, pult_real, pult_ctx, pult_s1, pult_rules, state_sync
+    for mod in (notify, notify_rg, pult_real, pult_ctx, pult_s1, pult_rules, state_sync, lc, pult_tick):
         try: importlib.reload(mod)
         except Exception as e: print('reload failed', mod.__name__, e)
     print('code reloaded', ch)
