@@ -116,7 +116,14 @@ def build_html(cat, card, alt=0):
     avail = 1350 - used - bh - 16 * nb + 90
     if cs and avail >= 170 and not nr:
         ch_h = min(430, avail - 70); cap = E(card.get('chart_cap') or '')
-        chart = '<div class="gc chart">%s%s</div>' % (('<div class="cap">%s</div>' % cap) if cap else '', _candles_svg(cs, 940, int(ch_h), T, deco))
+        svg = ''
+        if deco and ch_h >= 380:  # 16.12.2026: тематическая иллюстрация вместо случайных свечей (card_art.py); при нехватке места остаются свечи
+            try:
+                import card_art
+                svg = card_art.art_svg(cat, card, T, seed=title + str(alt))[0]
+            except Exception as e:
+                print('card_art:', str(e)[:100]); svg = ''
+        chart = '<div class="gc chart">%s%s</div>' % (('<div class="cap">%s</div>' % cap) if cap else '', svg or _candles_svg(cs, 940, int(ch_h), T, deco))
     day = E(str(card.get('day_label') or ''))
     serif = ''
     css = '''
