@@ -529,5 +529,23 @@
 "m5": "trade_shots/540359043_193332541_m5.png",
 "h1": "trade_shots/540359043_193332541_h1.png",
 "json": "trade_shots/540359043_193332541.json"
+},
+"27029563_648323422": {
+"sym": "XAUUSD",
+"sys": "GOLD5 M4",
+"tc": 1797454500,
+"v": 2,
+"m5": "trade_shots/27029563_648323422_m5.png",
+"h1": "trade_shots/27029563_648323422_h1.png",
+"json": "trade_shots/27029563_648323422.json"
+},
+"540359043_193272116": {
+"sym": "XAUUSD",
+"sys": "GOLD5 M4",
+"tc": 1797454500,
+"v": 2,
+"m5": "trade_shots/540359043_193272116_m5.png",
+"h1": "trade_shots/540359043_193272116_h1.png",
+"json": "trade_shots/540359043_193272116.json"
 }
 }
