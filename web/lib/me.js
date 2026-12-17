@@ -62,7 +62,7 @@ export function sysFromMagic(mg, cm) {
   if (/^GD\b|^GD\d|^GD_/i.test(cm)) return 'GOLD'; if (/RNG/i.test(cm)) return 'RNG'; if (/GRID/i.test(cm)) return 'Другое';
   if (/GOLD|XAU/i.test(cm)) return 'GOLD'; if (/\bC\b|_C|TypeC/i.test(cm)) return 'C'; if (/\bA\b|_A|TypeA/i.test(cm)) return 'A'; return '';
 }
-export const sysLabel = (s) => (s === 'A' || s === 'C' ? 'Тип ' + s : s);
+export const sysLabel = (s) => (s === 'A' || s === 'C' ? 'Тип ' + s : String(s).replace(/^(GOLD5) (M[1-5])$/, '$1 ($2)'));
 export function dtLabel(ms) {
   const d = new Date(ms); const f = (o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: TZ }, o)).format(d);
   let z = 'UTC+2'; try { z = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(d).find((x) => x.type === 'timeZoneName').value.replace('GMT', 'UTC'); } catch (e) { /* UTC+2 */ }
