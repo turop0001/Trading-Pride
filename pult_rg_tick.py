@@ -128,7 +128,8 @@ def events(res, prev_seen, silent):
         if p:
             ev.append((f"O:entry:{sym}:{d['day']}", N.orb_entry(sym, p)))
         if d.get('closed'):
-            ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, d['closed'])))
+            import pult_real as _PR
+            ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, _PR.apply_real(sym, d['closed']))))
     gf = res.get('gf') or {}
     _now2 = int(res.get('upd') or time.time())
     for x in gf.get('trades') or []:

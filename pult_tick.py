@@ -644,36 +644,16 @@ def _risk_pct_for(win, sym=None):
 
 
 
-_REAL_EA = {}
 def _real_orb(ystr, sym):
-    """15.12.2026: реальный результат ORB в R по сделке советника (feed/cabinet_ea.json), а не расчёт Пульта по свечам: Пульт и советник закрывают
-    сессию по разной цене. R = направление * (закрытие - вход) / |вход - стоп|. None — реальной сделки нет (останется расчёт Пульта)."""
-    import json, os, urllib.request, datetime as _d, zoneinfo
-    canon = {'US100': 'NAS100', 'NAS100': 'NAS100', 'USTEC': 'NAS100', 'DAX40': 'GER40', 'GER40': 'GER40'}
-    try:
-        if 'd' not in _REAL_EA:
-            h = {'Accept': 'application/vnd.github.raw', 'User-Agent': 'pult'}
-            tok = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
-            if tok: h['Authorization'] = f'Bearer {tok}'
-            _REAL_EA['d'] = json.load(urllib.request.urlopen(urllib.request.Request(lc.FEED_URL.format('cabinet_ea'), headers=h), timeout=20))
-        tz = zoneinfo.ZoneInfo('Europe/Riga')
-        by = (_REAL_EA['d'] or {}).get('byLogin') or {}
-        for login in ('540345427', '27024234', '540359043', '27029563'):   # сначала основной счёт челленджа
-            for t in (by.get(login) or {}).get('trades') or []:
-                if not (t.get('magic') == 26120501 or str(t.get('comment', '')).upper().startswith('ORB')): continue
-                if canon.get(str(t.get('sym', '')).upper()) != canon.get(str(sym).upper()): continue
-                if _d.datetime.fromtimestamp(int(t['tc']), tz).strftime('%Y-%m-%d') != ystr: continue
-                risk = abs(float(t['open']) - float(t['sl']))
-                if risk <= 0: continue
-                sg = 1 if t['side'] == 'buy' else -1
-                return round(sg * (float(t['close']) - float(t['open'])) / risk, 2)
-    except Exception as e:
-        print('real orb failed:', e)
-    return None
+    """Реальный результат ORB в R по сделке советника (см. pult_real); None, если реальной сделки нет."""
+    import pult_real
+    t = pult_real.real_orb_trade(ystr, sym)
+    return t['r'] if t else None
+
 
 def _day_report(state, yday, tg, did):
     """11.12.2026: единый отчёт дня за прошедший день (шлётся в 00:00 UTC+2/UTC+3, когда закрыты все системы, включая ORB NAS100 в 23:00).
-    Тип A, Тип C, RNG, GOLD, ORB — всегда; GOLD5 — только если были сделки (модель M1–M5 в скобках)."""
+    Тип A, RNG, GOLD (120-H3), GOLD5, ORB — всегда (GOLD5 без сделок: «сделок не было»); ORB — по реальным сделкам счёта."""
     ystr = yday.strftime('%Y-%m-%d'); ydstr = yday.strftime('%d.%m.%Y')
     sections, total = [], 0.0
     had = False
@@ -703,8 +683,9 @@ def _day_report(state, yday, tg, did):
                 if _x.get('type') == _typ and _x.get('date_exit') == ystr:
                     _r = float(_x.get('r') or 0)
                     if _typ == 'O':
-                        _rr_ = _real_orb(ystr, _x.get('symbol'))
-                        if _rr_ is not None: _r = _rr_
+                        import pult_real as _PR
+                        _rt_ = _PR.real_orb_trade(ystr, _x.get('symbol'))
+                        if _rt_: _r = _rt_['r']; _x = dict(_x, res=_rt_['res'])
                     _k += 1; _sub += _r; had = True
                     _res = str(_x.get('res') or '')
                     if _typ == 'F':
@@ -724,8 +705,6 @@ def _day_report(state, yday, tg, did):
             elif _typ == 'R':
                 for _sy, _rr in (_rg.get('rng') or {}).items():
                     if (_rr or {}).get('pos'): _ls.append(f'\U0001F7E1 {_sy} \u2014 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
-            if _typ == 'F' and not _ls:
-                continue          # GOLD5 \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0431\u044b\u043b\u0438 \u0441\u0434\u0435\u043b\u043a\u0438
             sections.append((_nm, _ls, []))
     except Exception as e:
         print('rg summary failed:', e)

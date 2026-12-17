@@ -193,11 +193,12 @@ def build_tp_hit(symbol, direction, target_price, time_str, pct):
 
 MODEL_ICON = {}   # 15.12.2026: иконки моделей убраны — у всех заголовков один и тот же значок, смысловые смайлы только у результата сделки
 E_HEAD = '\U0001F539'   # 🔹 заголовок модели (одинаковый у всех)
+_NM = {'GOLD': 'GOLD (120-H3)'}   # 17.12.2026: старое золото в отчётах называется GOLD (120-H3)
 
 
 def daily_title_models(sections):
     """Подпись к заголовку отчёта дня по фактически вошедшим моделям: «Тип A · RNG · GOLD»."""
-    return ' · '.join((l if l in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {l}') for l, _ls, _w in sections)
+    return ' · '.join((_NM.get(l, l) if l in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {l}') for l, _ls, _w in sections)
 
 
 def _one_line(l):
@@ -217,7 +218,7 @@ def build_daily_summary(date, sections, total_pct, extra=None):
     traded_main = False
     for label, lines, watch in sections:
         if label == 'C': continue
-        nm = label if label in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {label}'
+        nm = _NM.get(label, label) if label in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {label}'
         tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
         if tr:
             out.append(f"{E_HEAD} {nm}")
@@ -231,11 +232,13 @@ def build_daily_summary(date, sections, total_pct, extra=None):
     sign = '+' if total_pct > 0 else ('−' if total_pct < 0 else '')
     out.append(f"{E_TARGET} Итог дня")
     if round(total_pct, 1) == 0:
-        out.append("• Тип A / RNG / GOLD: " + ("безубыток (0,0R)" if traded_main else "сделок не было"))
+        out.append("• Тип A / RNG / GOLD (120-H3): " + ("безубыток (0,0R)" if traded_main else "сделок не было"))
     else:
-        out.append(f"• Тип A / RNG / GOLD: {sign}{abs(total_pct):.1f}R")
+        out.append(f"• Тип A / RNG / GOLD (120-H3): {sign}{abs(total_pct):.1f}R")
     for x in (extra or []):
         out.append(f"• {x}")
+    if not any(str(x).startswith('GOLD5') for x in (extra or [])):
+        out.append("• GOLD5: сделок не было")
     return "\n".join(out)
 
 # --- Недельный отчёт (утверждён пользователем 06.10.2026): пятница 22:00 Рига, риск 1% на сделку, отдельно Тип A и C ---
