@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan: await fanP });
     let text = String(b.text || '').slice(0, 3500); let mode = {};
     if (b.sig && !b.photo && cfg.lots !== false) {
-      try { const lb = await Promise.race([lotsBlock(b.sig, cfg), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = esc(text) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
+      try { const lb = await Promise.race([lotsBlock(b.sig, cfg), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = esc(text.replace(/^[^\n]{0,4}Риск:\s*Челлендж[^\n]*\n?/m, '').trimEnd()) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
     }
     if (b.photo) {
       const fd = new FormData();
