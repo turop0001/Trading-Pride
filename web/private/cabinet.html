@@ -727,11 +727,12 @@ function nextAct(a,m){
 }
 
 /* ============ загрузка / сохранение ============ */
+function tzLbl(ms){try{const v=new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"shortOffset"}).formatToParts(ms).find(x=>x.type==="timeZoneName").value;return v.replace("GMT","UTC")}catch(e){return"UTC+2"}}
 function setSync(){/* статус только про связь с MT5; ошибки хранилища/сети пользователю не показываем */
  const e=$("#sync");if(!e)return;const d=e.parentNode.querySelector("i");
  const L=((S&&S.accounts)||[]).filter(a=>a.login).map(a=>EA.byLogin&&EA.byLogin[String(a.login)]).filter(Boolean);
  let t="MT5 не подключён",c="",bg="";
- if(L.length){const ts=Math.max(...L.map(x=>+x.ts||0)),fr=(Date.now()/1000-ts)<600,hm=dfmt(ts*1000,true).slice(-5);
+ if(L.length){const ts=Math.max(...L.map(x=>+x.ts||0)),fr=(Date.now()/1000-ts)<600,hm=dfmt(ts*1000,true).slice(-5)+" ("+tzLbl(ts*1000)+")";
   if(fr){t="MT5 активно · проверка "+hm}else{t="MT5 нет связи · последняя "+hm;c="var(--red,#ef4444)";bg=c}}
  e.textContent=t;e.style.color=c;e.style.fontWeight=c?"700":"";if(d)d.style.background=bg}
 setInterval(()=>{try{setSync()}catch(_){}},30000);
