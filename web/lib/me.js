@@ -126,7 +126,7 @@ export async function onEa(login, prev, rec) {
   const msgs = []; let dirty = false;
   if (cfg.deals) for (const t of fresh) {
     const net = t.profit + (t.comm || 0) + (t.swap || 0);
-    msgs.push(`${net > 0.005 ? '🟢' : net < -0.005 ? '🔴' : '🟤'} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net, true)}</b> (${pct(net / (acc.bal - acc.pnl) * 100)})\n<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>\n${esc([sysLabel(sysFromMagic(t.magic, t.comment)), dtLabel(t.tc * 1000)].filter(Boolean).join(' · '))}`);
+    msgs.push(`🛎️ ${esc([sysLabel(sysFromMagic(t.magic, t.comment)), dtLabel(t.tc * 1000)].filter(Boolean).join(' · '))}\n\n${net > 0.005 ? '🟢' : net < -0.005 ? '🔴' : '🟤'} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net, true)}</b> (${pct(net / (acc.bal - acc.pnl) * 100)})\n<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>`);
   }
   if (cfg.guard && acc.prop) {
     const tk = dayKey(now); const S = cfg.sent || (cfg.sent = {});

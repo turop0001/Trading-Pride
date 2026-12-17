@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   try {
     const msgs = cleanMsgs(req.body && req.body.messages);
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user') { res.status(400).json({ error: 'bad' }); return; }
-    const a = await askClaude(ELENA_SYS, msgs, 500);
+    const a = await askClaude(ELENA_SYS, msgs, 350);
     if (a.error) { res.status(200).json({ error: a.error }); return; }
     const { reply: txt, actions } = a;
     // Карточки в рабочую группу: эскалация -> Срочное, готов оплатить -> Клиенты. Ошибки не мешают ответу.
