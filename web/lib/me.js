@@ -47,6 +47,27 @@ export async function patchCfg(fn) {
 
 const TZ = 'Europe/Riga';
 export const dayKey = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+// 17.12.2026: система по магику/комментарию сделки (то же правило, что sysFromMagic в кабинете) и время закрытия «17.12 | 17:50 (UTC+2)»
+export function sysFromMagic(mg, cm) {
+  mg = +mg || 0; cm = String(cm || '');
+  if (mg === 770083) return /PTC/.test(cm) ? 'C' : 'A';
+  if (mg === 770082 || mg === 770077) return 'C';
+  if (mg === 771001) return 'RNG';
+  if (mg >= 26120931 && mg <= 26120935) return 'GOLD5 M' + (mg - 26120930);
+  if (mg === 26112602) return 'GOLD';
+  if (mg === 26120501) return 'ORB';
+  if (mg >= 880700 && mg <= 880799) return 'Другое';
+  if (/^PTAN?2?\b|^PTA2|^PTAN/.test(cm)) return 'A'; if (/^PTC/.test(cm)) return 'C'; if (/^ORB/i.test(cm)) return 'ORB';
+  { const q = cm.match(/^GFVG\s?([1-5])|GOLD\s?5\s?M?([1-5])/i); if (q) return 'GOLD5 M' + (q[1] || q[2]); if (/^GFVG|GOLD\s?5/i.test(cm)) return 'GOLD5'; }
+  if (/^GD\b|^GD\d|^GD_/i.test(cm)) return 'GOLD'; if (/RNG/i.test(cm)) return 'RNG'; if (/GRID/i.test(cm)) return 'Другое';
+  if (/GOLD|XAU/i.test(cm)) return 'GOLD'; if (/\bC\b|_C|TypeC/i.test(cm)) return 'C'; if (/\bA\b|_A|TypeA/i.test(cm)) return 'A'; return '';
+}
+export const sysLabel = (s) => (s === 'A' || s === 'C' ? 'Тип ' + s : s);
+export function dtLabel(ms) {
+  const d = new Date(ms); const f = (o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: TZ }, o)).format(d);
+  let z = 'UTC+2'; try { z = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(d).find((x) => x.type === 'timeZoneName').value.replace('GMT', 'UTC'); } catch (e) { /* UTC+2 */ }
+  return f({ day: '2-digit', month: '2-digit' }).replace('/', '.') + ' | ' + f({ hour: '2-digit', minute: '2-digit', hour12: false }) + ' (' + z + ')';
+}
 export const money = (v, sign) => { const a = Math.abs(v); return (v < 0 ? '−' : sign && v > 0 ? '+' : '') + '$' + a.toLocaleString('en-US', { maximumFractionDigits: a >= 1000 ? 0 : 2 }); };
 export const pct = (v) => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(2) + '%';
 
@@ -105,7 +126,7 @@ export async function onEa(login, prev, rec) {
   const msgs = []; let dirty = false;
   if (cfg.deals) for (const t of fresh) {
     const net = t.profit + (t.comm || 0) + (t.swap || 0);
-    msgs.push(`${net > 0.005 ? '🟢' : net < -0.005 ? '🔴' : '🟤'} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net, true)}</b> (${pct(net / (acc.bal - acc.pnl) * 100)})\n<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>`);
+    msgs.push(`${net > 0.005 ? '🟢' : net < -0.005 ? '🔴' : '🟤'} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net, true)}</b> (${pct(net / (acc.bal - acc.pnl) * 100)})\n<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>\n${esc([sysLabel(sysFromMagic(t.magic, t.comment)), dtLabel(t.tc * 1000)].filter(Boolean).join(' · '))}`);
   }
   if (cfg.guard && acc.prop) {
     const tk = dayKey(now); const S = cfg.sent || (cfg.sent = {});

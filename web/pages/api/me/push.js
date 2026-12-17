@@ -16,6 +16,8 @@ export default async function handler(req, res) {
     if (!b.photo && !/^🔔 Тест/.test(String(b.text || ''))) { fanP = fanout(b).catch(() => 0); }   // 16.12.2026: участникам уходят ВСЕ сообщения группы «Сделки» (старт сессии, ордера, входы, итоги, отчёты); лоты — только к сигналам (b.sig)
     const { cfg, stale } = await loadCfg();
     if (!cfg.chat) return res.status(200).json({ ok: false, skipped: 'not bound', stale: !!stale, fan: await fanP });   // 16.12.2026: ok:false, чтобы Python повторил и в логе была причина
+    // 17.12.2026: результаты сделок (СТОП / ТЕЙК / ИТОГ) в личный бот владельца не копируем: закрытые сделки приходят отдельно по данным счетов (с лотами, счётом, системой и временем)
+    if (!b.photo && /^[^\n]*·\s*(СТОП|ТЕЙК|ИТОГ)\s*·/.test(String(b.text || ''))) return res.status(200).json({ ok: true, skipped: 'muted', why: 'result', fan: await fanP });
     const kind = b.kind === 'report' ? 'reports' : 'signals';
     if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan: await fanP });
     let text = String(b.text || '').slice(0, 3500); let mode = {};
