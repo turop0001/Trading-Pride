@@ -11,7 +11,7 @@ body{width:1080px;height:1350px;background:radial-gradient(900px 500px at 15% -5
 .ttl{text-align:right}
 .ttl small{display:block;font-size:20px;letter-spacing:6px;color:var(--mut);text-transform:uppercase}
 .ttl h1{font-size:64px;font-weight:700;letter-spacing:1px;line-height:1.05;background:linear-gradient(180deg,#fff,#aab4c6);-webkit-background-clip:text;color:transparent}
-.ttl .d{margin-top:6px;font-size:26px;color:var(--gold)}
+.scope{display:inline-block;margin-top:10px;padding:6px 20px;border-radius:24px;border:1px solid var(--gold);color:var(--gold);font-size:22px;letter-spacing:3px;text-transform:uppercase;font-weight:700}.ttl .d{margin-top:6px;font-size:26px;color:var(--gold)}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:10px}
 .k{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:14px 20px}
 .k small{display:block;font-size:19px;color:var(--mut);letter-spacing:.5px}
@@ -83,7 +83,7 @@ body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:
 .hd .hF{color:#ffd86b;background:rgba(255,216,107,.1);border:1px solid rgba(255,216,107,.4)}.cell.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.cell.F .n b{color:#ffd86b}.ig.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.ig.F b{color:#ffd86b}.ig.F span{background:rgba(255,216,107,.14);border:1px solid rgba(255,216,107,.4)}.ty.F{border:1px solid rgba(255,216,107,.45);background:linear-gradient(120deg,rgba(255,216,107,.12),#0d1118 70%)}.hd .h{font-size:20px}body.w3 .p{font-size:17px;padding:4px 8px}.cell{padding:6px 8px}
 </style></head><body>
 <div class="top"><div class="brand"><img src="{{ASSETS}}/logo.png"></div>
-<div class="ttl"><small id="t_small"></small><h1 id="t_h1"></h1><div class="d" id="t_d"></div></div></div>
+<div class="ttl"><small id="t_small"></small><h1 id="t_h1"></h1><div class="d" id="t_d"></div><div class="scope" id="t_scope" style="display:none"></div></div></div>
 <div class="kpis" id="kpis"></div>
 <div class="sec"><span id="t_sec"></span></div>
 <div class="gl"><div></div><i style="grid-column:span 1">Тип A</i><i style="grid-column:span 4">RNG / GOLD / GOLD5 / ORB</i><div></div></div>
@@ -98,7 +98,7 @@ const $=i=>document.getElementById(i);
 const pc=x=>{const a=Math.abs(x);const t=Math.abs(a-Math.round(a))<0.05?String(Math.round(a)):a.toFixed(1);return (x>0.04?'+':x<-0.04?'\u2212':'')+t+'%'};
 const cl=x=>x>=0.05?'pos':x<=-0.05?'neg':'';
 const w=n=>{const m=n%100,k=n%10;return (m>=11&&m<=14)?'сигналов':k===1?'сигнал':(k>=2&&k<=4?'сигнала':'сигналов')};
-$('t_small').textContent=D.small;$('t_h1').textContent=D.h1;$('t_d').textContent=D.dates;$('t_sec').textContent=D.sec;$('t_col').textContent=D.col;$('f_l').textContent='Trading Pride \u00b7 '+D.dates;
+if(D.scope){$('t_scope').textContent=D.scope;$('t_scope').style.display='inline-block'}$('t_small').textContent=D.small;$('t_h1').textContent=D.h1;$('t_d').textContent=D.dates;$('t_sec').textContent=D.sec;$('t_col').textContent=D.col;$('f_l').textContent='Trading Pride \u00b7 '+D.dates;
 const T=D.total;
 $('kpis').innerHTML=`<div class="k"><small>Всего сигналов</small><b>${T.n}</b></div><div class="k g"><small>Прибыльных (TP)</small><b>${T.tp}</b></div><div class="k r"><small>Стопов (SL)</small><b>${T.sl}</b></div><div class="k"><small>WR</small><b>${T.n?T.wr+'%':'\u2014'}</b></div>`;
 const pill=o=>o[0]==='TP'?`<span class="p tp">TP ${pc(o[1])}</span>`:o[0]==='SL'?`<span class="p sl">SL ${pc(o[1])}</span>`:`<span class="p no" style="border-style:solid">БУ 0%</span>`;

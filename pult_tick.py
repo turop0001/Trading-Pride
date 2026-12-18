@@ -965,8 +965,10 @@ def main(send=True):
                 if send:   # 08.10.2026: картинка + текст ОДНИМ сообщением (при сбое картинки — обычный текст, как раньше)
                     import report_image as _ri
                     _wtxt = build_weekly(mon_, fri_, items_)   # 10.10.2026: в подписи только заголовок (две строки), остальное — на картинке; при сбое картинки уйдёт полный текст
-                    _ri.send_report(_wtxt, _ri.week_data(mon_, fri_, items_), 'weekly', caption=_ri.weekly_caption(_ri.week_data(mon_, fri_, items_)))
-                    _ri.send_personal_weekly(mon_, fri_)   # 20.12.2026: каждому участнику его неделя из кабинета
+                    _own = 0
+                    try: _own = _ri.send_personal_weekly(mon_, fri_, items_)   # 20.12.2026: участникам их неделя из кабинета; владельцу полный отчёт по типам счетов
+                    except Exception as _e1: print('personal weekly:', str(_e1)[:100])
+                    if not _own: _ri.send_report(_wtxt, _ri.week_data(mon_, fri_, items_), 'weekly', caption=_ri.weekly_caption(_ri.week_data(mon_, fri_, items_)))   # запасной вариант: общий отчёт, только в личный бот владельца
                 else:
                     print('[no-send]')
                 state['_weekly'] = {'week': str(mon_), 'sent': t}

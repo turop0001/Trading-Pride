@@ -4,7 +4,7 @@ import { keyOk } from '../../../lib/auth';
 import { loadUsers } from '../../../lib/users';
 import { readBig } from '../../../lib/gh';
 import { isPremium } from '../../../lib/pbot';
-import { loadCfg, dayKey } from '../../../lib/me';
+import { loadCfg, dayKey, sysFromMagic } from '../../../lib/me';
 export const config = { maxDuration: 30 };
 const rd = async (p) => { try { return (await readBig(p, null, 'feed')).data; } catch (e) { return null; } };
 const net = (t) => (+t.profit || 0) + (+t.comm || 0) + (+t.swap || 0);
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
         if (a.status === 'planned' || !a.login) continue;
         const e = ea[String(a.login)]; if (!e || !Array.isArray(e.trades)) continue;
         const sb = +a.startBal || +a.size || 0; if (!sb) continue;
-        const tr = e.trades.filter((t) => { const k = dayKey(t.tc * 1000); return k >= from && k <= to && (!cut || t.tc * 1000 <= cut); }).map((t) => ({ d: dayKey(t.tc * 1000), n: Math.round(net(t) * 100) / 100 }));
+        const tr = e.trades.filter((t) => { const k = dayKey(t.tc * 1000); return k >= from && k <= to && (!cut || t.tc * 1000 <= cut); }).map((t) => ({ d: dayKey(t.tc * 1000), n: Math.round(net(t) * 100) / 100, s: sysFromMagic(t.magic, t.comment) }));
         accounts.push({ co: a.co, kind: a.kind, phase: a.phase || 1, size: +a.size || 0, sb, broker: a.broker || '', trades: tr });
       }
       if (accounts.length) members.push({ uid, accounts });
