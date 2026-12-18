@@ -432,6 +432,9 @@ function migBG(s){if(!s||(s.mig&&s.mig.bg))return s;s.mig=Object.assign(s.mig||{
  if(!(s.companies||[]).some(c=>c.id==="blueguardian"))s.companies.push({id:"blueguardian",name:"Blue Guardian",p1:8,p2:4,daily:4,max:8,minDays:3,split:85,eaMax:100000,sizes:[5000,10000,25000,50000,100000,200000]});
  if(ME&&ME.me&&ME.me.owner&&!(s.accounts||[]).some(a=>a.co==="blueguardian"))s.accounts.push({id:uid(),co:"blueguardian",kind:"challenge",size:10000,phase:1,status:"planned",planAt:Date.now()+35*DAY,startBal:10000,cost:0,mode:"ea",login:"",name:""});
  return s}
+function mkDone(a,T){const tr=(T||[]).filter(t=>t.acc===a.id),net=tr.reduce((q,t)=>q+(+t.net||0),0),sb=+a.startBal||+a.size||0,end=a.p2At||Date.now(),st=a.start||0;
+ return{id:uid(),acc:a.id,co:a.co,size:+a.size||0,login:a.login||"",start:st,p1At:a.p1At||null,p2At:end,days:st?Math.max(1,Math.round((end-st)/DAY)):null,trades:tr.length,net:Math.round(net*100)/100,pct:sb?Math.round(net/sb*10000)/100:null}}
+function migDone(s,T){if(!s)return false;s.done=s.done||[];let ch=false;for(const a of s.accounts||[]){if(a.kind==="funded"&&a.phase===3&&a.status!=="planned"&&!s.done.some(d=>d.acc===a.id)){s.done.push(mkDone(a,T));ch=true}}return ch}
 let S=null, EA={byLogin:{}}, rev=0, dirty=false, busy=false;
 const UI=LS.get("cab_ui",{tab:"ov",f:{sec:"all",co:"",acc:"",sym:"",side:"",sys:"",res:"",per:"all",from:"",to:""},sort:{k:"tc",d:-1}});
 const URLKEY=(location.pathname.match(/\/c\/([^\/?#]+)/)||[])[1]||(new URLSearchParams(location.search).get("k")||"");
@@ -737,7 +740,7 @@ function setSync(){/* статус только про связь с MT5; оши
  e.textContent=t;e.style.color=c;e.style.fontWeight=c?"700":"";if(d)d.style.background=bg}
 setInterval(()=>{try{setSync()}catch(_){}},30000);
 async function pull(){loadShots();
- if(!KEY){S=migBG(LS.get(LSK(),null))||seed();setSync("локально (без ключа)");return}
+ if(!KEY){S=migBG(LS.get(LSK(),null))||seed();migDone(S,allTrades());setSync("локально (без ключа)");return}
  try{const r=await fetch("/api/cabinet",{headers:HD,cache:"no-store"});
   if(r.status===401){setSync("нет доступа");if(!URLKEY){clearTok();showLogin();return}S=S||seed();return}
   const j=await r.json();
@@ -745,7 +748,7 @@ async function pull(){loadShots();
    const lc=LS.get(LSK(),null);if(!S){S=lc||seed();if(!lc)hold=true}
    setSync("хранилище не отвечает, повтор…");clearTimeout(pullT);pullT=setTimeout(pull,15000);render();return}
   hold=false;EA=j.ea||{byLogin:{}};
-  if(!dirty&&!busy){if(j.state){S=j.state;rev=j.rev;if(!(S.mig&&S.mig.bg)){migBG(S);dirty=true;push()}}else if(!S){S=seed();rev=0;dirty=true;push()}}
+  if(!dirty&&!busy){if(j.state){S=j.state;rev=j.rev;if(migDone(S,typeof allTrades==="function"?allTrades():[])){dirty=true;push()}if(!(S.mig&&S.mig.bg)){migBG(S);dirty=true;push()}}else if(!S){S=seed();rev=0;dirty=true;push()}}
   LS.set(LSK(),S);setSync("синхр. "+dfmt(Date.now(),true).slice(-5));
  }catch(e){S=S||LS.get(LSK(),null)||seed();setSync("офлайн")}
 }
@@ -765,15 +768,15 @@ async function push(){
 }
 
 /* ============ вкладки ============ */
-const TABS=[["ov","Обзор"],["ch","Челленджи"],["fu","Фандед"],["pe","Личный"],["jr","Журнал"],["st","Статистика"],["pl","План"],["pr","Проп-компании"],["rs","Результаты"],["se","Настройки"]];
+const TABS=[["ov","Обзор"],["ch","Челленджи"],["fu","Фандед"],["pe","Личный"],["dn","Пройденные"],["jr","Журнал"],["st","Статистика"],["pl","План"],["pr","Проп-компании"],["rs","Результаты"],["se","Настройки"]];
 function tabsNow(){return ME&&ME.me&&ME.me.owner?TABS.concat([["ad","Админ"]]):TABS.filter(t=>t[0]!=="pl")}
 function renderNav(){
- const cnt={ch:S.accounts.filter(a=>a.kind==="challenge"&&a.status==="active").length,fu:S.accounts.filter(a=>a.kind==="funded"&&a.status==="active").length,pe:S.accounts.filter(a=>a.kind==="personal"&&a.status==="active").length};
+ const cnt={ch:S.accounts.filter(a=>a.kind==="challenge"&&a.status==="active").length,fu:S.accounts.filter(a=>a.kind==="funded"&&a.status==="active").length,pe:S.accounts.filter(a=>a.kind==="personal"&&a.status==="active").length,dn:(S.done||[]).length};
  $("#nav").innerHTML=tabsNow().map(([k,t])=>`<button data-tab="${k}" class="${UI.tab===k?"on":""}">${t}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:""}</button>`).join("");
 }
 function render(){
  if(!S)return;renderNav();renderKpi();
- const T=allTrades();if(UI.tab==="pl"&&!(ME&&ME.me&&ME.me.owner))UI.tab="ov";const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,pr:()=>recoCard(),rs:vRs,se:vSe,ad:vAd}[UI.tab]||vOv;
+ const T=allTrades();if(UI.tab==="pl"&&!(ME&&ME.me&&ME.me.owner))UI.tab="ov";const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),dn:vDn,jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,pr:()=>recoCard(),rs:vRs,se:vSe,ad:vAd}[UI.tab]||vOv;
  if(!window.__fr){window.__fr=1;$("#main").classList.add("in");setTimeout(function(){$("#main").classList.remove("in")},450)}
  $("#main").innerHTML=subBanner()+onboardCard()+f(T);LS.set("cab_ui",UI);
  if(UI.tab==="st")drawCharts(T);
@@ -938,6 +941,11 @@ function vSec(kind,T){
  ${old.length?`<div class="card" data-k="set"><h3>Архив</h3><div class="accs">${old.map(a=>accCard(a,T)).join("")}</div></div>`:""}`;
 }
 
+function vDn(){const D=(S.done||[]).slice().sort((x,y)=>y.p2At-x.p2At);const n=D.length,dd=D.filter(d=>d.days).map(d=>d.days),avg=dd.length?Math.round(dd.reduce((q,v)=>q+v,0)/dd.length):0,tot=D.reduce((q,d)=>q+(+d.pct||0),0);
+ const p1=S.accounts.filter(a=>a.kind==="challenge"&&a.phase===2).length+n;
+ const cards=D.map(d=>`<div class="mma"><div class="mmal">${coLg(d.co,38)}<div style="min-width:0"><b>${esc(co(d.co).name)} ${kfmt(+d.size)}</b><div class="dim">Челлендж пройден ${dlong(d.p2At)}${d.login?" · счёт "+esc(d.login):""}</div><div class="dim">${d.start?"с "+dlong(d.start)+" · ":""}${d.p1At?"этап 1: "+dlong(d.p1At)+" · ":""}${d.days?d.days+" дн. · ":""}сделок ${d.trades}</div></div></div><b class="mmp ${d.pct>0?"up":d.pct<0?"dn":""}">${d.pct==null?"-":pc(d.pct)}</b></div>`).join("");
+ return `<div class="card" data-k="st"><h3>Пройденные челленджи</h3><div class="stats"><div class="stat"><small>Пройдено полностью</small><b class="num">${n}</b></div><div class="stat"><small>Этап 1 пройден</small><b class="num">${p1}</b></div><div class="stat"><small>Среднее время</small><b class="num">${avg?avg+" дн.":"-"}</b></div><div class="stat"><small>Суммарный результат</small><b class="num ${tot>0?"up":tot<0?"dn":""}">${n?pc(tot):"-"}</b></div></div></div>
+ <div class="card" data-k="set"><h3>История</h3>${cards||'<div class="empty">Пока ни один челлендж не пройден. После перехода на фандед счёт попадёт сюда, вся история сохраняется</div>'}</div>`}
 /* ---- журнал ---- */
 function per(t){const f=UI.f,now=Date.now();const tk=dayKey(now);
  if(f.per==="today")return dayKey(t.tc)===tk;if(f.per==="week"){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return t.tc>=d.getTime()}if(f.per==="month")return t.tc>=now-30*DAY;if(f.per==="year")return t.tc>=now-365*DAY;
@@ -987,6 +995,7 @@ function groupTbl(L,keyf,title){const m=new Map();for(const t of L){const k=keyf
 function vSt(T){const L=filtered(T);const s=calcStats(L);const WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
  const wd=t=>WD[new Date(new Date(t.tc).toLocaleString("en-US",{timeZone:TZ})).getDay()];
  return `<div class="card" data-k="st"><h3>Фильтры</h3>${filterBar(T)}</div>
+ <div class="card" data-k="st"><h3>Пройденные <span class="note">челленджи</span></h3><div class="stats"><div class="stat"><small>Пройдено полностью</small><b class="num">${(S.done||[]).length}</b></div><div class="stat"><small>Этап 1 пройден</small><b class="num">${S.accounts.filter(a=>a.kind==="challenge"&&a.phase===2).length+(S.done||[]).length}</b></div></div></div>
  <div class="card" data-k="st"><h3>Показатели <span class="note">${L.length} сделок</span></h3>${statBlocks(s)}</div>
  <div class="grid2"><div class="card" data-k="st"><h3>Кривая результата</h3><div id="chEq"></div></div><div class="card" data-k="st"><h3>По месяцам</h3><div id="chMo"></div></div></div>
  <div class="grid2"><div class="card" data-k="st"><h3>По счетам</h3>${groupTbl(L,t=>{const a=accById(t.acc);return a?accName(a):"?"},"Счёт")}</div><div class="card" data-k="st"><h3>По инструментам</h3>${groupTbl(L,t=>t.sym,"Инструмент")}</div></div>
@@ -1177,7 +1186,7 @@ function rsAnim(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)retur
 function rsPick(t,id){const e=document.getElementById(id||"rsDet");if(e)e.textContent=t}
 const rsMn=k=>["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"][+k.slice(5)-1];
 function rsDn(v,l){const a=document.getElementById("rsDc"),b=document.getElementById("rsDl");if(a)a.textContent=v;if(b)b.textContent=l}
-function rsFunnel(R){const st=[["Куплено челленджей",R.chTotal||0],["Пройден этап 1",R.passed1.all],["Funded (этап 2)",R.passed2.all],["Выплат получено",R.payoutsN]],mx=Math.max(1,...st.map(x=>x[1]));
+function rsFunnel(R){const st=[["Куплено челленджей",R.chTotal||0],["Пройден этап 1",R.passed1.all],["Пройдено полностью",R.doneAll||R.passed2.all],["Выплат получено",R.payoutsN]],mx=Math.max(1,...st.map(x=>x[1]));
  return `<div class="rsfn">${st.map(([l,v],i)=>{const prev=i?st[i-1][1]:0,cv=i&&prev?Math.round(v/prev*100)+"%":"";return `<div class="rsfr" tabindex="0" title="${cv?cv+" от предыдущего шага":""}"><div class="rsfh"><span>${l}</span><span><b>${v}</b>${cv?`<em>${cv}</em>`:""}</span></div><div class="rsft"><i style="width:${v?Math.max(3,v/mx*100):0}%;opacity:${(1-i*.18).toFixed(2)};animation-delay:${i*.1}s"></i></div></div>`}).join("")}</div>`}
 function rsDonut(R){const K=[["Челленджи",R.kinds.challenge,"var(--acc)"],["Funded",R.kinds.funded,"var(--blue)"],["Личные",R.kinds.personal,"var(--dim)"]],tot=K.reduce((a,x)=>a+x[1],0);if(!tot)return'<div class="empty">Пока нет счетов</div>';
  const r=52,ci=2*Math.PI*r;let off=0;const gap=K.filter(x=>x[1]).length>1?3:0;
@@ -1251,7 +1260,7 @@ function mmList(){
   const logos=[...new Set(a.map(x=>x.co))].slice(0,4).map(c=>`<span class="mml">${coLg(c,24)}</span>`).join("");
   const acc=a.length?a.map(x=>`<div class="mma"><div class="mmal">${coLg(x.co,38)}<div style="min-width:0"><b>${esc(co(x.co).name)} ${kfmt(+x.size)}</b><div class="dim">${kn[x.kind]||x.kind}${x.kind==="challenge"?" · этап "+x.phase:""}</div><div class="dim">${x.start?"с "+dlong(x.start):"без даты"} · сделок ${x.trades}</div></div></div><b class="mmp ${x.pct>0?"up":x.pct<0?"dn":""}">${x.pct==null?"-":pc(x.pct)}</b></div>`).join(""):'<div class="dim" style="padding:10px 2px;font-size:14px">Счета ещё не добавлены</div>';
   return `<details class="mmc" ${UI.mo[m.uid]?"open":""} ontoggle="mmTog('${esc(m.uid)}',this.open)"><summary><span class="mmav">${ini(m.name||m.login)}</span><span class="mmh"><b>${esc(m.login)}${m.name?" · "+esc(m.name):""}</b><span class="dim">в кабинете с ${m.created?dlong(m.created):"-"}</span></span><span class="mmg">${logos}</span><span class="mmch"><b>${a.length}</b><small>${a.length===1?"счёт":"счетов"}</small></span><i class="mmar"></i></summary>
-  <div class="mmb"><div style="margin-bottom:10px"><button class="btn sm pri" type="button" onclick="admChat('${esc(m.uid)}')">💬 Чат с менеджером</button></div><div class="mms"><div><small>Сделок</small><b>${tr}</b></div>${ks.map(([k,n])=>`<div><small>${kn[k]}</small><b>${n}</b></div>`).join("")}<div><small>Выплачено</small><b>${m.paid?money(m.paid):"-"}</b></div></div>${acc}</div></details>`}).join("");
+  <div class="mmb"><div style="margin-bottom:10px"><button class="btn sm pri" type="button" onclick="admChat('${esc(m.uid)}')">💬 Чат с менеджером</button></div><div class="mms"><div><small>Сделок</small><b>${tr}</b></div>${ks.map(([k,n])=>`<div><small>${kn[k]}</small><b>${n}</b></div>`).join("")}<div><small>Челленджей пройдено</small><b>${m.done||0}</b></div><div><small>Этап 1 пройден</small><b>${m.p1||0}</b></div><div><small>Слит на этапе 1 / 2</small><b>${m.fail1||0} / ${m.fail2||0}</b></div><div><small>Выплачено</small><b>${m.paid?money(m.paid):"-"}</b></div></div>${acc}</div></details>`}).join("");
  return cards||'<div class="empty">Никого не найдено</div>'}
 function mmF(k,v){UI.mf[k]=v;const e=document.getElementById("mmList");if(e)e.innerHTML=mmList();const c=document.getElementById("mmCnt");if(c)c.textContent="Показано "+(e?e.querySelectorAll(".mmc").length:0)+" из "+(((RS||{}).members||[]).filter(m=>m.uid!=="owner").length)}
 function mmTog(u,o){UI.mo=UI.mo||{};if(o)UI.mo[u]=1;else delete UI.mo[u]}
@@ -1499,8 +1508,8 @@ case"setOwner":{const l=($("#pwLogin")||{}).value||(ME.me&&ME.me.login)||"",em=(
  case"delAcc":{if(b.dataset.c!=="1"){armBtn(b,"Точно удалить?");break}const u0=U0();S.accounts=S.accounts.filter(x=>x.id!==id);S.trades=S.trades.filter(t=>t.acc!==id);logEv("Удалён счёт");closeM();save();offerUndo(u0,"Счёт удалён")}break;
  case"bought":{const u0=U0();a.status="active";a.start=a.phaseStart=Date.now();logEv("Куплен "+accName(a));save();accForm(a);offerUndo(u0,"Счёт отмечен как купленный")}break;
  case"pass":{const u0=U0();
-  if(a.phase!==2){a.phase=2;a.phaseStart=Date.now();a.balManual=null;logEv(accName(a)+": этап 1 пройден → этап 2");save();accForm(a);offerUndo(u0,"Этап 1 пройден. Впиши новый логин MT5, если выдали новый счёт")}
-  else{a.kind="funded";a.phase=3;a.phaseStart=a.cycleStart=Date.now();a.balManual=null;logEv(accName(a)+": челлендж пройден → фандед");save();accForm(a);offerUndo(u0,"Фандед! Цель - вывод +"+S.set.wd+"%")}}break;
+  if(a.phase!==2){a.phase=2;a.p1At=Date.now();a.phaseStart=Date.now();a.balManual=null;logEv(accName(a)+": этап 1 пройден → этап 2");save();accForm(a);offerUndo(u0,"Этап 1 пройден. Впиши новый логин MT5, если выдали новый счёт")}
+  else{a.p2At=Date.now();(S.done=S.done||[]).push(mkDone(a,allTrades()));a.kind="funded";a.phase=3;a.phaseStart=a.cycleStart=Date.now();a.balManual=null;logEv(accName(a)+": челлендж пройден → фандед");save();accForm(a);offerUndo(u0,"Фандед! Цель - вывод +"+S.set.wd+"%")}}break;
  case"fail":{if(b.dataset.c!=="1"){armBtn(b,"Точно слит?");break}const u0=U0();a.status="failed";a.endAt=Date.now();logEv(accName(a)+": слит");save();offerUndo(u0,"Счёт отмечен как слитый")}break;
  case"payout":payoutForm(a);break;
  case"paid":{const p=S.payouts.filter(x=>x.acc===id&&x.status==="requested").sort((x,y)=>x.ts-y.ts)[0];if(p){p.status="paid";p.paidAt=Date.now();logEv("Выплата получена "+money(+p.amount)+" · "+accName(a));save()}}break;

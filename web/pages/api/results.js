@@ -18,14 +18,14 @@ export default async function handler(req, res) {
     const people = [{ uid: 'owner', u: d.users.owner || { login: 'owner', created: null }, st: owner && owner.state }];
     await Promise.all(Object.entries(d.users || {}).filter(([id, u]) => id !== 'owner' && !u.blocked).map(async ([id, u]) => { const x = await rd(`feed/u/${id}.json`); people.push({ uid: id, u, st: x && x.state }); }));
     const now = Date.now(), nd = new Date(now), y0 = Date.UTC(nd.getUTCFullYear(), 0, 1), m0 = Date.UTC(nd.getUTCFullYear(), nd.getUTCMonth(), 1), q0 = Date.UTC(nd.getUTCFullYear(), Math.floor(nd.getUTCMonth() / 3) * 3, 1);
-    const R = { participants: 0, withAccounts: 0, ch1: 0, ch2: 0, funded: 0, personal: 0, passed1: { all: 0 }, passed2: { all: 0 }, paid: { month: 0, year: 0, all: 0 }, payoutsN: 0, avgPayout: 0, wr: null, trades: 0, cos: {}, personalRet: null, proofs: [], kinds: { challenge: 0, funded: 0, personal: 0 }, chTotal: 0, series: { pay: {}, join: {} }, upd: now };
+    const R = { participants: 0, withAccounts: 0, ch1: 0, ch2: 0, funded: 0, personal: 0, passed1: { all: 0 }, passed2: { all: 0 }, doneAll: 0, paid: { month: 0, year: 0, all: 0 }, payoutsN: 0, avgPayout: 0, wr: null, trades: 0, cos: {}, personalRet: null, proofs: [], kinds: { challenge: 0, funded: 0, personal: 0 }, chTotal: 0, series: { pay: {}, join: {} }, upd: now };
     let w1 = 0, tn = 0, gw = 0, gl = 0; const prs = { m: [], q: [], y: [] }, personalPeople = new Set(), members = [];
     for (const { uid, u, st } of people) {
       R.participants++;
       if (u.created) { const dj = new Date(+u.created), kj = dj.getUTCFullYear() + '-' + String(dj.getUTCMonth() + 1).padStart(2, '0'); R.series.join[kj] = (R.series.join[kj] || 0) + 1; }
       const A = ((st && st.accounts) || []).filter((a) => a.status !== 'planned');
       if (A.length) R.withAccounts++;
-      const rows = [];
+      const rows = []; const doneN = ((st && st.done) || []).length; let mp1 = doneN, mf1 = 0, mf2 = 0; R.doneAll += doneN;
       for (const a of A) {
         const e = a.login ? ea[String(a.login)] : null, sb = +a.startBal || +a.size || 0;
         const c = R.cos[a.co] = R.cos[a.co] || { ch: 0, f: 0, p1: 0, p2: 0, pay: 0 };
@@ -37,6 +37,7 @@ export default async function handler(req, res) {
         const tr = e && Array.isArray(e.trades) ? e.trades : [];
         for (const t of tr) { tn++; const nt = net(t); if (nt > 0) { w1++; gw += nt; } else if (nt < 0) gl -= nt; }
         if (a.kind === 'personal' && sb) for (const [k, from] of [['m', m0], ['q', q0], ['y', y0]]) { const s = tr.filter((t) => t.tc * 1000 >= from).reduce((z, t) => z + net(t), 0); if (tr.length) prs[k].push(s / sb * 100); }
+        if (a.kind === 'challenge') { if (a.phase === 2) mp1++; if (a.status === 'failed') { if (a.phase === 2) mf2++; else mf1++; } }
         rows.push({ co: a.co, kind: a.kind, size: a.size, start: a.start || null, phase: a.phase || 1, status: a.status, pct: e && sb ? Math.round(((+e.bal - sb) / sb) * 10000) / 100 : null, trades: tr.length, login: undefined });
       }
       const pays = ((st && st.payouts) || []).filter((p) => p.status === 'paid');
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
         const a = A.find((x) => x.id === p.acc); if (a && R.cos[a.co]) R.cos[a.co].pay += amt;
         if (p.proof && p.proofOk !== false) R.proofs.push({ co: a ? a.co : '', amount: Math.round(amt), ts: t, img: p.proof });
       }
-      if (w && w.owner) members.push({ uid, login: u.login || uid, name: u.name || '', created: u.created || null, last: u.last || null, plan: u.plan || '', accounts: rows, paid: Math.round(pays.reduce((z, p) => z + (+p.amount || 0), 0)) });
+      if (w && w.owner) members.push({ uid, login: u.login || uid, name: u.name || '', created: u.created || null, last: u.last || null, plan: u.plan || '', accounts: rows, done: doneN, p1: mp1, fail1: mf1, fail2: mf2, paid: Math.round(pays.reduce((z, p) => z + (+p.amount || 0), 0)) });
     }
     R.wr = tn ? Math.round(w1 / tn * 100) : null; R.trades = tn;
     R.pf = gl > 0 && gw > 0 ? Math.round(gw / gl * 100) / 100 : null;   // профит-фактор: сумма прибыльных / сумма убыточных сделок участников (число без денег)
