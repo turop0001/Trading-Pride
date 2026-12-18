@@ -224,7 +224,32 @@ def maybe_send_monthly(state, riga, items, send=True, force=False):
 
 
 # ---------------- персональный недельный отчёт участника (20.12.2026) ----------------
-_CO_NM = {'ftmo': 'FTMO', 'the5ers': 'The5ers', 'fundednext': 'FundedNext', 'blueguardian': 'Blue Guardian'}
+_CO_NM = {'ftmo': 'FTMO', 'the5ers': 'The5ers', 'fundednext': 'FundedNext', 'blueguardian': 'Blue Guardian', 'fundingpips': 'FundingPips',
+          'e8': 'E8', 'equityedge': 'Equity Edge', 'spiceprop': 'SpiceProp', 'topstep': 'Topstep', 'cft': 'CFT'}
+
+
+def _names(accounts):
+    """Подписи счетов: 'FTMO 10k'; если у человека несколько счетов одной компании, добавляется номер: 'FTMO 10k №1', 'FTMO 25k №2'."""
+    base = [((a.get('broker') or 'Личный') if a['co'] == 'personal' else _CO_NM.get(a['co'], str(a['co']).title())) for a in accounts]
+    cnt = {}
+    for b in base:
+        cnt[b] = cnt.get(b, 0) + 1
+    seen = {}; out = []
+    for a, b in zip(accounts, base):
+        seen[b] = seen.get(b, 0) + 1
+        out.append((b, f"{b} {_kfmt(a['size'])}" + (f" \u2116{seen[b]}" if cnt[b] > 1 else '')))
+    return out
+
+
+def _logo(co):
+    """Логотип компании из web/public/logos как data-URI ('' если нет)."""
+    import base64
+    d = os.path.join(os.path.dirname(os.path.abspath(ASSETS)), 'web', 'public', 'logos')
+    for ext, mt in (('png', 'image/png'), ('jpg', 'image/jpeg'), ('svg', 'image/svg+xml')):
+        f = os.path.join(d, f"{co}.{ext}")
+        if os.path.exists(f):
+            return f"data:{mt};base64," + base64.b64encode(open(f, 'rb').read()).decode()
+    return ''
 
 
 def _kfmt(v):
@@ -235,11 +260,10 @@ def _kfmt(v):
 def personal_data(m, mon, fri, sig=None):
     """m — запись из /api/me/weekly: {uid, accounts:[{co,kind,phase,size,sb,broker,trades:[{d,n}]}]}. Всё в % от депозита счёта(ов)."""
     accs = []
-    for a in m['accounts']:
+    for a, (nm, full) in zip(m['accounts'], _names(m['accounts'])):
         tr = a['trades']; n = len(tr); tp = sum(1 for t in tr if t['n'] > 0); sl = sum(1 for t in tr if t['n'] < 0)
-        nm = (a.get('broker') or 'Личный') if a['co'] == 'personal' else _CO_NM.get(a['co'], str(a['co']).title())
         kind = f"этап {2 if a.get('phase') == 2 else 1}" if a['kind'] == 'challenge' else ''   # тип счёта виден по цвету и блоку выше
-        accs.append({'name': f"{nm} {_kfmt(a['size'])}", 'sub': kind, 'n': n, 'tp': tp, 'sl': sl,
+        accs.append({'name': full, 'sub': kind, 'logo': _logo(a['co']), 'ab': nm[:2].upper(), 'n': n, 'tp': tp, 'sl': sl,
                      'wr': round(tp / n * 100) if n else 0, 'pct': round(sum(t['n'] for t in tr) / a['sb'] * 100, 2), 'sb': a['sb']})
     GN = {'challenge': 'Челленджи', 'funded': 'Funded', 'personal': 'Личный деп'}; GC = {'challenge': 'A', 'funded': 'G', 'personal': 'R'}
     groups = []
@@ -267,17 +291,22 @@ def personal_data(m, mon, fri, sig=None):
     return {'rows': rows, 'accs': accs, 'groups': groups, 'total': tot, 'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}"}
 
 
-def personal_caption(data):
+def personal_caption(data, only=None):
+    """only — буква типа ('A'/'G'/'R'): строки по счетам только этого типа (для картинок владельца)."""
     def f(x):
         sg = '+' if x > 0.04 else '\u2212' if x < -0.04 else ''
         return sg + (str(round(abs(x))) if abs(abs(x) - round(abs(x))) < 0.05 else f"{abs(x):.1f}") + '%'
     T = data['total']; G = data.get('groups') or []
     out = f"\U0001F4CA Твои итоги недели \u00b7 {data['dates']}\n"
+    out += f"Общий итог: {T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 {f(T['pct'])} депозита"
     if len(G) > 1:
-        out += f"Общий итог: {T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 {f(T['pct'])} депозита\n" + ' \u00b7 '.join(f"{g['name']} {f(g['pct'])}" if g['n'] else f"{g['name']} без сделок" for g in G)
-    else:
-        nm = G[0]['name'] if G else 'Счета'
-        out += f"{nm}: {T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {f(T['pct'])} депозита"
+        out += '\n' + ' \u00b7 '.join(f"{g['name']} {f(g['pct'])}" if g['n'] else f"{g['name']} без сделок" for g in G)
+    for g in G:
+        if only and g['k'] != only:
+            continue
+        ac = [a for a in data.get('accs', []) if a.get('g') == g['k']]
+        if ac:
+            out += f"\n{g['name']}: " + ' \u00b7 '.join(f"{a['name']} {f(a['pct'])}" if a['n'] else f"{a['name']} без сделок" for a in ac)
     return out
 
 
@@ -305,21 +334,25 @@ def owner_kind_data(m, kind, mon, fri):
                 continue
             pc = t['n'] / sbt * 100
             tr.setdefault(t['d'], {'A': [], 'C': [], 'R': [], 'G': [], 'F': [], 'O': []})[ty].append(('TP' if pc > 0.005 else 'SL' if pc < -0.005 else 'BE', round(pc, 2)))
+    oacc = []
+    allnm = dict((id(a), x) for a, x in zip(m['accounts'], _names(m['accounts'])))
+    for a in accs:
+        nm, full = allnm[id(a)]
+        tt = [t for t in a['trades'] if _sys_type(t.get('s'))]
+        oacc.append({'name': full, 'logo': _logo(a['co']), 'ab': nm[:2].upper(), 'n': len(tt),
+                     'pct': round(sum(t['n'] for t in tt) / (a['sb'] or 1) * 100, 2)})
     rows = []
     for i in range(5):
         d = mon + dt.timedelta(days=i)
         rows.append(_row(WD[i], d.strftime('%d.%m'), [str(d)], tr))
-    data = {'small': 'WEEKLY REPORT', 'h1': 'Итоги недели', 'sec': 'По дням', 'col': 'Итог дня', 'per': 'НЕДЕЛЯ', 'agg': False, 'rows': rows,
+    data = {'accs': oacc, 'small': 'WEEKLY REPORT', 'h1': 'Итоги недели', 'sec': 'По дням', 'col': 'Итог дня', 'per': 'НЕДЕЛЯ', 'agg': False, 'rows': rows,
             'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}",
             'scope': f"{_KIND_NM.get(kind, kind)} \u00b7 {len(accs)} {'счёт' if len(accs) == 1 else 'счёта' if len(accs) < 5 else 'счетов'}"}
     return _finish(data, tr)
 
 
-def owner_caption(data):
-    T = data['total']; r = T['r']
-    sg = '+' if r > 0.04 else '\u2212' if r < -0.04 else ''
-    rs = str(round(abs(r))) if abs(abs(r) - round(abs(r))) < 0.05 else f"{abs(r):.1f}"
-    return f"\U0001F4CA Итоги недели \u00b7 {data['dates']}\n{data['scope']}: {T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {sg}{rs}% депозита"
+def owner_caption(pdata, kind):
+    return personal_caption(pdata, {'challenge': 'A', 'funded': 'G', 'personal': 'R'}.get(kind))
 
 
 def send_personal_weekly(mon, fri, items=None, dry=False):
@@ -356,7 +389,7 @@ def send_personal_weekly(mon, fri, items=None, dry=False):
                     if not any(a['kind'] == kind for a in m['accounts']):
                         continue
                     data = owner_kind_data(m, kind, mon, fri)
-                    if data['total']['n'] and render(data, png) and push('owner', png, owner_caption(data)):
+                    if data['total']['n'] and render(data, png) and push('owner', png, owner_caption(personal_data(m, mon, fri, sig), kind)):
                         own += 1
                 continue
             data = personal_data(m, mon, fri, sig)

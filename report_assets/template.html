@@ -81,6 +81,7 @@ body{width:1080px;height:1350px;background:radial-gradient(900px 500px at 15% -5
 body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:3px 12px;gap:3px}body.tight .p{font-size:19px;padding:2px 12px}body.tight .day b{font-size:27px}
 .foot{position:absolute;left:52px;right:52px;bottom:18px;display:flex;justify-content:space-between;font-size:18px;color:#5d687b}
 .hd .hF{color:#ffd86b;background:rgba(255,216,107,.1);border:1px solid rgba(255,216,107,.4)}.cell.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.cell.F .n b{color:#ffd86b}.ig.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.ig.F b{color:#ffd86b}.ig.F span{background:rgba(255,216,107,.14);border:1px solid rgba(255,216,107,.4)}.ty.F{border:1px solid rgba(255,216,107,.45);background:linear-gradient(120deg,rgba(255,216,107,.12),#0d1118 70%)}.hd .h{font-size:20px}body.w3 .p{font-size:17px;padding:4px 8px}.cell{padding:6px 8px}
+.oa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.oa.n1{grid-template-columns:1fr}.oa.n2{grid-template-columns:1fr 1fr}.oc{display:flex;align-items:center;gap:10px;background:#0d1118;border:1px solid #232d40;border-radius:14px;padding:7px 12px;min-width:0}.oc .lg{width:38px;height:38px;border-radius:9px;background:#fff;flex:none;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#0b0f16;font-weight:700;font-size:14px}.oc .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}.oc span{flex:1;font-size:20px;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oc b{font-size:27px}
 </style></head><body>
 <div class="top"><div class="brand"><img src="{{ASSETS}}/logo.png"></div>
 <div class="ttl"><small id="t_small"></small><h1 id="t_h1"></h1><div class="d" id="t_d"></div><div class="scope" id="t_scope" style="display:none"></div></div></div>
@@ -91,6 +92,7 @@ body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:
 <div id="rows"></div>
 
 <div class="sum"><div class="rings" id="rings"></div><div class="types" id="types"></div></div>
+<div class="sec" id="oas" style="margin-top:12px;display:none"><span>По счетам</span></div><div class="oa" id="oa"></div>
 <div class="foot"><span id="f_l"></span><span>Без спреда и комиссий</span></div>
 <script>
 const D=/*DATA*/null;
@@ -115,4 +117,6 @@ const colT=T.r>=0?'#17d6a0':'#ff4d5e';
 $('rings').innerHTML=ring(T.n?T.wr/100:0,'#17d6a0',T.n?T.wr+'%':'\u2014','WR',T.n?`${T.tp} из ${T.n} в плюс`:'сигналов не было')+ring(1,colT,pc(T.r),D.per,'% от депозита');
 const TN={A:'Тип A',C:'Тип C',R:'RNG',G:'GOLD',F:'GOLD5',O:'ORB'};const ty=(t,nm,s)=>`<div class="ty ${t}"><div class="l"><small>${TN[t]}</small><em>${nm} · ${s.n} ${w(s.n)}</em></div><div class="v ${cl(s.r)}">${pc(s.r)}<small class="dep">от депозита</small></div><div class="r"><b>WR ${s.n?s.wr+'%':'\u2014'}</b><br>TP ${s.tp} \u00b7 SL ${s.sl}${s.be?' \u00b7 БУ '+s.be:''}</div></div>`;
 $('types').innerHTML=ty('A','London',D.A)+ty('R','диапазон',D.R)+ty('G','120-H3',D.G)+ty('F','FVG H4/H1',D.F||{n:0,tp:0,sl:0,be:0,r:0,wr:0})+ty('O','открытие',D.O||{n:0,tp:0,sl:0,be:0,r:0,wr:0});$('types').classList.add('q4');
+
+if(D.accs&&D.accs.length){const A=D.accs.slice(0,6);$('oas').style.display='';$('oa').className='oa n'+Math.min(A.length,3);$('oa').innerHTML=A.map(a=>`<div class="oc"><div class="lg">${a.ab||''}${a.logo?`<img src="${a.logo}" alt="">`:''}</div><span>${a.name}</span><b class="${cl(a.pct)}">${a.n?pc(a.pct):'\u2014'}</b></div>`).join('')}
 </script></body></html>
