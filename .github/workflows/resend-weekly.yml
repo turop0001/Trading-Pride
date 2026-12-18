@@ -1,7 +1,11 @@
 name: Resend weekly report
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Пробный запуск без отправки (1 = только лог)'
+        default: '1'
 
 jobs:
   resend:
@@ -21,4 +25,6 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
+          PULT_KEY: ${{ secrets.PULT_KEY }}
+          WEEKLY_DRY: ${{ github.event.inputs.dry }}
         run: python resend_weekly.py
