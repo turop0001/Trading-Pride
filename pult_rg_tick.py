@@ -151,7 +151,7 @@ def events(res, prev_seen, silent):
             continue
         # 18.12.2026: вне сессии модели статусы FVG/касание не шлём (новых входов уже не будет)
         import pult_gf as _GF
-        if not _GF.in_sess(_GF.PRESET[e['model']]['sess'], e['t']):
+        if not _GF.in_sess(_GF.PRESET[e['model']]['sess'], _GF.srv_of(e['t'])):   # e['t'] реальный UTC, in_sess ждёт серверное время
             continue
         if e['kind'] == 'fvg':
             z = zf.setdefault(e['zid'], dict(tf=e['tf'], d=e['d'], bot=e['bot'], top=e['top'], t=e['t'], tags=[]))
