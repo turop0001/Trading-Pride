@@ -48,7 +48,7 @@ export default async function handler(req, res) {
         const a = A.find((x) => x.id === p.acc); if (a && R.cos[a.co]) R.cos[a.co].pay += amt;
         if (p.proof && p.proofOk !== false) R.proofs.push({ co: a ? a.co : '', amount: Math.round(amt), ts: t, img: p.proof });
       }
-      if (w && w.owner) members.push({ uid, login: u.login || uid, name: u.name || '', created: u.created || null, last: u.last || null, plan: u.plan || '', accounts: rows, done: doneN, p1: mp1, fail1: mf1, fail2: mf2, paid: Math.round(pays.reduce((z, p) => z + (+p.amount || 0), 0)) });
+      if (w && w.owner) members.push({ uid, login: u.login || uid, name: u.name || '', created: u.created || null, last: u.last || null, plan: u.plan || '', accounts: rows, done: doneN, doneL: ((st && st.done) || []).map((d) => ({ co: d.co, size: d.size, days: d.days || null, d1: d.p1At && d.start ? Math.max(1, Math.round((d.p1At - d.start) / 86400000)) : null })), p1: mp1, fail1: mf1, fail2: mf2, paid: Math.round(pays.reduce((z, p) => z + (+p.amount || 0), 0)) });
     }
     R.wr = tn ? Math.round(w1 / tn * 100) : null; R.trades = tn;
     R.pf = gl > 0 && gw > 0 ? Math.round(gw / gl * 100) / 100 : null;   // профит-фактор: сумма прибыльных / сумма убыточных сделок участников (число без денег)
