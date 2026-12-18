@@ -100,8 +100,8 @@ def plan(today):
     """Утро (слот 10:00 МСК) = ВСЕГДА новость. Вечер (19:00) = по кругу смешное / умное / мотивация / история."""
     if ONLY in CATS: return [ONLY]
     if MODE == 'urgent': return ['news']
-    week = ['diary', 'trade', 'clubq', 'club', 'review', 'humor', 'clubq']   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026); trade без плюсовой сделки заменяется на thought/motiv
-    return ['news'] + (['poll'] if today.weekday() in POLL_DAYS else []) + [week[today.weekday()]]
+    week = ['diary', 'thought', 'clubq', 'club', 'motiv', 'review', 'clubq']   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026); trade без плюсовой сделки заменяется на thought/motiv
+    return ['news'] + (['poll'] if today.weekday() in POLL_DAYS else []) + [week[today.weekday()]] + (['humor'] if today.weekday() == 5 else [])   # 19.12.2026: итоги недели в субботу 14:00 МСК (после закрытия пятницы), юмор субботы остаётся в 18:00
 
 
 def recent_topics():
@@ -390,7 +390,7 @@ POLL_DAYS = (0, 2, 4, 6)    # пн, ср, пт, вс: опрос в дневно
 
 def slot_tag(c):
     if c == 'humor' and (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).weekday() == 5: return ' · вечер 18:00'   # суббота: юмор в 18:00 МСК
-    return ' · утро 10:00' if c == 'news' else (' · день 14:00' if c == 'poll' else ' · вечер 19:00')
+    return ' · утро 10:00' if c == 'news' else (' · день 14:00' if c in ('poll', 'review') else (' · день 15:00' if c == 'bigtrade' else ' · вечер 19:00'))
 
 
 HUMAN = ('ТОН: пиши как живой трейдер, который сам сидел в этой сделке и пересказывает другу в личке или в трейдерском чате. На «ты» или ко всем, коротко, разговорно, можно «смотри», «короче», «ну и», лёгкая самоирония. '
@@ -412,6 +412,58 @@ SYM_RU = {'XAUUSD': 'золото', 'NAS100': 'Nasdaq 100', 'US100': 'Nasdaq 100
 def _sess(ts):
     h = dt.datetime.fromtimestamp(ts, dt.timezone.utc).hour
     return 'азиатская' if (h < 7 or h >= 21) else ('лондонская' if h < 13 else 'нью-йоркская')
+
+
+def big_trades(drafts, minr=4.0):
+    """Сделки от +4R у ВСЕХ участников (кроме личных счетов), закрытые за последние ~40 часов и ещё не вошедшие в посты. До 3 штук, разные инструменты."""
+    import time as _t
+    try:
+        st = _raw('feed/cabinet.json', 'feed').get('state') or {}; ea = _raw('feed/cabinet_ea.json', 'feed').get('byLogin') or {}
+    except Exception as e:
+        print('! сделки участников недоступны:', str(e)[:100]); return []
+    used = set(k for v in drafts.values() for k in (v.get('bkeys') or []))
+    personal = set(str(a['login']) for a in st.get('accounts', []) if a.get('login') and a.get('kind') == 'personal')
+    now = _t.time(); out = []
+    for login, e in ea.items():
+        if str(login) in personal: continue
+        for t in e.get('trades', []):
+            key = '%s_%s' % (login, t.get('pos'))
+            if key in used or not t.get('tc') or now - t['tc'] > 40 * 3600 or not t.get('sl') or not t.get('open'): continue
+            net = t['profit'] + (t.get('comm') or 0) + (t.get('swap') or 0)
+            risk = abs(t['open'] - t['sl'])
+            if net <= 0 or not risk: continue
+            r = ((t['close'] - t['open']) if t['side'] == 'buy' else (t['open'] - t['close'])) / risk
+            if r >= minr: out.append({'key': key, 'r': r, 'sym': SYM_RU.get(str(t.get('sym', '')).upper(), str(t.get('sym', ''))), 'side': t['side']})
+    best = {}
+    for x in sorted(out, key=lambda x: -x['r']):   # один лучший результат на инструмент и направление; ключи остальных тоже считаем использованными
+        best.setdefault((x['sym'], x['side']), x)
+    return sorted(best.values(), key=lambda x: -x['r'])[:3]
+
+
+BT_ANGLES = ['крючок с результатом, затем «эмоции главная проблема трейдера, у системы их нет, правила заданы заранее»',
+             'крючок, затем «5+ систем на разных активах, риск настроен заранее»',
+             'крючок, затем «сигналы под твой счёт: челлендж, Funded или личный депозит»',
+             'крючок, затем «журнал и всё остальное в одном кабинете автоматически»',
+             'крючок, затем короткий вывод: «система работает без эмоций, а участники получают сигналы под свой счёт»',
+             'крючок вопросом: «а что если торговля без эмоций?», затем результат и 2 тезиса о системе и кабинете']
+
+
+def gen_bigtrade(items):
+    n = len(items)
+    rr = ['%s %s: +%dR' % (x['sym'], 'лонг' if x['side'] == 'buy' else 'шорт', int(x['r'])) for x in items]
+    ang = random.choice(BT_ANGLES)
+    p = ('Ты ведёшь телеграм-канал @trading_pride (клуб Private Club TP). Напиши КОРОТКИЙ пост о сделке или сделках участников клуба с результатом от +4R.\n'
+         'ДАННЫЕ (больше ничего не выдумывай): %s. %s\n'
+         'ПОДАЧА: %s. Тезисами, ёмко, 5-8 коротких строк. Первая строка с результатом и 🔥. Один смайл на две строки, не больше. '
+         'Если сделок несколько, каждая отдельной строкой с результатом в R, общий вывод один. Результат только в R (округлённо вниз), без процентов и денег. '
+         'Можно сказать, что клуб участников получает персональные сигналы под свой счёт (челлендж, Funded, личный депозит), журнал и всё в одном кабинете автоматически, 5+ торговых систем на разных активах, риск настроен заранее, эмоции из торговли убраны. '
+         'ЗАПРЕЩЕНО: цены и уровни, лоты, деньги, имена и логины, номера счетов, время сделки, параметры и механика системы, названия фильтров и модулей. Без тире (только дефис). Без хештегов. '
+         'Закончи фразой в духе «Это всего %s, дальше таких будет всё больше!» (перефразируй, не дословно). Последней строкой: 👉 В клуб: %s. Верни ТОЛЬКО текст поста.') % ('; '.join(rr), 'Это итог одной сделки.' if n == 1 else 'Это сделки за один день.', ang, 'одна сделка' if n == 1 else 'один день', CLUB_SITE)
+    t = llm_text(p, 700).strip()
+    if len(t) < 40: return None
+    if CLUB_SITE not in t: t = t.rstrip() + '\n\n👉 В клуб: ' + CLUB_SITE
+    title = ' · '.join('+%dR %s' % (int(x['r']), x['sym']) for x in items)[:60]
+    return {'cat': 'bigtrade', 'ccat': 'motiv', 'text': t, 'card': {'title': title, 'sub': 'Результат одной сделки' if n == 1 else 'Результаты сделок за день'}, 'media': {'type': 'card', 'query': ''}, 'bkeys': [x['key'] for x in items], 'fmt': 'bigtrade'}
 
 
 def trade_pick(drafts):
@@ -1188,6 +1240,14 @@ def main():
         print('НЕТ ANTHROPIC_API_KEY — черновики не сгенерированы')
     if CUSTOM:
         posts = [{'cat': CUSTOM.get('cat', 'news'), 'text': CUSTOM['text'], 'card': {'title': CUSTOM.get('title', 'Срочно'), 'sub': ''}, 'media': {'type': 'photo', 'query': CUSTOM.get('query', 'stock market crash red')}, 'png': CUSTOM.get('png', '')}]   # png: готовая карточка рядом с run.py (19.12.2026)
+    if not CUSTOM and not ONLY and MODE != 'urgent' and API_KEY:
+        try:
+            bt = big_trades(load_drafts()[0])
+            if bt:
+                print('Сделки от +4R:', [(x['sym'], round(x['r'], 1)) for x in bt])
+                g = gen_bigtrade(bt)
+                if g: posts.append(g)
+        except Exception as e: print('! пост о сделках не вышел:', repr(e)[:150])
     if MODE == 'urgent' and not posts: print('Срочного нет'); return
     if not posts:
         print('Нет годных черновиков — выходим')
@@ -1219,6 +1279,7 @@ def main():
             continue
         try:
             drafts[did]['mq'] = (p.get('media') or {}).get('query', ''); drafts[did]['mt'] = (p.get('media') or {}).get('type', 'photo'); drafts[did]['ct'] = p.get('card'); drafts[did]['fmt'] = p.get('fmt', ''); drafts[did]['src_id'] = p.get('src_id', '')
+            if p.get('bkeys'): drafts[did]['bkeys'] = p['bkeys']
             tdone = False
             if p['cat'] == 'trade' and p.get('tpick'):
                 try:
@@ -1238,7 +1299,7 @@ def main():
                 except Exception as e:
                     print('! стоковое медиа не отправилось, делаю карточку:', str(e)[:100]); got = None
             if not got and not tdone:
-                png = '/tmp/card_%s.png' % did; make_card(p['cat'], p['card'], png)
+                png = '/tmp/card_%s.png' % did; make_card(p.get('ccat', p['cat']), p['card'], png)
                 r = send_photo(OWNER, png, html_text(p['text']), kb)
                 drafts[did]['photo'] = r['result']['photo'][-1]['file_id']; drafts[did]['kind'] = 'photo'
         except Exception as e:

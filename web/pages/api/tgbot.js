@@ -49,7 +49,7 @@ const REASONS = { none: 'Без причины', ai: 'Звучит как ИИ',
 // Слоты публикации по МСК: 10:00 и 19:00 (UTC 07:00 и 16:00). Берём ближайший свободный.
 const SLOTS_UTC = [7, 16];
 function nextSlot(data, cat) {
-  const hours = cat === 'news' ? [7] : cat === 'poll' ? [11] : [16];   // новости — утренний слот 10:00 МСК, остальное — вечерний 19:00 МСК
+  const hours = cat === 'news' ? [7] : (cat === 'poll' || cat === 'review') ? [11] : cat === 'bigtrade' ? [12] : [16];   // новости — утренний слот 10:00 МСК, остальное — вечерний 19:00 МСК
   const taken = new Set(Object.values(data || {}).filter((x) => x.status === 'scheduled' && x.at).map((x) => x.at));
   const now = Date.now() + 10 * 60000;
   for (let day = 0; day < 6; day++) for (const h of hours) {
@@ -64,7 +64,7 @@ function slotLabel(iso) {
   const day = f(iso, {}) === f(Date.now(), {}) ? 'сегодня' : f(iso, {}) === f(Date.now() + 864e5, {}) ? 'завтра' : f(iso, { day: 'numeric', month: 'long' });
   return day + ' в ' + new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }) + ' МСК';
 }
-const slotTag = (cat) => (cat === 'news' ? ' · утро 10:00' : cat === 'poll' ? ' · день 14:00' : (cat === 'humor' && new Date(Date.now() + 3 * 36e5).getUTCDay() === 6) ? ' · вечер 18:00' : ' · вечер 19:00');
+const slotTag = (cat) => (cat === 'news' ? ' · утро 10:00' : (cat === 'poll' || cat === 'review') ? ' · день 14:00' : cat === 'bigtrade' ? ' · день 15:00' : (cat === 'humor' && new Date(Date.now() + 3 * 36e5).getUTCDay() === 6) ? ' · вечер 18:00' : ' · вечер 19:00');
 const draftKb = (id, d) => ({ inline_keyboard: [[{ text: '✅ Опубликовать' + slotTag(d && d.cat), callback_data: 'ap:' + id }], (d && d.poll ? [] : [{ text: '🖼 Другая картинка', callback_data: 'pc:' + id }]).concat([{ text: '❌ Отклонить', callback_data: 'rj:' + id }])] });
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const htmlText = (t) => { const i = t.indexOf('\n'); return i < 0 ? '<b>' + esc(t) + '</b>' : '<b>' + esc(t.slice(0, i)) + '</b>' + esc(t.slice(i)); };
