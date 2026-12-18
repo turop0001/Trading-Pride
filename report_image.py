@@ -241,7 +241,19 @@ def personal_data(m, mon, fri):
         kind = {'challenge': f"Челлендж, этап {2 if a.get('phase') == 2 else 1}", 'funded': 'Funded', 'personal': 'Личный счёт'}.get(a['kind'], a['kind'])
         accs.append({'name': f"{nm} {_kfmt(a['size'])}", 'sub': kind, 'n': n, 'tp': tp, 'sl': sl,
                      'wr': round(tp / n * 100) if n else 0, 'pct': round(sum(t['n'] for t in tr) / a['sb'] * 100, 2), 'sb': a['sb']})
-    accs.sort(key=lambda x: -x['n'])
+    GN = {'challenge': 'Челленджи', 'funded': 'Funded', 'personal': 'Личный деп'}; GC = {'challenge': 'A', 'funded': 'G', 'personal': 'R'}
+    groups = []
+    for k in ('challenge', 'funded', 'personal'):
+        ac = [a for a in m['accounts'] if a['kind'] == k]
+        if not ac:
+            continue
+        tr = [t for a in ac for t in a['trades']]; n = len(tr); tp = sum(1 for t in tr if t['n'] > 0); sb = sum(a['sb'] for a in ac) or 1
+        groups.append({'k': GC[k], 'name': GN[k], 'cnt': len(ac), 'n': n, 'tp': tp, 'sl': sum(1 for t in tr if t['n'] < 0),
+                       'wr': round(tp / n * 100) if n else 0, 'pct': round(sum(t['n'] for t in tr) / sb * 100, 2)})
+    order = {'challenge': 0, 'funded': 1, 'personal': 2}
+    for a, src in zip(accs, m['accounts']):
+        a['g'] = GC.get(src['kind'], 'A'); a['o'] = order.get(src['kind'], 3)
+    accs.sort(key=lambda x: (x['o'], -x['n']))
     sbt = sum(a['sb'] for a in m['accounts']) or 1
     rows = []
     for i in range(5):
@@ -252,14 +264,21 @@ def personal_data(m, mon, fri):
     n = sum(r['n'] for r in rows); tp = sum(r['tp'] for r in rows)
     tot = {'n': n, 'tp': tp, 'sl': sum(r['sl'] for r in rows), 'wr': round(tp / n * 100) if n else 0,
            'pct': round(sum(sum(t['n'] for t in a['trades']) for a in m['accounts']) / sbt * 100, 2)}
-    return {'rows': rows, 'accs': accs, 'total': tot, 'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}"}
+    return {'rows': rows, 'accs': accs, 'groups': groups, 'total': tot, 'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}"}
 
 
 def personal_caption(data):
-    T = data['total']; r = T['pct']
-    sg = '+' if r > 0.04 else '\u2212' if r < -0.04 else ''
-    rs = str(round(abs(r))) if abs(abs(r) - round(abs(r))) < 0.05 else f"{abs(r):.1f}"
-    return f"\U0001F4CA Твои итоги недели \u00b7 {data['dates']}\n{T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {sg}{rs}% депозита"
+    def f(x):
+        sg = '+' if x > 0.04 else '\u2212' if x < -0.04 else ''
+        return sg + (str(round(abs(x))) if abs(abs(x) - round(abs(x))) < 0.05 else f"{abs(x):.1f}") + '%'
+    T = data['total']; G = data.get('groups') or []
+    out = f"\U0001F4CA Твои итоги недели \u00b7 {data['dates']}\n"
+    if len(G) > 1:
+        out += f"Общий итог: {T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 {f(T['pct'])} депозита\n" + ' \u00b7 '.join(f"{g['name']} {f(g['pct'])}" if g['n'] else f"{g['name']} без сделок" for g in G)
+    else:
+        nm = G[0]['name'] if G else 'Счета'
+        out += f"{nm}: {T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {f(T['pct'])} депозита"
+    return out
 
 
 def send_personal_weekly(mon, fri, dry=False):

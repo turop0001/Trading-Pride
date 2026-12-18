@@ -81,13 +81,14 @@ body{width:1080px;height:1350px;background:radial-gradient(900px 500px at 15% -5
 body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:3px 12px;gap:3px}body.tight .p{font-size:19px;padding:2px 12px}body.tight .day b{font-size:27px}
 .foot{position:absolute;left:52px;right:52px;bottom:18px;display:flex;justify-content:space-between;font-size:18px;color:#5d687b}
 .hd .hF{color:#ffd86b;background:rgba(255,216,107,.1);border:1px solid rgba(255,216,107,.4)}.cell.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.cell.F .n b{color:#ffd86b}.ig.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.ig.F b{color:#ffd86b}.ig.F span{background:rgba(255,216,107,.14);border:1px solid rgba(255,216,107,.4)}.ty.F{border:1px solid rgba(255,216,107,.45);background:linear-gradient(120deg,rgba(255,216,107,.12),#0d1118 70%)}.hd .h{font-size:20px}body.w3 .p{font-size:17px;padding:4px 8px}.cell{padding:6px 8px}
-.hd,.row{grid-template-columns:96px 1fr 130px}.sum{align-items:start}.rings{height:auto;min-height:250px}.types{height:auto;grid-template-rows:none;grid-auto-rows:78px}.cell.A .ps{gap:8px}.row{height:76px}.more{font-size:19px;color:#8b96a8;text-align:center;padding-top:4px}</style></head><body>
+.hd,.row{grid-template-columns:96px 1fr 130px}.sum{align-items:start}.rings{height:auto;min-height:250px}.types{height:auto;grid-template-rows:none;grid-auto-rows:78px}.cell.A .ps{gap:8px}.row{height:76px}.accl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ac{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d1118;border:1px solid;border-radius:14px;padding:8px 14px;font-size:19px;color:var(--silver);min-width:0}.ac span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.ac b{font-size:22px}.more{font-size:19px;color:#8b96a8;text-align:center;padding-top:4px}</style></head><body>
 <div class="top"><div class="brand"><img src="{{ASSETS}}/logo.png"></div>
 <div class="ttl"><small id="t_small"></small><h1 id="t_h1"></h1><div class="d" id="t_d"></div></div></div>
 <div class="kpis" id="kpis"></div>
 <div class="sec"><span id="t_sec"></span></div>
 <div id="rows"></div>
 <div class="sum"><div class="rings" id="rings"></div><div class="types" id="types"></div></div>
+<div class="sec" style="margin-top:14px"><span>По счетам</span></div><div class="accl" id="accl"></div>
 <div class="foot"><span id="f_l"></span><span>Без спреда и комиссий</span></div>
 <script>
 const D=/*DATA*/null;
@@ -95,7 +96,7 @@ const $=i=>document.getElementById(i);
 const pc=x=>{const a=Math.abs(x);const t=Math.abs(a-Math.round(a))<0.05?String(Math.round(a)):a.toFixed(1);return (x>0.04?'+':x<-0.04?'\u2212':'')+t+'%'};
 const cl=x=>x>=0.05?'pos':x<=-0.05?'neg':'';
 const w=n=>{const m=n%100,k=n%10;return (m>=11&&m<=14)?'сделок':k===1?'сделка':(k>=2&&k<=4?'сделки':'сделок')};
-$('t_small').textContent='YOUR WEEKLY REPORT';$('t_h1').textContent='Твои итоги недели';$('t_d').textContent=D.dates;$('t_sec').textContent='По дням';$('f_l').textContent='Trading Pride \u00b7 '+D.dates;
+$('t_small').textContent='YOUR WEEKLY REPORT';$('t_h1').textContent='Твои итоги недели';$('t_d').textContent=D.dates;$('t_sec').textContent=D.groups.length>1?'Общий итог по дням':'По дням · '+(D.groups[0]?D.groups[0].name:'');$('f_l').textContent='Trading Pride \u00b7 '+D.dates;
 const T=D.total;
 $('kpis').innerHTML=`<div class="k"><small>Всего сделок</small><b>${T.n}</b></div><div class="k g"><small>В плюс (TP)</small><b>${T.tp}</b></div><div class="k r"><small>В минус (SL)</small><b>${T.sl}</b></div><div class="k"><small>WR</small><b>${T.n?T.wr+'%':'\u2014'}</b></div>`;
 const mx=Math.max(1,...D.rows.map(d=>Math.abs(d.pct)));
@@ -104,7 +105,9 @@ const cell=d.n?`<div class="cell A"><div class="n"><b>${d.n}</b> ${w(d.n)}</div>
 return `<div class="row"><div class="day"><b>${d.l}</b><span>${d.s}</span></div>${cell}<div class="res"><div class="bar"><i style="left:50%;width:${wd}%;background:${r>=0?'var(--g)':'var(--r)'};${r<0?'left:'+(50-wd)+'%':''}"></i></div><b class="${cl(r)}">${pc(r)}</b></div></div>`}).join('');
 const ring=(frac,col,big,small,cap)=>`<div class="rg"><div class="ring"><svg viewBox="0 0 210 210" width="160" height="160"><circle cx="105" cy="105" r="90" fill="none" stroke="#1a2230" stroke-width="20"/>${frac>0?`<circle cx="105" cy="105" r="90" fill="none" stroke="${col}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${(566*frac).toFixed(0)} 566" transform="rotate(-90 105 105)"/>`:''}</svg><div><b style="color:${col}">${big}</b><small>${small}</small></div></div><div class="cap">${cap}</div></div>`;
 const colT=T.pct>=0?'#17d6a0':'#ff4d5e';
-$('rings').innerHTML=ring(T.n?T.wr/100:0,'#17d6a0',T.n?T.wr+'%':'\u2014','WR',T.n?`${T.tp} из ${T.n} в плюс`:'сделок не было')+ring(1,colT,pc(T.pct),'НЕДЕЛЯ','% от депозита');
-const acc=a=>`<div class="ty A"><div class="l"><small>${a.name}</small><em>${a.sub} \u00b7 ${a.n} ${w(a.n)}</em></div><div class="v ${cl(a.pct)}">${pc(a.pct)}<small class="dep">от депозита</small></div><div class="r"><b>WR ${a.n?a.wr+'%':'\u2014'}</b><br>TP ${a.tp} \u00b7 SL ${a.sl}</div></div>`;
-$('types').innerHTML=D.accs.slice(0,5).map(acc).join('')+(D.accs.length>5?`<div class="more">и ещё ${D.accs.length-5} ${D.accs.length-5===1?'счёт':'счета'} \u2014 в итоге выше</div>`:'');
+$('rings').innerHTML=ring(T.n?T.wr/100:0,'#17d6a0',T.n?T.wr+'%':'\u2014','WR',T.n?`${T.tp} из ${T.n} в плюс`:'сделок не было')+ring(1,colT,pc(T.pct),'НЕДЕЛЯ',D.groups.length>1?'общий итог, % от депозита':'% от депозита');
+const grp=g=>`<div class="ty ${g.k}"><div class="l"><small>${g.name}</small><em>${g.cnt} ${g.cnt===1?'счёт':g.cnt<5?'счёта':'счетов'} \u00b7 ${g.n} ${w(g.n)}</em></div><div class="v ${cl(g.pct)}">${g.n?pc(g.pct):'0%'}<small class="dep">от депозита</small></div><div class="r"><b>WR ${g.n?g.wr+'%':'\u2014'}</b><br>TP ${g.tp} \u00b7 SL ${g.sl}</div></div>`;
+$('types').innerHTML=D.groups.map(grp).join('');
+const GCOL={A:'#6cb4ff',G:'#f2c14e',R:'#4fd1c5'};
+$('accl').innerHTML=D.accs.slice(0,9).map(a=>`<div class="ac" style="border-color:${GCOL[a.g]}55"><span><i style="background:${GCOL[a.g]}"></i>${a.name} \u00b7 ${a.sub}</span><b class="${cl(a.pct)}">${a.n?pc(a.pct):'\u2014'}</b></div>`).join('')+(D.accs.length>9?`<div class="more">и ещё ${D.accs.length-9}</div>`:'');
 </script></body></html>
