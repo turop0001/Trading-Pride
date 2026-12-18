@@ -549,7 +549,7 @@ function draw(R){var pr=R.personalRet||{},g='',t=[];
  if(R.funded){g+=card('Funded-счетов',R.funded,'','',R.funded);t.push('Funded<b>'+R.funded+'</b>')}
  if(R.passed1.all){g+=card('Пройдено этапов 1',R.passed1.all,'','',R.passed1.all)}
  if(R.passed2.all){g+=card('Получено funded',R.passed2.all,'этап 2 пройден','',R.passed2.all)}
- if(R.wr!=null&&R.trades>0){g+=card('Средний винрейт',R.wr+'%','','au')+card('Сделок',R.trades,'','',R.trades);t.push('Винрейт<b class="u">'+R.wr+'%</b>')}
+ if(R.wr!=null&&R.trades>0){g+=card('Средний винрейт',R.wr+'%','','au')+(R.pf!=null?card('Профит-фактор (PF)',R.pf.toFixed(2),'прибыль к убытку по сделкам участников','au'):'')+card('Сделок',R.trades,'','',R.trades);t.push('Винрейт<b class="u">'+R.wr+'%</b>');if(R.pf!=null)t.push('PF<b class="u">'+R.pf.toFixed(2)+'</b>')}
  if(R.paid&&R.paid.all>0){g+=card('Выплачено за всё время',m(R.paid.all),'за год: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month),'g',R.paid.all)+card('Средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN,'g',R.avgPayout);t.push('Выплачено<b class="u">'+m(R.paid.all)+'</b>')}
  if(pr.month!==undefined&&pr.month!==null){g+=card('Личный депозит, месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%',pr.month>=0?'g':'')}
  if(R.trades>0)t.push('Сделок у участников<b>'+R.trades+'</b>');
