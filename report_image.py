@@ -163,12 +163,20 @@ def fit_caption(text, limit=1000):
     return t if len(t) <= limit else t[:limit - 1].rstrip() + '…'
 
 
+def weekly_caption(data):
+    """20.12.2026: недельная подпись — две строки, всё остальное на картинке."""
+    T = data['total']; r = T['r']
+    sg = '+' if r > 0.04 else '\u2212' if r < -0.04 else ''
+    rs = str(round(abs(r))) if abs(abs(r) - round(abs(r))) < 0.05 else f"{abs(r):.1f}"
+    return f"\U0001F4CA Итоги недели \u00b7 {data['dates']}\n{T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {sg}{rs}% депозита"
+
+
 def send_report(text, data, name='report', caption=None):
     """Картинка + текст ОДНИМ сообщением. При любой неудаче — обычный текст (как раньше)."""
     try:
         png = os.path.join(tempfile.gettempdir(), f'{name}.png')
         if render(data, png) and notify.send_telegram_photo(png, fit_caption(caption or text)):
-            if name in ('weekly', 'monthly') and caption:     # 30.11.2026: картинка + отдельное письменное сообщение с полным отчётом
+            if name == 'monthly' and caption:     # 30.11.2026: картинка + отдельное письменное сообщение с полным отчётом
                 notify.send_telegram(text)
             return True
     except Exception as e:

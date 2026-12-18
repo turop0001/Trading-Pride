@@ -85,16 +85,13 @@ body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:
 <div class="top"><div class="brand"><img src="{{ASSETS}}/logo.png"></div>
 <div class="ttl"><small id="t_small"></small><h1 id="t_h1"></h1><div class="d" id="t_d"></div></div></div>
 <div class="kpis" id="kpis"></div>
-<div class="risk"><i style="background:#c9d3e3"></i><span>Риск <b>1% на сделку</b> (ORB 0,2%, GOLD5 по моделям) · A: <b class="pos">+2%</b> · RNG/GOLD: <b class="pos">+3%</b> · ORB: <b class="pos">+0,8%</b> · SL <b class="neg">−1%</b></span></div>
-<div class="ins" style="grid-template-columns:1fr"><div class="ig A"><b>ТИП A</b><span>EURUSD</span><span>GER40</span><span>AUDUSD</span><span>UK100</span><span>NAS100</span><span>US30</span><span>USDJPY</span></div></div>
-<div class="ins" style="margin-top:6px;grid-template-columns:1.5fr .9fr .9fr 1.2fr"><div class="ig R"><b>RNG</b><span>US500</span><span>US30</span><span>NAS100</span></div><div class="ig G"><b>GOLD</b><span>XAUUSD</span></div><div class="ig F"><b>GOLD5</b><span>XAUUSD</span></div><div class="ig O"><b>ORB</b><span>NAS100</span><span>GER40</span></div></div>
 <div class="sec"><span id="t_sec"></span></div>
 <div class="gl"><div></div><i style="grid-column:span 1">Тип A</i><i style="grid-column:span 4">RNG / GOLD / GOLD5 / ORB</i><div></div></div>
-<div class="hd row" style="background:none;border:none;height:auto;padding:0 15px;margin-top:6px"><div></div><div class="h hA">A<small>Lon</small></div><div class="h hR">RNG</div><div class="h hG">GOLD</div><div class="h hF">GOLD5</div><div class="h hO">ORB</div><div style="text-align:right;line-height:1.1"><span id="t_col"></span><br><span style="font-size:16px">% от депозита</span></div></div>
+<div class="hd row" style="background:none;border:none;height:auto;padding:0 15px;margin-top:6px"><div></div><div class="h hA">A<small>Lon</small></div><div class="h hR">RNG</div><div class="h hG">GOLD<small>120-H3</small></div><div class="h hF">GOLD5</div><div class="h hO">ORB</div><div style="text-align:right;line-height:1.1"><span id="t_col"></span><br><span style="font-size:16px">% от депозита</span></div></div>
 <div id="rows"></div>
 
 <div class="sum"><div class="rings" id="rings"></div><div class="types" id="types"></div></div>
-<div class="foot"><span id="f_l"></span><span>Без спреда и комиссий · риск 1% на сделку</span></div>
+<div class="foot"><span id="f_l"></span><span>Без спреда и комиссий</span></div>
 <script>
 const D=/*DATA*/null;
 const $=i=>document.getElementById(i);
@@ -117,5 +114,5 @@ const ring=(frac,col,big,small,cap)=>`<div class="rg"><div class="ring"><svg vie
 const colT=T.r>=0?'#17d6a0':'#ff4d5e';
 $('rings').innerHTML=ring(T.n?T.wr/100:0,'#17d6a0',T.n?T.wr+'%':'\u2014','WR',T.n?`${T.tp} из ${T.n} в плюс`:'сигналов не было')+ring(1,colT,pc(T.r),D.per,'% от депозита');
 const TN={A:'Тип A',C:'Тип C',R:'RNG',G:'GOLD',F:'GOLD5',O:'ORB'};const ty=(t,nm,s)=>`<div class="ty ${t}"><div class="l"><small>${TN[t]}</small><em>${nm} · ${s.n} ${w(s.n)}</em></div><div class="v ${cl(s.r)}">${pc(s.r)}<small class="dep">от депозита</small></div><div class="r"><b>WR ${s.n?s.wr+'%':'\u2014'}</b><br>TP ${s.tp} \u00b7 SL ${s.sl}${s.be?' \u00b7 БУ '+s.be:''}</div></div>`;
-$('types').innerHTML=ty('A','London',D.A)+ty('R','диапазон',D.R)+ty('G','уровни H3',D.G)+ty('F','FVG H4/H1',D.F||{n:0,tp:0,sl:0,be:0,r:0,wr:0})+ty('O','открытие',D.O||{n:0,tp:0,sl:0,be:0,r:0,wr:0});$('types').classList.add('q4');
+$('types').innerHTML=ty('A','London',D.A)+ty('R','диапазон',D.R)+ty('G','120-H3',D.G)+ty('F','FVG H4/H1',D.F||{n:0,tp:0,sl:0,be:0,r:0,wr:0})+ty('O','открытие',D.O||{n:0,tp:0,sl:0,be:0,r:0,wr:0});$('types').classList.add('q4');
 </script></body></html>
