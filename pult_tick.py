@@ -966,6 +966,7 @@ def main(send=True):
                     import report_image as _ri
                     _wtxt = build_weekly(mon_, fri_, items_)   # 10.10.2026: в подписи только заголовок (две строки), остальное — на картинке; при сбое картинки уйдёт полный текст
                     _ri.send_report(_wtxt, _ri.week_data(mon_, fri_, items_), 'weekly', caption=_ri.weekly_caption(_ri.week_data(mon_, fri_, items_)))
+                    _ri.send_personal_weekly(mon_, fri_)   # 20.12.2026: каждому участнику его неделя из кабинета
                 else:
                     print('[no-send]')
                 state['_weekly'] = {'week': str(mon_), 'sent': t}

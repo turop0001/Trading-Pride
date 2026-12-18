@@ -125,12 +125,12 @@ def _browser():
     return None
 
 
-def render(data, out_png):
+def render(data, out_png, tpl_name='template.html'):
     """Сохраняет PNG 1080×1350. True/False."""
     br = _browser()
     if not br:
         print('report_image: браузер не найден'); return False
-    tpl = open(os.path.join(ASSETS, 'template.html'), encoding='utf-8').read()
+    tpl = open(os.path.join(ASSETS, tpl_name), encoding='utf-8').read()
     tpl = tpl.replace('{{ASSETS}}', 'file://' + ASSETS).replace('/*DATA*/null', json.dumps(data, ensure_ascii=False))
     tmp = tempfile.mkdtemp(prefix='rep_')
     try:
@@ -221,3 +221,70 @@ def maybe_send_monthly(state, riga, items, send=True, force=False):
         print('[no-send]', text)
     state['_monthly'] = {'month': key, 'sent': riga.strftime('%Y-%m-%d %H:%M')}
     return True
+
+
+# ---------------- персональный недельный отчёт участника (20.12.2026) ----------------
+_CO_NM = {'ftmo': 'FTMO', 'the5ers': 'The5ers', 'fundednext': 'FundedNext', 'blueguardian': 'Blue Guardian'}
+
+
+def _kfmt(v):
+    v = float(v or 0)
+    return (f"{v / 1000:g}k" if v >= 1000 else f"{v:g}")
+
+
+def personal_data(m, mon, fri):
+    """m — запись из /api/me/weekly: {uid, accounts:[{co,kind,phase,size,sb,broker,trades:[{d,n}]}]}. Всё в % от депозита счёта(ов)."""
+    accs = []
+    for a in m['accounts']:
+        tr = a['trades']; n = len(tr); tp = sum(1 for t in tr if t['n'] > 0); sl = sum(1 for t in tr if t['n'] < 0)
+        nm = (a.get('broker') or 'Личный') if a['co'] == 'personal' else _CO_NM.get(a['co'], str(a['co']).title())
+        kind = {'challenge': f"Челлендж, этап {2 if a.get('phase') == 2 else 1}", 'funded': 'Funded', 'personal': 'Личный счёт'}.get(a['kind'], a['kind'])
+        accs.append({'name': f"{nm} {_kfmt(a['size'])}", 'sub': kind, 'n': n, 'tp': tp, 'sl': sl,
+                     'wr': round(tp / n * 100) if n else 0, 'pct': round(sum(t['n'] for t in tr) / a['sb'] * 100, 2), 'sb': a['sb']})
+    accs.sort(key=lambda x: -x['n'])
+    sbt = sum(a['sb'] for a in m['accounts']) or 1
+    rows = []
+    for i in range(5):
+        d = mon + dt.timedelta(days=i); k = str(d)
+        tr = [t for a in m['accounts'] for t in a['trades'] if t['d'] == k]
+        rows.append({'l': WD[i], 's': d.strftime('%d.%m'), 'n': len(tr), 'tp': sum(1 for t in tr if t['n'] > 0),
+                     'sl': sum(1 for t in tr if t['n'] < 0), 'pct': round(sum(t['n'] for t in tr) / sbt * 100, 2)})
+    n = sum(r['n'] for r in rows); tp = sum(r['tp'] for r in rows)
+    tot = {'n': n, 'tp': tp, 'sl': sum(r['sl'] for r in rows), 'wr': round(tp / n * 100) if n else 0,
+           'pct': round(sum(sum(t['n'] for t in a['trades']) for a in m['accounts']) / sbt * 100, 2)}
+    return {'rows': rows, 'accs': accs, 'total': tot, 'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}"}
+
+
+def personal_caption(data):
+    T = data['total']; r = T['pct']
+    sg = '+' if r > 0.04 else '\u2212' if r < -0.04 else ''
+    rs = str(round(abs(r))) if abs(abs(r) - round(abs(r))) < 0.05 else f"{abs(r):.1f}"
+    return f"\U0001F4CA Твои итоги недели \u00b7 {data['dates']}\n{T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {sg}{rs}% депозита"
+
+
+def send_personal_weekly(mon, fri, dry=False):
+    """Каждому участнику с привязанным личным ботом — его неделя по его счетам из кабинета. Без сделок за неделю — ничего не шлём."""
+    import urllib.request, base64
+    key = os.environ.get('PULT_KEY', '').strip(); site = os.environ.get('PULT_SITE', 'https://trading-pride-three.vercel.app')
+    if not key:
+        print('personal weekly: нет PULT_KEY'); return 0
+    cut = notify._cut_ts(fri) * 1000
+    req = urllib.request.Request(f"{site}/api/me/weekly?from={mon}&to={fri}&cut={cut}", headers={'x-pult-key': key})
+    res = json.load(urllib.request.urlopen(req, timeout=40))
+    sent = 0
+    for m in res.get('members', []):
+        try:
+            data = personal_data(m, mon, fri)
+            if not data['total']['n']:
+                continue
+            png = os.path.join(tempfile.gettempdir(), f"pw_{m['uid']}.png")
+            if not render(data, png, 'template_personal.html'):
+                continue
+            if dry:
+                print('personal weekly dry:', m['uid'], personal_caption(data).replace('\n', ' | ')); sent += 1; continue
+            body = json.dumps({'uid': m['uid'], 'photo': base64.b64encode(open(png, 'rb').read()).decode(), 'caption': personal_caption(data)}).encode()
+            r = json.load(urllib.request.urlopen(urllib.request.Request(site + '/api/me/sendphoto', body, {'Content-Type': 'application/json', 'x-pult-key': key}), timeout=40))
+            print('personal weekly', m['uid'], r); sent += bool(r.get('ok'))
+        except Exception as e:
+            print('personal weekly: сбой', m.get('uid'), str(e)[:100])
+    return sent
