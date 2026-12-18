@@ -54,6 +54,7 @@ function nextSlot(data, cat) {
   const now = Date.now() + 10 * 60000;
   for (let day = 0; day < 6; day++) for (const h of hours) {
     const t = new Date(); t.setUTCDate(t.getUTCDate() + day); t.setUTCHours(h, 0, 0, 0);
+    if (cat === 'humor' && new Date(t.getTime() + 3 * 36e5).getUTCDay() === 6) t.setUTCHours(15, 0, 0, 0);   // 19.12.2026: юмор по субботам выходит в 18:00 МСК
     const iso = t.toISOString();
     if (t.getTime() > now && !taken.has(iso)) return iso;
   }
@@ -63,7 +64,7 @@ function slotLabel(iso) {
   const day = f(iso, {}) === f(Date.now(), {}) ? 'сегодня' : f(iso, {}) === f(Date.now() + 864e5, {}) ? 'завтра' : f(iso, { day: 'numeric', month: 'long' });
   return day + ' в ' + new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }) + ' МСК';
 }
-const slotTag = (cat) => (cat === 'news' ? ' · утро 10:00' : cat === 'poll' ? ' · день 14:00' : ' · вечер 19:00');
+const slotTag = (cat) => (cat === 'news' ? ' · утро 10:00' : cat === 'poll' ? ' · день 14:00' : (cat === 'humor' && new Date(Date.now() + 3 * 36e5).getUTCDay() === 6) ? ' · вечер 18:00' : ' · вечер 19:00');
 const draftKb = (id, d) => ({ inline_keyboard: [[{ text: '✅ Опубликовать' + slotTag(d && d.cat), callback_data: 'ap:' + id }], (d && d.poll ? [] : [{ text: '🖼 Другая картинка', callback_data: 'pc:' + id }]).concat([{ text: '❌ Отклонить', callback_data: 'rj:' + id }])] });
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const htmlText = (t) => { const i = t.indexOf('\n'); return i < 0 ? '<b>' + esc(t) + '</b>' : '<b>' + esc(t.slice(0, i)) + '</b>' + esc(t.slice(i)); };

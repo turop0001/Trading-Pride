@@ -388,6 +388,7 @@ POLL_DAYS = (0, 2, 4, 6)    # пн, ср, пт, вс: опрос в дневно
 
 
 def slot_tag(c):
+    if c == 'humor' and (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).weekday() == 5: return ' · вечер 18:00'   # суббота: юмор в 18:00 МСК
     return ' · утро 10:00' if c == 'news' else (' · день 14:00' if c == 'poll' else ' · вечер 19:00')
 
 
