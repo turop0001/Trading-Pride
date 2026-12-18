@@ -173,6 +173,14 @@ def weekly_caption(data):
 
 def send_report(text, data, name='report', caption=None):
     """Картинка + текст ОДНИМ сообщением. При любой неудаче — обычный текст (как раньше)."""
+    if name == 'weekly':   # 20.12.2026: недельный отчёт только в личный бот «TP | Кабинет», ни в группу, ни в канал «Сигналы»
+        try:
+            png = os.path.join(tempfile.gettempdir(), f'{name}.png')
+            if render(data, png) and notify._mirror(caption or text, png):
+                return True
+        except Exception as e:
+            print('report_image: личное фото не ушло:', e)
+        return notify._mirror(text)
     try:
         png = os.path.join(tempfile.gettempdir(), f'{name}.png')
         if render(data, png) and notify.send_telegram_photo(png, fit_caption(caption or text)):
