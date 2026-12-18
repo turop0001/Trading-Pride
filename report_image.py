@@ -238,7 +238,7 @@ def personal_data(m, mon, fri, sig=None):
     for a in m['accounts']:
         tr = a['trades']; n = len(tr); tp = sum(1 for t in tr if t['n'] > 0); sl = sum(1 for t in tr if t['n'] < 0)
         nm = (a.get('broker') or 'Личный') if a['co'] == 'personal' else _CO_NM.get(a['co'], str(a['co']).title())
-        kind = {'challenge': f"Челлендж, этап {2 if a.get('phase') == 2 else 1}", 'funded': 'Funded', 'personal': 'Личный счёт'}.get(a['kind'], a['kind'])
+        kind = f"этап {2 if a.get('phase') == 2 else 1}" if a['kind'] == 'challenge' else ''   # тип счёта виден по цвету и блоку выше
         accs.append({'name': f"{nm} {_kfmt(a['size'])}", 'sub': kind, 'n': n, 'tp': tp, 'sl': sl,
                      'wr': round(tp / n * 100) if n else 0, 'pct': round(sum(t['n'] for t in tr) / a['sb'] * 100, 2), 'sb': a['sb']})
     GN = {'challenge': 'Челленджи', 'funded': 'Funded', 'personal': 'Личный деп'}; GC = {'challenge': 'A', 'funded': 'G', 'personal': 'R'}
