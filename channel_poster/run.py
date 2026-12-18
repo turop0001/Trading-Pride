@@ -93,6 +93,7 @@ def collect():
 
 
 ONLY = os.environ.get('CP_ONLY', '')
+REV = None   # 19.12.2026: отклонённый черновик со своей причиной владельца: замена = переписать ЭТОТ пост с правкой, а не писать новый
 
 
 def plan(today):
@@ -518,17 +519,64 @@ POLL_ANGLES = ['рынок сегодня или на этой неделе: к�
 
 
 
-def gen_poll(today, drafts, pools):
-    old = [v['text'][:90] for v in sorted(drafts.values(), key=lambda v: v.get('ts', '')) if v.get('cat') == 'poll'][-8:]
+POLL_TERMS = re.compile(r'fvg|имбаланс|ликвидност|ретест|инверси|слом|bos|choch|безубыт|стоп|тейк|ордер.?блок|хай|лой|сессия|азиат|лондон|новост|риск|лот|плечо|просадк', re.I)
+
+
+def poll_dup(pl, drafts, days=14):
+    """Опрос повторяет недавний: общие слова (порог ниже, чем у постов) или 2+ общих термина с опросом за последние 14 дней."""
+    now = dt.datetime.now(dt.timezone.utc); mine = pl['q'] + ' ' + ' '.join(pl['opts']); wm = _words(mine); tm = set(x.lower() for x in POLL_TERMS.findall(mine))
+    for v in drafts.values():
+        if not v.get('poll'): continue
+        try: age = (now - dt.datetime.fromisoformat(v.get('ts', '').replace('Z', '+00:00'))).days
+        except Exception: age = 0
+        old = v['poll']['q'] + ' ' + ' '.join(v['poll'].get('opts', [])); wo = _words(old)
+        if wm and wo and len(wm & wo) / len(wm | wo) >= 0.2: return True
+        if age <= days and len(tm & set(x.lower() for x in POLL_TERMS.findall(old))) >= 2: return True
+    return False
+
+
+def gen_poll(today, drafts, pools, rev=None):
+    polls = [v['poll'] for v in sorted(drafts.values(), key=lambda v: v.get('ts', '')) if v.get('poll')][-25:]
+    old = ['%s [%s]' % (x['q'][:90], ' / '.join(x.get('opts', []))[:80]) for x in polls]
+    if rev:   # владелец отклонил с правкой: тот же опрос, правка внесена, тема и смысл прежние
+        o = rev['d'].get('poll') or {}
+        p = ('Ты ведёшь телеграм-канал @trading_pride. Владелец отклонил этот опрос и просит ПЕРЕПИСАТЬ ЕГО С НЕБОЛЬШОЙ ПРАВКОЙ.\nБЫЛО: вопрос «%s», варианты: %s.\nПРАВКА ВЛАДЕЛЬЦА: %s\n'
+             'Сохрани тему, вопрос и варианты, внеси только правку (например добавь вариант или слова), не придумывай новую тему. Варианты: от 2 до 4, каждый до 28 символов, без «другое», без точных цен.\n%s\n'
+             'Верни ТОЛЬКО JSON: {"q":"вопрос","opts":["вариант 1","вариант 2"]}') % (o.get('q', ''), ' / '.join(o.get('opts', [])), rev['reason'], HUMAN)
+        txt = llm_text(p, 700); j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
+        return {'intro': '', 'q': str(j.get('q', '')).strip(), 'opts': [str(x).strip() for x in j.get('opts', [])][:4]}
     ang = random.choice(POLL_ANGLES); heads = ' | '.join(x[1][:90] for x in pools.get('news', [])[:6])
     p = ('Ты ведёшь телеграм-канал @trading_pride (трейдинг: форекс, индексы, золото). Придумай ОДИН короткий вопрос-опрос для подписчиков на русском. Дата %s.\nУГОЛ: %s.\n'
          'Свежие заголовки рынка для идеи (если угол про рынок): %s\n'
-         'ОТДЕЛЬНОГО вступления нет: цепляющий крючок вшит прямо в вопрос опроса (поле q). Если угол про технический анализ или обучение, начинай с мини-ситуации-подводки одной фразой с конкретикой («Цена сняла хай Азии и вернулась в H1 FVG, тело не зашло внутрь.»), затем вопрос, где вариантов ответа несколько и они реально спорные. Только общие знания по трейдингу, без правил входа и параметров нашей системы. Вопрос 90–280 символов, одним абзацем, без переносов строк, в начале один уместный эмодзи. Структура: крючок-интрига или вызов («Спорим, не все знают:», «Тест на честность:», «Один вопрос, который ловит даже опытных:»), затем сам вопрос. Звучит как спросил бы живой человек в чате, на «ты» или ко всем, с лёгким азартом. Не раскрывай правильный ответ, без ссылок, без «друзья/коллеги». Пример: «🎯 Спорим, не все знают: что такое FVG на графике?». '
+         'ОТДЕЛЬНОГО вступления нет: цепляющий крючок вшит прямо в вопрос опроса (поле q). Если угол про технический анализ или обучение, начинай с мини-ситуации-подводки в самом вопросе. '
          'Варианты ответа: от 2 до 4, каждый до 28 символов, короткие, по-разному по смыслу, можно по одному эмодзи, без варианта «другое». '
-         'Без призывов и советов, без точных цен. Не повторяй уже бывшие: %s\n%s\n'
-         'Верни ТОЛЬКО JSON: {"q":"вопрос с крючком","opts":["вариант 1","вариант 2","вариант 3"]}') % (today, ang, heads or '(нет)', ' | '.join(old) or '(нет)', HUMAN)
+         'Без призывов и советов, без точных цен. НИКАКИХ ДУБЛЕЙ: тема, термин и сюжет должны быть новыми, не из списка уже бывших (это последние 25 опросов, пересказ тем же словами тоже дубль; терминов FVG, ликвидность, ретест, слом структуры, стоп не бери, если они там есть): %s\n%s\n'
+         'Верни ТОЛЬКО JSON: {"q":"вопрос с крючком","opts":["вариант 1","вариант 2","вариант 3"]}') % (today, ang, heads or '(нет)', ' || '.join(old) or '(нет)', HUMAN)
     txt = llm_text(p, 700); j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
     return {'intro': '', 'q': str(j.get('q', '')).strip(), 'opts': [str(x).strip() for x in j.get('opts', [])]}
+
+
+def revise_text(rev):
+    """Переписать отклонённый текстовый пост с правкой владельца; картинку и рубрику оставляем."""
+    d = rev['d']
+    p = ('Ты ведёшь телеграм-канал @trading_pride. Владелец отклонил этот пост и просит ПЕРЕПИСАТЬ ЕГО С ПРАВКОЙ.\nБЫЛО:\n%s\n\nПРАВКА ВЛАДЕЛЬЦА: %s\n'
+         'Сохрани тему, структуру и тон, внеси правку, ничего нового не придумывай. Без ссылок и @, без тире (только дефис), публично только % и R. Верни ТОЛЬКО текст поста.\n%s') % (d['text'], rev['reason'], HUMAN)
+    t = llm_text(p, 900).strip()
+    if len(t) < 20: return None
+    return {'cat': d['cat'], 'text': t, 'card': d.get('ct') or {'title': t.split('\n')[0][:60], 'sub': ''}, 'media': {'type': d.get('mt', 'photo'), 'query': d.get('mq', '')}, 'fmt': d.get('fmt', ''), 'src_id': d.get('src_id', ''), 'rev_of': rev['id']}
+
+
+def find_revision():
+    if not ONLY or ONLY == 'shot': return None
+    try: d, _ = load_drafts()
+    except Exception: return None
+    std = ('', 'Без причины', 'Звучит как ИИ', 'Неточные факты', 'Не по теме', 'Слишком длинно', '🖼 Другая картинка')
+    now = dt.datetime.now(dt.timezone.utc)
+    xs = [(k, v) for k, v in d.items() if v.get('cat') == ONLY and v.get('status') == 'rejected' and v.get('replaced') and v.get('reason') and v['reason'] not in std and not v.get('revised')
+          and (now - dt.datetime.fromisoformat(v.get('ts', '2000-01-01T00:00:00+00:00').replace('Z', '+00:00'))).total_seconds() < 86400]
+    if not xs: return None
+    k, v = sorted(xs, key=lambda kv: kv[1].get('ts', ''))[-1]
+    return {'id': k, 'cat': v['cat'], 'reason': v['reason'], 'd': v}
 
 
 def gen_posts(cats, pools, today):
@@ -536,19 +584,25 @@ def gen_posts(cats, pools, today):
     try: drafts, _ = load_drafts()
     except Exception: drafts = {}
     ds = sorted(drafts.values(), key=lambda v: v.get('ts', ''))
-    recent_all = [v['text'] for v in ds[-16:]]; recent_nn = [v['text'] for v in ds if v.get('cat') != 'news'][-10:]
+    recent_all = [v['text'] for v in ds[-30:]]; recent_nn = [v['text'] for v in ds if v.get('cat') != 'news'][-10:]
     used_src = set(v.get('src_id') for v in drafts.values() if v.get('src_id'))
     out = []
     for c in cats:
         if c == 'poll':
             pl = None
+            rv = REV if (REV and REV['cat'] == 'poll') else None
             for att in range(4):
-                try: pl = gen_poll(today, drafts, pools)
+                try: pl = gen_poll(today, drafts, pools, rv)
                 except Exception as e: print('  опрос: сбой', repr(e)[:120]); pl = None
-                if pl and valid({'cat': 'poll', 'poll': pl}) and not similar(pl['q'], recent_all): break
+                if pl and valid({'cat': 'poll', 'poll': pl}) and (rv or (not similar(pl['q'], recent_all) and not poll_dup(pl, drafts))): break
+                if pl: print('  ~ опрос повторяет недавний, пересоздаю')
                 pl = None
             if not pl: FAILED.append((c, 'опрос не получился')); continue
-            out.append({'cat': 'poll', 'poll': pl, 'text': pl['q'] + ' | ' + ' / '.join(pl['opts'])}); recent_all.append(pl['q']); continue
+            out.append({'cat': 'poll', 'poll': pl, 'text': pl['q'] + ' | ' + ' / '.join(pl['opts']), 'rev_of': rv['id'] if rv else ''}); recent_all.append(pl['q']); continue
+        if REV and REV['cat'] == c:
+            try: rt = revise_text(REV)
+            except Exception as e: print('  правка: сбой', repr(e)[:120]); rt = None
+            if rt: out.append(rt); recent_all.append(rt['text']); continue
         tpick = None
         if c == 'trade':
             tpick = trade_pick(drafts)
@@ -1063,6 +1117,9 @@ def main():
         try: CUSTOM = json.load(open(CF, encoding='utf-8'))
         except Exception: CUSTOM = {}
     if CUSTOM and CUSTOM.get('id') in load_drafts()[0]: CUSTOM = {}
+    global REV
+    REV = find_revision()
+    if REV: print('Правка отклонённого черновика', REV['id'], '·', REV['reason'])
     if API_KEY and not CUSTOM:
         try:
             posts = gen_posts(cats, pools, today)
@@ -1101,6 +1158,7 @@ def main():
         did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '3' if p['cat'] == 'poll' else '2'))
         if did in drafts: did += 'r' + dt.datetime.now(dt.timezone.utc).strftime('%H%M')   # повторный запуск за день: новый id, чтобы кнопки старых сообщений не подхватили чужой текст
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
+        if p.get('rev_of') in drafts: drafts[p['rev_of']]['revised'] = True
         kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(p['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
         if p['cat'] == 'poll':
             kbp = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag('poll'), 'callback_data': 'ap:' + did}], [{'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
