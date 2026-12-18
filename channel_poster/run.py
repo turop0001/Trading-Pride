@@ -1187,7 +1187,7 @@ def main():
     elif not CUSTOM:
         print('НЕТ ANTHROPIC_API_KEY — черновики не сгенерированы')
     if CUSTOM:
-        posts = [{'cat': 'news', 'text': CUSTOM['text'], 'card': {'title': CUSTOM.get('title', 'Срочно'), 'sub': ''}, 'media': {'type': 'photo', 'query': CUSTOM.get('query', 'stock market crash red')}}]
+        posts = [{'cat': CUSTOM.get('cat', 'news'), 'text': CUSTOM['text'], 'card': {'title': CUSTOM.get('title', 'Срочно'), 'sub': ''}, 'media': {'type': 'photo', 'query': CUSTOM.get('query', 'stock market crash red')}, 'png': CUSTOM.get('png', '')}]   # png: готовая карточка рядом с run.py (19.12.2026)
     if MODE == 'urgent' and not posts: print('Срочного нет'); return
     if not posts:
         print('Нет годных черновиков — выходим')
@@ -1226,6 +1226,11 @@ def main():
                     r = send_photo(OWNER, png, html_text(p['text']), kb)
                     drafts[did]['photo'] = r['result']['photo'][-1]['file_id']; drafts[did]['kind'] = 'photo'; drafts[did]['tkey'] = p['tpick']['key']; drafts[did]['tframe'] = fr0; tdone = True
                 except Exception as e: print('! скрин сделки не вышел, делаю карточку:', repr(e)[:150])
+            if p.get('png') and not tdone:   # своя готовая карточка (custom_post.json: png)
+                try:
+                    r = send_photo(OWNER, os.path.join(os.path.dirname(os.path.abspath(__file__)), p['png']), html_text(p['text']), kb)
+                    drafts[did]['photo'] = r['result']['photo'][-1]['file_id']; drafts[did]['kind'] = 'photo'; tdone = True
+                except Exception as e: print('! своя карточка не отправилась:', repr(e)[:150])
             got = None if tdone else find_media(p.get('media'), p['cat'], used)
             if got:
                 try:
