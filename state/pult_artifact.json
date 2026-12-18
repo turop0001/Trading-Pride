@@ -10,7 +10,7 @@
    "direction": "🔻 SHORT",
    "note": "СКИП (против D1-тренда, SMA D10)",
    "reasons": [],
-   "price": 7213.6,
+   "price": 7210.2,
    "boxH": 7207.8,
    "boxL": 7162.2,
    "prevH": null,
@@ -26,7 +26,7 @@
     "ratio": -1.4,
     "pct": -2.82
    },
-   "checked": "17:00"
+   "checked": "17:01"
   }
  },
  {
@@ -36,11 +36,11 @@
    "date": "2026-12-18",
    "sym": "UK100",
    "window": "C",
-   "status": "entry",
+   "status": "skip",
    "direction": "🔻 SHORT",
-   "note": "ВХОД (16:50, 10655.2)",
+   "note": "ВХОД → SL −1R",
    "reasons": [],
-   "price": 10668.2,
+   "price": 10664.7,
    "boxH": 10649.3,
    "boxL": 10597.7,
    "prevH": null,
@@ -93,7 +93,7 @@
     "ratio": -2.35,
     "pct": -2.89
    },
-   "checked": "17:00"
+   "checked": "17:01"
   }
  },
  {
@@ -109,7 +109,7 @@
    "reasons": [
     "стоп 28.8 больше 0,7 ATR(M10) — слишком широкий"
    ],
-   "price": 25416.6,
+   "price": 25404.6,
    "boxH": 25392.2,
    "boxL": 25217.1,
    "prevH": null,
@@ -125,7 +125,7 @@
     "ratio": -1.38,
     "pct": -2.02
    },
-   "checked": "17:00"
+   "checked": "17:01"
   }
  },
  {
@@ -134,7 +134,7 @@
   "data": {
    "date": "2026-12-18",
    "window": "C",
-   "time": "17:00",
+   "time": "17:01",
    "text": "изменилось: UK100",
    "changed": [
     "UK100"
@@ -341,6 +341,15 @@
      "lines": [
       "⚠️ UK100 (🔻 SHORT)\n     ВЫНОС",
       "🟢 UK100 (🔻 SHORT)\n     ВХОД в 16:50"
+     ]
+    },
+    {
+     "date": "2026-12-18",
+     "time": "17:01",
+     "window": "C",
+     "text": "изменилось: UK100",
+     "lines": [
+      "🔴 UK100 (🔻 SHORT)\n     ЗАКРЫТА - SL в 16:55"
      ]
     }
    ]
