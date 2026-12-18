@@ -1215,7 +1215,7 @@ def main():
     if os.path.exists(CF):   # свой готовый текст (написан вручную): без ИИ, в тот же редактор; один раз (по id)
         try: CUSTOM = json.load(open(CF, encoding='utf-8'))
         except Exception: CUSTOM = {}
-    if CUSTOM and CUSTOM.get('id') in load_drafts()[0]: CUSTOM = {}
+    if CUSTOM and (any(v.get('cid') == CUSTOM.get('id') for v in load_drafts()[0].values()) or (ONLY and MODE != 'urgent')): CUSTOM = {}   # уже отправляли / точечный запуск категории
     global REV
     REV = find_revision()
     if REV: print('Правка отклонённого черновика', REV['id'], '·', REV['reason'])
@@ -1265,6 +1265,7 @@ def main():
         did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '3' if p['cat'] == 'poll' else '2'))
         if did in drafts: did += 'r' + dt.datetime.now(dt.timezone.utc).strftime('%H%M')   # повторный запуск за день: новый id, чтобы кнопки старых сообщений не подхватили чужой текст
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
+        if CUSTOM and CUSTOM.get('id'): drafts[did]['cid'] = CUSTOM['id']
         if p.get('rev_of') in drafts: drafts[p['rev_of']]['revised'] = True
         kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(p['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
         if p['cat'] == 'poll':
