@@ -340,12 +340,13 @@ def owner_kind_data(m, kind, mon, fri):
         nm, full = allnm[id(a)]
         tt = [t for t in a['trades'] if _sys_type(t.get('s'))]
         oacc.append({'name': full, 'logo': _logo(a['co']), 'ab': nm[:2].upper(), 'n': len(tt),
+                     'usd': round(sum(t['n'] for t in tt), 2), 'bal': a.get('bal'), 'cur': a.get('cur') or 'USD',
                      'pct': round(sum(t['n'] for t in tt) / (a['sb'] or 1) * 100, 2)})
     rows = []
     for i in range(5):
         d = mon + dt.timedelta(days=i)
         rows.append(_row(WD[i], d.strftime('%d.%m'), [str(d)], tr))
-    data = {'accs': oacc, 'small': 'WEEKLY REPORT', 'h1': 'Итоги недели', 'sec': 'По дням', 'col': 'Итог дня', 'per': 'НЕДЕЛЯ', 'agg': False, 'rows': rows,
+    data = {'compact': True, 'accs': oacc, 'small': 'WEEKLY REPORT', 'h1': 'Итоги недели', 'sec': 'По дням', 'col': 'Итог дня', 'per': 'НЕДЕЛЯ', 'agg': False, 'rows': rows,
             'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}",
             'scope': f"{_KIND_NM.get(kind, kind)} \u00b7 {len(accs)} {'счёт' if len(accs) == 1 else 'счёта' if len(accs) < 5 else 'счетов'}"}
     return _finish(data, tr)
@@ -355,7 +356,7 @@ def owner_caption(pdata, kind):
     return personal_caption(pdata, {'challenge': 'A', 'funded': 'G', 'personal': 'R'}.get(kind))
 
 
-def send_personal_weekly(mon, fri, items=None, dry=False):
+def send_personal_weekly(mon, fri, items=None, dry=False, only_owner=False):
     """Участникам с привязанным ботом: их неделя по счетам из кабинета (без систем и инструментов), с числом сигналов за день.
     Владельцу: полный отчёт по системам отдельной картинкой на каждый тип своих счетов (челленджи / Funded / личный деп), тип указан вверху.
     Возвращает число картинок, ушедших владельцу."""
@@ -382,6 +383,8 @@ def send_personal_weekly(mon, fri, items=None, dry=False):
 
     own = 0
     for m in res.get('members', []):
+        if only_owner and m['uid'] != 'owner':
+            continue
         try:
             png = os.path.join(tempfile.gettempdir(), f"pw_{m['uid']}.png")
             if m['uid'] == 'owner':

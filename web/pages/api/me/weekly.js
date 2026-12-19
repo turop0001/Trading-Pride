@@ -29,7 +29,7 @@ export default async function handler(req, res) {
         const e = ea[String(a.login)]; if (!e || !Array.isArray(e.trades)) continue;
         const sb = +a.startBal || +a.size || 0; if (!sb) continue;
         const tr = e.trades.filter((t) => { const k = dayKey(t.tc * 1000); return k >= from && k <= to && (!cut || t.tc * 1000 <= cut); }).map((t) => ({ d: dayKey(t.tc * 1000), n: Math.round(net(t) * 100) / 100, s: sysFromMagic(t.magic, t.comment) }));
-        accounts.push({ co: a.co, kind: a.kind, phase: a.phase || 1, size: +a.size || 0, sb, broker: a.broker || '', trades: tr });
+        accounts.push({ co: a.co, kind: a.kind, phase: a.phase || 1, size: +a.size || 0, sb, broker: a.broker || '', bal: Number.isFinite(+e.bal) ? +e.bal : null, cur: e.cur || '', trades: tr });
       }
       if (accounts.length) members.push({ uid, accounts });
     }

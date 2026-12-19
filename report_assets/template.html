@@ -82,6 +82,12 @@ body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:
 .foot{position:absolute;left:52px;right:52px;bottom:18px;display:flex;justify-content:space-between;font-size:18px;color:#5d687b}
 .hd .hF{color:#ffd86b;background:rgba(255,216,107,.1);border:1px solid rgba(255,216,107,.4)}.cell.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.cell.F .n b{color:#ffd86b}.ig.F{background:rgba(255,216,107,.07);border:1px solid rgba(255,216,107,.28)}.ig.F b{color:#ffd86b}.ig.F span{background:rgba(255,216,107,.14);border:1px solid rgba(255,216,107,.4)}.ty.F{border:1px solid rgba(255,216,107,.45);background:linear-gradient(120deg,rgba(255,216,107,.12),#0d1118 70%)}.hd .h{font-size:20px}body.w3 .p{font-size:17px;padding:4px 8px}.cell{padding:6px 8px}
 .oa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.oa.n1{grid-template-columns:1fr}.oa.n2{grid-template-columns:1fr 1fr}.oc{display:flex;align-items:center;gap:10px;background:#0d1118;border:1px solid #232d40;border-radius:14px;padding:7px 12px;min-width:0}.oc .lg{width:38px;height:38px;border-radius:9px;background:#fff;flex:none;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#0b0f16;font-weight:700;font-size:14px}.oc .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}.oc span{flex:1;font-size:20px;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oc b{font-size:27px}
+.compact #t_sec,.compact .gl,.compact .hd,.compact #rows{display:none !important}
+.compact .sum{margin-top:26px}.compact .rings{height:var(--sh)}.compact .types{height:var(--sh);grid-template-rows:repeat(5,1fr);gap:12px}.compact .rings{flex-direction:column;justify-content:center;gap:26px}.compact .rings>div:last-child{margin-top:0}
+.compact .q4 .ty{padding:8px 24px!important}.compact .q4 .ty .l small{font-size:27px!important}.compact .q4 .ty .l em{font-size:19px!important}.compact .q4 .ty .v{font-size:52px!important}.compact .q4 .ty .r{font-size:21px!important}.compact .q4 .ty .r b{font-size:30px!important}.compact .types.q4{gap:12px}.compact .ring{width:var(--rs);height:var(--rs)}.compact .ring svg{width:var(--rs);height:var(--rs)}.compact .ring b{font-size:calc(var(--rs)*.21)}.compact .ring small{font-size:19px;letter-spacing:4px}.compact .rings{gap:14px;padding:12px 8px}
+.compact #oas{margin-top:26px;font-size:24px}.compact .oa{grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.compact .oa.n1{grid-template-columns:1fr}.compact .oc{padding:14px 18px;border-radius:18px;gap:16px}.compact .oc .lg{width:64px;height:64px;border-radius:14px;font-size:20px}.compact .oc span{font-size:31px}.compact .oc b{font-size:42px}
+.oc .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.oc .nm span{flex:none}.oc small{display:block;font-size:16px;color:var(--mut);white-space:nowrap}.oc .rt{text-align:right;display:flex;flex-direction:column;align-items:flex-end}.oc .rt small{font-size:18px;opacity:.9}.compact .oc .nm span{font-size:29px}.compact .oc .nm small{font-size:21px}.compact .oc .rt b{font-size:40px}.compact .oc .rt small{font-size:22px}.compact .oc{padding:12px 18px}
+.compact .oa{grid-auto-rows:104px}.compact .oc{padding:10px 18px}
 </style></head><body>
 <div class="top"><div class="brand"><img src="{{ASSETS}}/logo.png"></div>
 <div class="ttl"><small id="t_small"></small><h1 id="t_h1"></h1><div class="d" id="t_d"></div><div class="scope" id="t_scope" style="display:none"></div></div></div>
@@ -93,13 +99,14 @@ body.tight .row{height:70px;margin-top:6px}body.tight .cell{height:56px;padding:
 
 <div class="sum"><div class="rings" id="rings"></div><div class="types" id="types"></div></div>
 <div class="sec" id="oas" style="margin-top:12px;display:none"><span>По счетам</span></div><div class="oa" id="oa"></div>
-<div class="foot"><span id="f_l"></span><span>Без спреда и комиссий</span></div>
+<div class="foot"><span id="f_l"></span></div>
 <script>
 const D=/*DATA*/null;
 const $=i=>document.getElementById(i);
 const pc=x=>{const a=Math.abs(x);const t=Math.abs(a-Math.round(a))<0.05?String(Math.round(a)):a.toFixed(1);return (x>0.04?'+':x<-0.04?'\u2212':'')+t+'%'};
 const cl=x=>x>=0.05?'pos':x<=-0.05?'neg':'';
 const w=n=>{const m=n%100,k=n%10;return (m>=11&&m<=14)?'сигналов':k===1?'сигнал':(k>=2&&k<=4?'сигнала':'сигналов')};
+if(D.compact){document.body.classList.add('compact');const n=(D.accs||[]).length;document.body.style.setProperty('--sh',490+'px');document.body.style.setProperty('--rs','165px')}
 if(D.scope){$('t_scope').textContent=D.scope;$('t_scope').style.display='inline-block'}$('t_small').textContent=D.small;$('t_h1').textContent=D.h1;$('t_d').textContent=D.dates;$('t_sec').textContent=D.sec;$('t_col').textContent=D.col;$('f_l').textContent='Trading Pride \u00b7 '+D.dates;
 const T=D.total;
 $('kpis').innerHTML=`<div class="k"><small>Всего сигналов</small><b>${T.n}</b></div><div class="k g"><small>Прибыльных (TP)</small><b>${T.tp}</b></div><div class="k r"><small>Стопов (SL)</small><b>${T.sl}</b></div><div class="k"><small>WR</small><b>${T.n?T.wr+'%':'\u2014'}</b></div>`;
@@ -118,5 +125,5 @@ $('rings').innerHTML=ring(T.n?T.wr/100:0,'#17d6a0',T.n?T.wr+'%':'\u2014','WR',T.
 const TN={A:'Тип A',C:'Тип C',R:'RNG',G:'GOLD',F:'GOLD5',O:'ORB'};const ty=(t,nm,s)=>`<div class="ty ${t}"><div class="l"><small>${TN[t]}</small><em>${nm} · ${s.n} ${w(s.n)}</em></div><div class="v ${cl(s.r)}">${pc(s.r)}<small class="dep">от депозита</small></div><div class="r"><b>WR ${s.n?s.wr+'%':'\u2014'}</b><br>TP ${s.tp} \u00b7 SL ${s.sl}${s.be?' \u00b7 БУ '+s.be:''}</div></div>`;
 $('types').innerHTML=ty('A','London',D.A)+ty('R','диапазон',D.R)+ty('G','120-H3',D.G)+ty('F','FVG H4/H1',D.F||{n:0,tp:0,sl:0,be:0,r:0,wr:0})+ty('O','открытие',D.O||{n:0,tp:0,sl:0,be:0,r:0,wr:0});$('types').classList.add('q4');
 
-if(D.accs&&D.accs.length){const A=D.accs.slice(0,6);$('oas').style.display='';$('oa').className='oa n'+Math.min(A.length,3);$('oa').innerHTML=A.map(a=>`<div class="oc"><div class="lg">${a.ab||''}${a.logo?`<img src="${a.logo}" alt="">`:''}</div><span>${a.name}</span><b class="${cl(a.pct)}">${a.n?pc(a.pct):'\u2014'}</b></div>`).join('')}
+if(D.accs&&D.accs.length){const A=D.accs.slice(0,6);$('oas').style.display='';$('oa').className='oa n'+Math.min(A.length,3);$('oa').innerHTML=A.map(a=>{const sym=({USD:'$',EUR:'\u20ac',GBP:'\u00a3'})[a.cur]||(a.cur?a.cur+' ':'$');const f=v=>Math.round(Math.abs(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');const us=a.n?(a.usd>=0.5?'+':a.usd<=-0.5?'\u2212':'')+sym+f(a.usd):'';return `<div class="oc"><div class="lg">${a.ab||''}${a.logo?`<img src="${a.logo}" alt="">`:''}</div><div class="nm"><span>${a.name}</span><small>${a.bal!=null?'\u0431\u0430\u043b\u0430\u043d\u0441 '+sym+f(a.bal):''}</small></div><div class="rt"><b class="${cl(a.pct)}">${a.n?pc(a.pct):'\u2014'}</b><small class="${cl(a.pct)}">${us}</small></div></div>`}).join('')}
 </script></body></html>
