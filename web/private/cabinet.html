@@ -153,6 +153,12 @@ tfoot td{font-weight:600;border-top:1px solid var(--line2);border-bottom:0}
 .stat small{color:var(--mut);font-size:10.5px;display:block;text-transform:uppercase;letter-spacing:.1em;line-height:1.35;min-height:2.7em}
 .stat b{font-size:19px;font-weight:500}
 svg text{font-family:Geist,Arial,sans-serif}
+.nwb{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}.nwb::-webkit-scrollbar{display:none}
+.nwb .nl{flex:none;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-right:4px}
+.nwb button{flex:none;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;border:1px solid var(--line2);background:var(--card);color:var(--fg);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.nwb button:hover{border-color:var(--dn)}.nwb button i{width:8px;height:8px;border-radius:50%;background:#d93025;box-shadow:0 0 0 3px rgba(217,48,37,.18)}
+.nwb button.past{opacity:.5}.nwb button.past i{box-shadow:none}.nwb button b{font-family:"IBM Plex Mono",monospace;font-weight:600}.nwb .nn{flex:none;font-size:12.5px;color:var(--mut)}
+.nwm h4{margin:14px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}.nwm ul{margin:0;padding-left:18px}.nwm li{margin:3px 0}
 .modal{position:fixed;inset:0;background:rgba(5,6,8,.7);z-index:15;display:grid;place-items:center;padding:16px}
 .modal .card{width:min(640px,100%);max-height:90vh;overflow:auto;border-color:var(--line2)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--acc);color:var(--fg);padding:11px 18px;border-radius:var(--r2);z-index:20;max-width:min(92vw,520px);box-shadow:0 12px 40px rgba(0,0,0,.45)}
@@ -383,6 +389,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
   </div>
   <div class="tools"><span class="sync"><i class="live"></i><span id="sync">...</span></span><button class="btn sm" data-act="mt5" title="Подключить MT5">Подключить MT5</button><button class="btn sm" id="thBtn" title="Тема">Тема</button></div>
  </div>
+ <div id="newsBar" class="nwb" hidden></div>
  <nav id="nav"></nav>
 </header>
 <main id="main"></main>
@@ -1400,6 +1407,44 @@ async function mt5Check(b){
  document.addEventListener("click",e=>{const lb=e.target.closest&&e.target.closest("label");if(lb&&lb.querySelector("select")&&!e.target.closest("select"))e.preventDefault()},true);
  addEventListener("scroll",e=>{if(dd&&e.target.nodeType===1&&dd.contains(e.target))return;if(dd)close()},true);addEventListener("resize",close);
 })();
+/* ============ красные новости сегодня ============ */
+const NWI=[
+[/non-farm|nfp/i,"Отчёт по занятости в США (NFP)","Сколько рабочих мест появилось в США за месяц вне сельского хозяйства.","Главный показатель рынка труда: от него зависят решения ФРС по ставке.","Сильные цифры обычно укрепляют доллар и давят на золото, слабые наоборот; движение резкое в обе стороны."],
+[/core pce/i,"Базовый индекс цен PCE (США)","Инфляция по расходам населения без еды и энергии.","Любимый показатель инфляции ФРС.","Выше прогноза: доллар растёт, золото и индексы под давлением."],
+[/core cpi|^cpi|\bcpi\b/i,"Инфляция CPI","Рост цен на потребительскую корзину за месяц или год.","Чем выше инфляция, тем дольше центробанк держит ставку высокой.","Выше прогноза: валюта страны укрепляется, золото и индексы часто падают; ниже прогноза наоборот."],
+[/ppi/i,"Цены производителей PPI","Инфляция на уровне производителей, опережает CPI.","Подсказывает, куда пойдёт потребительская инфляция.","Обычно влияние слабее CPI, но возможны рывки."],
+[/press conference/i,"Пресс-конференция центробанка","Глава центробанка объясняет решение и отвечает на вопросы.","Рынок ищет намёки на будущие ставки.","Цена может развернуться несколько раз за время выступления."],
+[/speaks|testifies/i,"Выступление главы центробанка","Публичная речь или выступление перед парламентом.","Слова о ставках и инфляции меняют ожидания рынка.","Реакция зависит от тона: жёсткий тон укрепляет валюту, мягкий ослабляет."],
+[/fomc statement|federal funds rate|fomc/i,"Решение ФРС по ставке","Федрезерв объявляет процентную ставку и своё заявление.","Главное событие для доллара, золота и индексов США.","Неожиданное решение или жёсткий тон двигают рынок сильнее всего; волатильность может держаться часами."],
+[/main refinancing|ecb/i,"Решение ЕЦБ по ставке","Европейский центробанк объявляет ставку для еврозоны.","Главное событие для евро и европейских индексов.","Неожиданное решение двигает EURUSD и DAX; пресс-конференция после решения даёт второй всплеск."],
+[/official bank rate|mpc|boe/i,"Решение Банка Англии по ставке","Банк Англии объявляет ставку и голосование комитета.","Главное событие для фунта.","Неожиданное решение или голосование резко двигает GBPUSD."],
+[/unemployment claims|jobless/i,"Заявки на пособие по безработице (США)","Сколько людей впервые обратились за пособием за неделю.","Быстрый еженедельный срез рынка труда.","Обычно краткое движение по доллару и золоту."],
+[/unemployment rate/i,"Уровень безработицы","Доля безработных в рабочей силе.","Рост безработицы приближает снижение ставки.","Выше прогноза: валюта слабеет; часто выходит вместе с NFP."],
+[/average hourly|earnings|wage/i,"Рост зарплат","Изменение средней зарплаты.","Быстрый рост зарплат разгоняет инфляцию.","Выше прогноза: валюта растёт."],
+[/gdp/i,"ВВП","Рост экономики за квартал.","Показывает силу экономики в целом.","Сильный ВВП поддерживает валюту, слабый давит."],
+[/retail sales/i,"Розничные продажи","Изменение продаж в магазинах за месяц.","Потребление даёт большую часть экономики.","Сильные продажи укрепляют валюту."],
+[/ism|pmi/i,"Индекс деловой активности PMI / ISM","Опрос закупщиков компаний: растёт активность или падает (граница 50).","Опережающий показатель экономики.","Выше 50 и выше прогноза: валюта крепнет; влияние обычно среднее."],
+[/jolts/i,"Вакансии JOLTS (США)","Число открытых вакансий.","Ещё один срез рынка труда для ФРС.","Краткое движение по доллару."],
+[/adp/i,"Занятость ADP (США)","Частная оценка новых рабочих мест, выходит до NFP.","Даёт подсказку к отчёту NFP.","Обычно умеренное движение, иногда резкое."],
+[/consumer confidence|sentiment|uom/i,"Настроения потребителей","Опрос о том, как люди оценивают экономику и свои расходы.","Показывает будущий спрос и ожидания инфляции.","Обычно умеренное влияние на валюту."]];
+function nwInfo(t){for(const x of NWI)if(x[0].test(t))return x;return[null,"Важная новость","Событие из экономического календаря с высокой важностью.","Такие публикации меняют ожидания по ставкам и экономике.","В минуты выхода спред расширяется, цена может резко дёрнуться в любую сторону."]}
+const NWCUR={USD:"доллар США: золото, US500, US100, US30 и пары с USD",EUR:"евро: EURUSD, GER40 и другие пары с EUR",GBP:"фунт: GBPUSD, UK100 и другие пары с GBP"};
+let NWS=null;
+function nwToday(){try{return new Intl.DateTimeFormat("sv-SE",{timeZone:TZ}).format(new Date())}catch(e){return""}}
+function nwNow(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())}catch(e){return"00:00"}}
+function nwEsc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function renderNews(){const el=$("#newsBar");if(!el)return;const N=NWS;
+ if(!N||(N.err&&!(N.items||[]).length)||(N.date&&N.date!==nwToday())){el.hidden=true;return}
+ const it=N.items||[],now=nwNow();el.hidden=false;
+ el.innerHTML='<span class="nl">Красные новости сегодня ('+tzLbl(Date.now())+')</span>'+(it.length?it.map((x,i)=>'<button type="button" data-nw="'+i+'" class="'+(x.t<now?"past":"")+'" title="Подробнее"><i></i><b>'+nwEsc(x.t)+'</b>'+nwEsc(x.cur)+' · '+nwEsc(x.title)+'</button>').join(""):'<span class="nn">нет (USD / EUR / GBP)</span>')}
+function nwModal(i){const x=NWS&&NWS.items&&NWS.items[i];if(!x)return;const f=nwInfo(x.title);
+ modal('<div class="nwm"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h3 style="margin:0 0 4px">'+nwEsc(f[1])+'</h3><div class="note">'+nwEsc(x.t)+' ('+tzLbl(Date.now())+') · '+nwEsc(x.cur)+' · '+nwEsc(x.title)+'</div></div><button class="btn sm" data-act="nwClose">Закрыть</button></div>'
+ +'<h4>Что это</h4><div>'+nwEsc(f[2])+'</div><h4>Почему важно</h4><div>'+nwEsc(f[3])+'</div><h4>Как обычно реагирует рынок</h4><div>'+nwEsc(f[4])+'</div>'
+ +(NWCUR[x.cur]?'<h4>Что затрагивает</h4><div>'+nwEsc(NWCUR[x.cur])+'</div>':'')
+ +'<h4>Что делать</h4><ul><li>За несколько минут до и после выхода спред расширяется, а стопы могут исполниться хуже.</li><li>Многие проп-компании запрещают открывать и закрывать сделки рядом с красной новостью, особенно на Funded: смотри правила своей компании во вкладке «Проп-компании».</li><li>Сигналы клуба это учитывают: в такие минуты новые сделки не открываются.</li></ul></div>')}
+async function loadNews(){try{const r=await fetch("/api/news",{cache:"no-store"});if(r.ok){NWS=await r.json();renderNews()}}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-nw]");if(b){nwModal(+b.dataset.nw);return}const c=e.target.closest&&e.target.closest('[data-act="nwClose"]');if(c){e.stopPropagation();closeM()}},true);
+loadNews();setInterval(loadNews,30*60000);setInterval(()=>{try{renderNews()}catch(_){}},60000);
 function modal(html){$("#mBody").innerHTML=html;$("#modal").hidden=false}
 function closeM(){$("#modal").hidden=true;$("#mBody").innerHTML=""}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});

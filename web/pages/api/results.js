@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     await Promise.all(Object.entries(d.users || {}).filter(([id, u]) => id !== 'owner' && !u.blocked).map(async ([id, u]) => { const x = await rd(`feed/u/${id}.json`); people.push({ uid: id, u, st: x && x.state }); }));
     const now = Date.now(), nd = new Date(now), y0 = Date.UTC(nd.getUTCFullYear(), 0, 1), m0 = Date.UTC(nd.getUTCFullYear(), nd.getUTCMonth(), 1), q0 = Date.UTC(nd.getUTCFullYear(), Math.floor(nd.getUTCMonth() / 3) * 3, 1);
     const R = { participants: 0, withAccounts: 0, ch1: 0, ch2: 0, funded: 0, personal: 0, passed1: { all: 0 }, passed2: { all: 0 }, doneAll: 0, paid: { month: 0, year: 0, all: 0 }, payoutsN: 0, avgPayout: 0, wr: null, trades: 0, cos: {}, personalRet: null, proofs: [], kinds: { challenge: 0, funded: 0, personal: 0 }, chTotal: 0, series: { pay: {}, join: {} }, upd: now };
-    let w1 = 0, tn = 0, gw = 0, gl = 0; const prs = { m: [], q: [], y: [] }, personalPeople = new Set(), members = [];
+    let w1 = 0, l1 = 0, tn = 0, gw = 0, gl = 0; const prs = { m: [], q: [], y: [] }, personalPeople = new Set(), members = [];
     for (const { uid, u, st } of people) {
       R.participants++;
       if (u.created) { const dj = new Date(+u.created), kj = dj.getUTCFullYear() + '-' + String(dj.getUTCMonth() + 1).padStart(2, '0'); R.series.join[kj] = (R.series.join[kj] || 0) + 1; }
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
         if (a.kind === 'funded') { c.f++; R.passed1.all++; R.passed2.all++; c.p1++; c.p2++; if (act) R.funded++; }
         if (a.kind === 'personal') { R.personal++; personalPeople.add(uid); }
         const tr = e && Array.isArray(e.trades) ? e.trades : [];
-        for (const t of tr) { tn++; const nt = net(t); if (nt > 0) { w1++; gw += nt; } else if (nt < 0) gl -= nt; }
+        for (const t of tr) { tn++; const nt = net(t); if (nt > 0) { w1++; gw += nt; } else if (nt < 0) { l1++; gl -= nt; } }
         if (a.kind === 'personal' && sb) for (const [k, from] of [['m', m0], ['q', q0], ['y', y0]]) { const s = tr.filter((t) => t.tc * 1000 >= from).reduce((z, t) => z + net(t), 0); if (tr.length) prs[k].push(s / sb * 100); }
         if (a.kind === 'challenge') { if (a.phase === 2) mp1++; if (a.status === 'failed') { if (a.phase === 2) mf2++; else mf1++; } }
         rows.push({ certs: (a.certs || []).slice(0, 6).map((c) => ({ stage: c.stage, ts: c.ts, img: c.img })), co: a.co, kind: a.kind, size: a.size, start: a.start || null, phase: a.phase || 1, status: a.status, pct: e && sb ? Math.round(((+e.bal - sb) / sb) * 10000) / 100 : null, trades: tr.length, login: undefined });
@@ -52,6 +52,7 @@ export default async function handler(req, res) {
     }
     R.wr = tn ? Math.round(w1 / tn * 100) : null; R.trades = tn;
     R.pf = gl > 0 && gw > 0 ? Math.round(gw / gl * 100) / 100 : null;   // профит-фактор: сумма прибыльных / сумма убыточных сделок участников (число без денег)
+    R.rr = w1 && l1 && gl > 0 ? Math.round((gw / w1) / (gl / l1) * 100) / 100 : null;   // среднее RR: средняя прибыльная сделка к средней убыточной
     R.avgPayout = R.payoutsN ? Math.round(R.paid.all / R.payoutsN) : 0;
     for (const k of ['month', 'year', 'all']) R.paid[k] = Math.round(R.paid[k]);
     const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : null);
