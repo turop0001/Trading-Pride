@@ -182,6 +182,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:860px){.sys{grid-template-columns:1fr}}
 /* Почему работает / TradingView / счета */
+.ehd{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(20px,3vw,44px);align-items:center;margin-bottom:clamp(28px,4vw,48px)}.ehd .sechead{margin-bottom:0}.ehd .pic img{height:clamp(200px,24vw,300px)}@media(max-width:900px){.ehd{grid-template-columns:1fr}}
 .eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .ec{border:1px solid var(--line2);background:var(--panel);border-radius:18px;padding:22px;display:grid;gap:8px;align-content:start;transition:border-color .3s,transform .3s;min-width:0}
 .ec:hover{border-color:var(--line);transform:translateY(-3px)}
@@ -765,10 +766,13 @@ document.getElementById('sbBar').style.width='30%';
 </script>
 
 <section id="edge"><div class="wrap">
+  <div class="ehd">
   <div class="sechead">
     <span class="eyebrow rv">Почему это работает</span>
     <h2 class="rv">Вход только тогда, когда <span class="gold">сошлось всё</span></h2>
     <p class="lead rv">Большинство трейдеров входит по ощущениям. Здесь у каждой сделки заранее прописан список условий, и система не делает исключений.</p>
+  </div>
+    <figure class="pic rv"><img src="/club/system.jpg" alt="Чек-лист условий входа рядом с графиком" loading="lazy"><figcaption>Решает список, а не настроение</figcaption></figure>
   </div>
   <div class="eg">
     <div class="ec rv"><span class="n">01</span><h3>Фазы рынка</h3><p>Система различает тренд, флэт и периоды повышенной волатильности и учитывает состояние каждого инструмента, а не торгует одинаково всегда.</p></div>
@@ -827,10 +831,13 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 </div></section>
 
 <section id="accounts"><div class="wrap">
+  <div class="ehd">
   <div class="sechead">
     <span class="eyebrow rv">Где торгуем</span>
     <h2 class="rv">Challenge, Funded и личный депозит: <span class="gold">у каждого свои правила</span></h2>
     <p class="lead rv">Одна система, но три режима. Правила основных проп-компаний, и те, что на виду, и внутренние, уже учтены в сигналах.</p>
+  </div>
+    <figure class="pic rv"><img src="/club/accounts.jpg" alt="Несколько счетов в одном кабинете" loading="lazy"><figcaption>Все счета под одной системой</figcaption></figure>
   </div>
   <div class="acg">
     <div class="acc rv"><span class="tg">Проп · этап проверки</span><h3>Challenge</h3><p class="ds">Задача: дойти до цели и не нарушить ни одного правила.</p>
