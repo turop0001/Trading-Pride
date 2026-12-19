@@ -520,6 +520,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   <p class="rsNote">Данные участников Premium Club обновляются раз в неделю. Прошлые результаты не гарантируют будущих, риск потери капитала есть.</p>
 </div></section>
 <style>
+#results.rsSmall{padding-block:0}#results.rsSmall .sechead,#results.rsSmall .rsNote{display:none}#results.rsSmall .rsTick{margin:0}
 .rsst{font-family:var(--f-m);font-size:.4em;color:var(--gold);vertical-align:super;margin-left:6px}
 .rsTick{overflow:hidden;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(90deg,rgba(214,178,106,.06),rgba(255,255,255,.02));margin-bottom:18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .rsTick .tr{display:flex;gap:38px;width:max-content;padding:11px 0;animation:rsMq 38s linear infinite;font-family:var(--f-m);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -580,7 +581,7 @@ function reveal(){var els=[].slice.call(sec.querySelectorAll('.rsC,.rsP'));var g
  var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){go(x.target);io.unobserve(x.target)}})},{threshold:.2});els.forEach(function(e){io.observe(e)})}
 function count(e){var to=+e.getAttribute('data-n'),pre=e.getAttribute('data-f')||'',suf=e.getAttribute('data-s')||'';if(matchMedia('(prefers-reduced-motion:reduce)').matches){return}var t0=performance.now();(function st(t){var k=Math.min(1,(t-t0)/1300),v=Math.round(to*(1-Math.pow(1-k,3)));e.textContent=pre+v.toLocaleString('en-US')+suf;if(k<1)requestAnimationFrame(st)})(t0)}
 document.addEventListener('mousemove',function(e){var c=e.target.closest&&e.target.closest('.rsC');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
-function draw(R){var pr=R.personalRet||{},g='',t=[];
+function draw(R){var MINP=10,small=!(R.participants>=MINP);if(small)R={participants:0,ch1:0,ch2:0,funded:0,passed1:{all:0},passed2:{all:0},wr:null,trades:0,paid:{all:0},series:{},cos:{},proofs:[],personalRet:null};var pr=R.personalRet||{},g='',t=[];
  if(R.participants){g+=card('Участников клуба',R.participants,'','',R.participants);t.push('Участников<b>'+R.participants+'</b>')}
  if(R.ch1+R.ch2){g+=card('Челленджей в работе',R.ch1+R.ch2,'','',R.ch1+R.ch2);t.push('Челленджей<b>'+(R.ch1+R.ch2)+'</b>')}
  if(R.funded){g+=card('Funded-счетов',R.funded,'','',R.funded);t.push('Funded<b>'+R.funded+'</b>')}
@@ -591,7 +592,9 @@ function draw(R){var pr=R.personalRet||{},g='',t=[];
  if(pr.month!==undefined&&pr.month!==null){g+=card('Личный депозит, месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%',pr.month>=0?'g':'')}
  if(R.trades>0)t.push('Сделок у участников<b>'+R.trades+'</b>');
  t.push('Сделок в истории систем<b class="u">1000+</b>','Счета<b>Challenge · Funded · личный депозит</b>','Торговых систем<b>5+</b>','Риск к прибыли<b>1:1 – 1:4</b>','Персональные сигналы<b class="u">с лотом под каждый счёт</b>','Торговый журнал<b>ведётся сам</b>','Индикаторы<b>для TradingView</b>','Созвоны<b>каждую неделю</b>','Поддержка<b>24/7</b>');
- if(!g){sec.style.display='none';return}
+ if(!g&&!small){sec.style.display='none';return}
+ if(small){sec.style.display='';sec.classList.add('rsSmall');var tk0=t.map(function(x){return '<span>'+x+'</span>'}).join('');$('rsTick').innerHTML='<div class="tr">'+tk0+tk0+tk0+tk0+'</div>';return}
+ sec.classList.remove('rsSmall');
  sec.style.display='';$('rsGrid').innerHTML=g;
  var tk=t.map(function(x){return '<span>'+x+'</span>'}).join('');$('rsTick').innerHTML='<div class="tr">'+tk+tk+tk+tk+'</div>';
  var S=R.series||{},row=panel('Путь счетов',(R.chTotal||R.ch1+R.ch2)?fnl(R):'')+panel('Структура счетов',dn(R))+panel('Выплаты по месяцам',bars(S.pay,'$'))+panel('Рост клуба',bars(S.join,'',1));$('rsRow').innerHTML=row;
