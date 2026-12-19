@@ -291,6 +291,24 @@ def personal_data(m, mon, fri, sig=None):
     return {'rows': rows, 'accs': accs, 'groups': groups, 'total': tot, 'dates': f"{mon.strftime('%d.%m')} \u2013 {fri.strftime('%d.%m.%Y')}"}
 
 
+def check_personal(data):
+    """Внутренняя сверка отчёта участника: итог, дни, типы счетов и счета должны давать одни и те же числа. Возвращает текст ошибки или ''."""
+    T = data['total']
+    if T['n'] != sum(r['n'] for r in data['rows']):
+        return f"сделки: итог {T['n']} != по дням {sum(r['n'] for r in data['rows'])}"
+    if T['n'] != sum(a['n'] for a in data['accs']):
+        return f"сделки: итог {T['n']} != по счетам {sum(a['n'] for a in data['accs'])}"
+    if T['n'] != sum(g['n'] for g in data['groups']):
+        return f"сделки: итог {T['n']} != по типам {sum(g['n'] for g in data['groups'])}"
+    sbt = sum(a['sb'] for a in data['accs']) or 1
+    byacc = sum(a['pct'] * a['sb'] for a in data['accs']) / sbt
+    if abs(byacc - T['pct']) > 0.06:
+        return f"процент: итог {T['pct']} != по счетам {byacc:.2f}"
+    if abs(sum(r['pct'] for r in data['rows']) - T['pct']) > 0.15:
+        return f"процент: итог {T['pct']} != по дням {sum(r['pct'] for r in data['rows']):.2f}"
+    return ''
+
+
 def personal_caption(data, only=None):
     """only — буква типа ('A'/'G'/'R'): строки по счетам только этого типа (для картинок владельца)."""
     def f(x):
@@ -402,6 +420,9 @@ def send_personal_weekly(mon, fri, items=None, dry=False, only_owner=False):
             data = personal_data(m, mon, fri, sig)
             if not data['total']['n']:
                 continue
+            err = check_personal(data)
+            if err:
+                print('weekly: отчёт участника не сходится, не отправляю', m['uid'], err); continue
             if render(data, png, 'template_personal.html'):
                 push(m['uid'], png, personal_caption(data))
         except Exception as e:
