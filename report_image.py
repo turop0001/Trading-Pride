@@ -68,18 +68,18 @@ def _stat(lst):
 
 
 def _row(l, s, days, tr):
-    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in 'ACRGFO'}
-    out = {'l': l, 's': s, 'tot': round(sum(r for k in 'ACRGFO' for _, r in L[k]), 2)}
-    for k in 'ACRGFO':
+    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in 'ACRGFOX'}
+    out = {'l': l, 's': s, 'tot': round(sum(r for k in 'ACRGFOX' for _, r in L[k]), 2)}
+    for k in 'ACRGFOX':
         out[k] = [list(x) for x in L[k]]
     return out
 
 
 def _finish(data, tr):
-    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in 'ACRGFO'}
-    for k in 'ACRGFO':
+    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in 'ACRGFOX'}
+    for k in 'ACRGFOX':
         data[k] = _stat(al[k])
-    data['total'] = _stat([x for k in 'ACRGFO' for x in al[k]])
+    data['total'] = _stat([x for k in 'ACRGFOX' for x in al[k]])
     return data
 
 
@@ -329,16 +329,14 @@ def owner_kind_data(m, kind, mon, fri):
     tr = {}
     for a in accs:
         for t in a['trades']:
-            ty = _sys_type(t.get('s'))
-            if not ty:
-                continue
+            ty = _sys_type(t.get('s')) or 'X'   # сделки вне систем (ручные, тип C, прочие) идут в строку «Прочее»: итог сходится с реальным результатом счёта
             pc = t['n'] / sbt * 100
-            tr.setdefault(t['d'], {'A': [], 'C': [], 'R': [], 'G': [], 'F': [], 'O': []})[ty].append(('TP' if pc > 0.005 else 'SL' if pc < -0.005 else 'BE', round(pc, 2)))
+            tr.setdefault(t['d'], {'A': [], 'C': [], 'R': [], 'G': [], 'F': [], 'O': [], 'X': []})[ty].append(('TP' if pc > 0.005 else 'SL' if pc < -0.005 else 'BE', round(pc, 2)))
     oacc = []
     allnm = dict((id(a), x) for a, x in zip(m['accounts'], _names(m['accounts'])))
     for a in accs:
         nm, full = allnm[id(a)]
-        tt = [t for t in a['trades'] if _sys_type(t.get('s'))]
+        tt = list(a['trades'])
         oacc.append({'name': full, 'logo': _logo(a['co']), 'ab': nm[:2].upper(), 'n': len(tt),
                      'usd': round(sum(t['n'] for t in tt), 2), 'bal': a.get('bal'), 'cur': a.get('cur') or 'USD',
                      'pct': round(sum(t['n'] for t in tt) / (a['sb'] or 1) * 100, 2)})
@@ -392,7 +390,13 @@ def send_personal_weekly(mon, fri, items=None, dry=False, only_owner=False):
                     if not any(a['kind'] == kind for a in m['accounts']):
                         continue
                     data = owner_kind_data(m, kind, mon, fri)
-                    if data['total']['n'] and render(data, png) and push('owner', png, owner_caption(personal_data(m, mon, fri, sig), kind)):
+                    pd = personal_data(m, mon, fri, sig)
+                    gk = {'challenge': 'A', 'funded': 'G', 'personal': 'R'}[kind]
+                    g = next((x for x in pd['groups'] if x['k'] == gk), None)
+                    if not g or g['n'] != data['total']['n'] or abs(g['pct'] - data['total']['r']) > 0.1 or any(abs(o['pct'] - {x['name']: x['pct'] for x in pd['accs']}.get(o['name'], 1e9)) > 0.011 for o in data['accs']):
+                        print('weekly: цифры картинки и подписи не сходятся, не отправляю', kind, g and (g['n'], g['pct']), data['total']['n'], data['total']['r'])
+                        continue
+                    if data['total']['n'] and render(data, png) and push('owner', png, owner_caption(pd, kind)):
                         own += 1
                 continue
             data = personal_data(m, mon, fri, sig)
