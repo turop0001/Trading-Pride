@@ -51,6 +51,7 @@ jobs:
           TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TG_BASIC_CHAT_ID: ${{ secrets.TG_BASIC_CHAT_ID }}
         run: python pult_tick.py
 
       - name: Commit updated state
