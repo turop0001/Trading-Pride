@@ -471,6 +471,7 @@ function allTrades(){
  for(const t of out){const n=S.tnotes[t.key||t.id];if(n){if(n.sys)t.sys=n.sys;if(n.note)t.note=n.note;if(n.m5)t.m5=n.m5;if(n.h1)t.h1=n.h1}t.net=(+t.profit||0)+(+t.comm||0)+(+t.swap||0)}
  return out;
 }
+function sysLbl(s){return s==="GOLD"?"GOLD (120-H3)":s}
 const SYS_ALL=["-","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"];
 /* авто-скрины M5/H1 из архива Пульта (state/history.json: shots по ключу дата_символ_тип) */
 let SHOTMAP=null,shotT=0;
@@ -1002,7 +1003,7 @@ function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort
  ${f.per==="custom"?`<label>С<input type="date" data-f="from" value="${esc(f.from)}"></label><label>По<input type="date" data-f="to" value="${esc(f.to)}"></label>`:""}
  <label>Инструмент<select data-f="sym">${o("","Все",f.sym)}${symOpts(T).map(x=>o(x[0],x[1],f.sym)).join("")}</select></label>
  <label>Направление<select data-f="side">${o("","Все",f.side)}${o("buy","Buy ▲",f.side)}${o("sell","Sell ▼",f.side)}</select></label>
- <label>Система<select data-f="sys">${o("","Все",f.sys)}${syss.map(s=>o(s,s,f.sys)).join("")}</select></label>
+ <label>Система<select data-f="sys">${o("","Все",f.sys)}${syss.map(s=>o(s,sysLbl(s),f.sys)).join("")}</select></label>
  <label>Результат<select data-f="res">${o("","Все",f.res)}${o("win","Прибыль",f.res)}${o("loss","Убыток",f.res)}${o("be","Ноль",f.res)}</select></label>
  </div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="resetF">Сбросить фильтры</button></div>`}
 const COLS=[["tc","Закрыта"],["acc","Счёт"],["kind","Раздел"],["sym","Инструмент"],["side","Напр."],["lot","Лот",1],["open","Вход",1],["close","Выход",1],["dur","Длит.",1],["net","Результат",1],["pct","% счёта",1],["sys","Система"],["src","Источник"]];
@@ -1014,7 +1015,7 @@ function vJr(T){
  return `<div class="card" data-k="jr"><h3>Фильтры</h3>${filterBar(T)}</div>
  <div class="card" data-k="jr"><h3>Журнал сделок <span class="note">${L.length} сделок</span><span class="sp"></span><button class="btn sm" data-act="addTrade">+ сделка</button><button class="btn sm" data-act="import">Импорт MT5</button><button class="btn sm" data-act="csv">CSV</button></h3>
  ${L.length?`<div class="tbl"><table><thead><tr>${COLS.map(c=>`<th class="s${c[2]?" r":""}" data-sort="${c[0]}">${c[1]}${s.k===c[0]?` <span class="ar">${s.d>0?"↑":"↓"}</span>`:""}</th>`).join("")}<th>Скрины</th><th></th></tr></thead><tbody>
- ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}">${coMk(a.co,16)}${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(t.sys||"-")}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td class="shots">${["m5","h1"].map(k=>{const u=t[k]||autoShot(t,k);return u&&/^https?:\/\//i.test(u)?`<a data-shot="${k}" data-m5="${esc(t.m5||autoShot(t,"m5"))}" data-h1="${esc(t.h1||autoShot(t,"h1"))}" data-j="${esc(autoJson(t))}" data-cap="${esc((t.sym||"")+" · "+(t.sys||"")+" · "+dfmt(t.tc,true))}" href="${esc(u)}" target="_blank" rel="noopener noreferrer"${t[k]?"":" title=\"авто-скрин Пульта\""}>${k.toUpperCase()}</a>`:""}).join(" ")}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
+ ${L.slice(0,500).map(t=>{const a=accById(t.acc);return`<tr><td class="num">${dfmt(t.tc,true)}</td><td>${a?`<span class="ctag" style="--cc:${coCol(a.co)}">${coMk(a.co,16)}${esc(accName(a))}</span>`:"?"}</td><td class="mut">${kn[a&&a.kind]||""}</td><td>${esc(t.sym)}</td><td class="${t.side==="buy"?"up":"dn"}">${t.side==="buy"?"Buy ▲":"Sell ▼"}</td><td class="r num">${t.lot??""}</td><td class="r num">${t.open??""}</td><td class="r num">${t.close??""}</td><td class="r num mut">${dur(t.tc-(t.to||t.tc))}</td><td class="r num ${cls(t.net)}">${money(t.net,true)}</td><td class="r num ${cls(t.net)}">${a?pc(t.net/(+a.startBal||+a.size||1)*100):""}</td><td>${esc(sysLbl(t.sys||"-"))}</td><td class="mut">${{ea:"советник",import:"MT5 отчёт",manual:"вручную"}[t.src]||t.src}</td><td class="shots">${["m5","h1"].map(k=>{const u=t[k]||autoShot(t,k);return u&&/^https?:\/\//i.test(u)?`<a data-shot="${k}" data-m5="${esc(t.m5||autoShot(t,"m5"))}" data-h1="${esc(t.h1||autoShot(t,"h1"))}" data-j="${esc(autoJson(t))}" data-cap="${esc((t.sym||"")+" · "+(t.sys||"")+" · "+dfmt(t.tc,true))}" href="${esc(u)}" target="_blank" rel="noopener noreferrer"${t[k]?"":" title=\"авто-скрин Пульта\""}>${k.toUpperCase()}</a>`:""}).join(" ")}</td><td><button class="btn sm" data-act="editTrade" data-id="${esc(t.key||t.id)}" title="${esc(t.note||"")}">✎${t.note?" •":""}</button></td></tr>`}).join("")}
  </tbody><tfoot><tr><td colspan="9">Итого${L.length>500?" (показано 500)":""}</td><td class="r num ${cls(tot)}">${money(tot,true)}</td><td colspan="5"></td></tr></tfoot></table></div>`:'<div class="empty">Нет сделок под фильтр</div>'}</div>`;
 }
 
@@ -1036,7 +1037,7 @@ function vSt(T){const L=filtered(T);const s=calcStats(L);const WD=["Вс","Пн"
  <div class="card" data-k="st"><h3>Показатели <span class="note">${L.length} сделок</span></h3>${statBlocks(s)}</div>
  <div class="grid2"><div class="card" data-k="st"><h3>Кривая результата</h3><div id="chEq"></div></div><div class="card" data-k="st"><h3>По месяцам</h3><div id="chMo"></div></div></div>
  <div class="grid2"><div class="card" data-k="st"><h3>По счетам</h3>${groupTbl(L,t=>{const a=accById(t.acc);return a?accName(a):"?"},"Счёт")}</div><div class="card" data-k="st"><h3>По инструментам</h3>${groupTbl(L,t=>t.sym,"Инструмент")}</div></div>
- <div class="grid2"><div class="card" data-k="st"><h3>По системам</h3>${groupTbl(L,t=>t.sys||"-","Система")}</div><div class="card" data-k="st"><h3>По дням недели</h3>${groupTbl(L,wd,"День")}</div></div>`}
+ <div class="grid2"><div class="card" data-k="st"><h3>По системам</h3>${groupTbl(L,t=>sysLbl(t.sys||"-"),"Система")}</div><div class="card" data-k="st"><h3>По дням недели</h3>${groupTbl(L,wd,"День")}</div></div>`}
 const MN=["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
 function ctip(h,x,y){let t=document.getElementById("ctip");if(!t){t=document.createElement("div");t.id="ctip";document.body.appendChild(t)}
  t.innerHTML=h;t.style.display="block";const r=t.getBoundingClientRect();let L=x+16,T=y-r.height-14;if(L+r.width>innerWidth-8)L=x-r.width-16;if(T<8)T=y+18;t.style.left=Math.max(8,L)+"px";t.style.top=T+"px"}
@@ -1444,7 +1445,7 @@ function tradeForm(t,accId){const isNew=!t;const accs=S.accounts.filter(a=>a.sta
  <label>Прибыль, $<input name="profit" type="number" step="0.01" value="${t.profit}" ${ro?"disabled":""}></label>
  <label>Комиссия + своп, $<input name="comm" type="number" step="0.01" value="${(+t.comm||0)+(+t.swap||0)}" ${ro?"disabled":""}></label>
  <label>Закрыта<input name="tc" type="datetime-local" value="${dt(t.tc)}" ${ro?"disabled":""}></label>
- <label>Система<select name="sys">${["","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"].map(s=>o(s,s||"-",t.sys||"")).join("")}</select></label>
+ <label>Система<select name="sys">${["","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"].map(s=>o(s,sysLbl(s)||"-",t.sys||"")).join("")}</select></label>
  </div><label style="margin-top:10px">Заметка<textarea name="note" rows="2">${esc(t.note||"")}</textarea></label>
  <div class="f" style="margin-top:10px"><label>Скрин M5 (ссылка TradingView)<input name="m5" type="url" placeholder="https://www.tradingview.com/x/..." value="${esc(t.m5||"")}"></label><label>Скрин H1 (ссылка TradingView)<input name="h1" type="url" placeholder="https://www.tradingview.com/x/..." value="${esc(t.h1||"")}"></label></div>
  <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" data-act="closeM">Отмена</button><span class="sp" style="flex:1"></span>${!isNew&&!ro?`<button class="btn dn" type="button" data-act="delTrade" data-id="${esc(t.key||t.id)}">Удалить</button>`:""}</div></form>`);
