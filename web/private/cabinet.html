@@ -981,12 +981,16 @@ function per(t){const f=UI.f,now=Date.now();const tk=dayKey(now);
  if(f.per==="cm")return dayKey(t.tc).slice(0,7)===tk.slice(0,7);
  if(f.per==="custom"){const a=f.from?Date.parse(f.from):0,b=f.to?Date.parse(f.to)+DAY:Infinity;return t.tc>=a&&t.tc<b}return true}
 function filtered(T){const f=UI.f;return T.filter(t=>{const a=accById(t.acc);if(!a)return false;
- if(f.sec!=="all"&&a.kind!==f.sec)return false;if(f.co&&!coMatch(a,f.co))return false;if(f.acc&&t.acc!==f.acc)return false;if(f.sym&&t.sym!==f.sym)return false;if(f.side&&t.side!==f.side)return false;if(f.sys&&(t.sys||"-")!==f.sys)return false;
+ if(f.sec!=="all"&&a.kind!==f.sec)return false;if(f.co&&!coMatch(a,f.co))return false;if(f.acc&&t.acc!==f.acc)return false;if(f.sym&&symG(t.sym)!==f.sym)return false;if(f.side&&t.side!==f.side)return false;if(f.sys&&(t.sys||"-")!==f.sys)return false;
  if(f.res==="win"&&!(t.net>0))return false;if(f.res==="loss"&&!(t.net<0))return false;if(f.res==="be"&&t.net!==0)return false;return per(t)})}
 const BR0=["TickMill","FxPro"];
 function brokerList(){const m=new Map();BR0.concat(S.accounts.filter(x=>x.co==="personal"&&x.broker).map(x=>x.broker)).forEach(b=>{const k=String(b).trim().toLowerCase();if(k&&!m.has(k))m.set(k,String(b).trim())});return [...m.values()]}
 function coOpts(){const have=new Set(S.companies.map(c=>c.id));return S.companies.map(c=>[c.id,c.name]).concat(XCO.filter(c=>!have.has(c.id)).map(c=>[c.id,c.name])).concat([["personal","Личный депозит (все)"]]).concat(brokerList().map(b=>["br:"+b,"Личный · "+b]))}
 function coMatch(a,v){if(v.indexOf("br:")===0)return a.co==="personal"&&String(a.broker||"").trim().toLowerCase()===v.slice(3).toLowerCase();return a.co===v}
+const SYMGR=[["GER40",["DAX40","DE40","GER30","DAX"]],["US100",["NAS100","USTEC","NDX100","NQ100"]],["US500",["SP500","SPX500"]],["US30",["DJ30","DJI30","WS30"]],["UK100",["FTSE100"]],["JP225",["NIKKEI225","JPN225","NI225"]],["FR40",["CAC40"]],["EU50",["STOXX50"]],["AUS200",["AU200","ASX200"]],["XAUUSD",["GOLD"]],["XAGUSD",["SILVER"]],["USOIL",["WTI","XTIUSD"]],["UKOIL",["BRENT","XBRUSD"]]];
+function symN(x){return String(x||"").toUpperCase().replace(/[.#_\-].*$/,"")}
+function symG(x){const n=symN(x);for(const g of SYMGR)if(g[0]===n||g[1].indexOf(n)>=0)return g[0];return n}
+function symOpts(T){const seen=new Set(),out=[];T.forEach(t=>{const k=symG(t.sym);if(!k||seen.has(k))return;seen.add(k);const g=SYMGR.find(x=>x[0]===k);out.push([k,g?k+" ("+g[1].join(", ")+")":k])});return out.sort((a,b)=>a[0]<b[0]?-1:1)}
 function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort();const syss=[...new Set(SYS_ALL.concat(T.map(t=>t.sys||"-")))];
  const o=(v,t,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?" selected":""}>${esc(t)}</option>`;
  const accs=S.accounts.filter(a=>(f.sec==="all"||a.kind===f.sec)&&(!f.co||coMatch(a,f.co))&&(a.status==="active"||String(a.id)===String(f.acc)));
@@ -996,7 +1000,7 @@ function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort
  <label>Счёт<select data-f="acc">${o("","Все",f.acc)}${accs.map(a=>o(a.id,accName(a),f.acc)).join("")}</select></label>
  <label>Период<select data-f="per">${[["all","Всё время"],["today","Сегодня"],["week","Эта неделя"],["month","30 дней"],["cm","Этот месяц"],["year","Год"],["custom","Свой"]].map(x=>o(x[0],x[1],f.per)).join("")}</select></label>
  ${f.per==="custom"?`<label>С<input type="date" data-f="from" value="${esc(f.from)}"></label><label>По<input type="date" data-f="to" value="${esc(f.to)}"></label>`:""}
- <label>Инструмент<select data-f="sym">${o("","Все",f.sym)}${syms.map(s=>o(s,s,f.sym)).join("")}</select></label>
+ <label>Инструмент<select data-f="sym">${o("","Все",f.sym)}${symOpts(T).map(x=>o(x[0],x[1],f.sym)).join("")}</select></label>
  <label>Направление<select data-f="side">${o("","Все",f.side)}${o("buy","Buy ▲",f.side)}${o("sell","Sell ▼",f.side)}</select></label>
  <label>Система<select data-f="sys">${o("","Все",f.sys)}${syss.map(s=>o(s,s,f.sys)).join("")}</select></label>
  <label>Результат<select data-f="res">${o("","Все",f.res)}${o("win","Прибыль",f.res)}${o("loss","Убыток",f.res)}${o("be","Ноль",f.res)}</select></label>
