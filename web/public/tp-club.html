@@ -169,6 +169,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .kv span{display:block;font-family:var(--f-m);font-size:11px;color:var(--dim)}
 .kv strong{font-family:var(--f-d);font-size:26px;font-weight:700;color:var(--gold2);line-height:1.1}
 .an svg{width:100%;height:auto;display:block}
+.anh{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}.anh span{display:block;font-family:var(--f-m);font-size:12px;color:var(--dim);letter-spacing:.06em}.anh strong{font-family:var(--f-d);font-size:clamp(44px,5vw,64px);font-weight:700;line-height:1;color:var(--up)}.anb{font-size:13px;color:var(--mute);border:1px solid var(--line2);border-radius:20px;padding:6px 12px;background:rgba(255,255,255,.03)}
+.kv2 strong{font-size:clamp(34px,3.6vw,46px)}.kv2 span{font-size:12px}.kv2 small{display:block;margin-top:6px;font-size:12px;line-height:1.35;color:var(--mute)}.kv2 div{padding:14px 15px}
+.dots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dots span{font-family:var(--f-m);font-size:11px;color:var(--dim);margin-right:6px}.dots i{width:14px;height:14px;border-radius:50%;display:block}.dots i.w{background:var(--up)}.dots i.l{background:#e4766a}
 .acc{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line2);font-size:14px}
 .acc:first-of-type{border-top:0}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px rgba(70,209,155,.14);animation:pulse 2.4s infinite}
@@ -249,11 +252,11 @@ body.sbar-on #tpc-l{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 /* Почему работает / TradingView / счета */
 .ehd{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(20px,3vw,44px);align-items:center;margin-bottom:clamp(28px,4vw,48px)}.ehd .sechead{margin-bottom:0}.ehd .pic img{height:clamp(200px,24vw,300px)}@media(max-width:900px){.ehd{grid-template-columns:1fr}}
 .eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.ec{border:1px solid var(--line2);background:var(--panel);border-radius:18px;padding:22px;display:grid;gap:8px;align-content:start;transition:border-color .3s,transform .3s;min-width:0}
+.ec{border:1px solid var(--line2);background:var(--panel);border-radius:18px;padding:26px;display:grid;gap:10px;align-content:start;transition:border-color .3s,transform .3s;min-width:0}
 .ec:hover{border-color:var(--line);transform:translateY(-3px)}
-.ec .n{font-family:var(--f-m);font-size:12px;letter-spacing:.18em;color:var(--gold)}
-.ec h3{font-family:var(--f-d);font-size:24px;line-height:1.1;margin:0}
-.ec p{margin:0;font-size:14.5px;color:var(--mute)}
+.ec .n{font-family:var(--f-m);font-size:13px;letter-spacing:.18em;color:var(--gold)}
+.ec h3{font-family:var(--f-d);font-size:clamp(26px,2.3vw,30px);line-height:1.1;margin:0}
+.ec p{margin:0;font-size:clamp(15.5px,1.3vw,17px);line-height:1.55;color:var(--mute)}
 @media(max-width:940px){.eg{grid-template-columns:1fr 1fr}}@media(max-width:600px){.eg{grid-template-columns:1fr}}
 .gate{margin-top:22px;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);background:linear-gradient(120deg,rgba(214,178,106,.10),rgba(214,178,106,.02));display:grid;gap:14px}
 .gate .gl{font-family:var(--f-m);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
@@ -798,12 +801,17 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
     </div>
     <div class="ui c-an an rv">
       <div class="t"><b>Аналитика</b><em>пример</em></div>
-      <svg viewBox="0 0 560 170" role="img" aria-label="Кривая доходности"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6b26a" stop-opacity=".35"/><stop offset="1" stop-color="#d6b26a" stop-opacity="0"/></linearGradient></defs>
-        <g stroke="rgba(255,255,255,.07)"><path d="M0 40H560M0 85H560M0 130H560"/></g>
-        <path d="M0 140 C40 132 60 138 95 120 S150 128 185 105 S240 112 275 88 S330 96 365 70 S430 78 465 52 S520 40 560 26 V170 H0Z" fill="url(#ga)"/>
-        <path class="draw" style="--l:760" d="M0 140 C40 132 60 138 95 120 S150 128 185 105 S240 112 275 88 S330 96 365 70 S430 78 465 52 S520 40 560 26" fill="none" stroke="#f3d796" stroke-width="2.4" stroke-linecap="round"/>
-        <circle cx="560" cy="26" r="5" fill="#f3d796"/></svg>
-      <div class="kv"><div><span>Винрейт</span><strong>58%</strong></div><div><span>Средний R</span><strong>+0.6</strong></div><div><span>Просадка</span><strong>3.1%</strong></div></div>
+      <div class="anh"><div><span>Итог за 30 дней</span><strong>+8,4%</strong></div><div class="anb">12 сделок в плюс из 20</div></div>
+      <svg viewBox="0 0 560 200" role="img" aria-label="Кривая доходности за 30 дней"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6b26a" stop-opacity=".38"/><stop offset="1" stop-color="#d6b26a" stop-opacity="0"/></linearGradient></defs>
+        <g stroke="rgba(255,255,255,.08)"><path d="M40 30H560M40 80H560M40 130H560M40 180H560"/></g>
+        <g fill="#8d8470" font-size="11" font-family="monospace" text-anchor="end"><text x="32" y="34">+8%</text><text x="32" y="84">+4%</text><text x="32" y="134">0%</text><text x="32" y="184">-4%</text></g>
+        <g fill="#8d8470" font-size="11" font-family="monospace" text-anchor="middle"><text x="40" y="198">1</text><text x="170" y="198">10</text><text x="300" y="198">20</text><text x="430" y="198">25</text><text x="552" y="198">30</text></g>
+        <path d="M40 140 C75 134 95 142 125 126 S170 134 200 112 S245 118 275 96 S320 104 350 78 S410 84 440 58 S510 44 560 32 V180 H40Z" fill="url(#ga)"/>
+        <path class="draw" style="--l:760" d="M40 140 C75 134 95 142 125 126 S170 134 200 112 S245 118 275 96 S320 104 350 78 S410 84 440 58 S510 44 560 32" fill="none" stroke="#f3d796" stroke-width="3" stroke-linecap="round"/>
+        <g><circle cx="200" cy="112" r="4.5" fill="#e4766a"/><text x="200" y="150" fill="#e4766a" font-size="11" font-family="monospace" text-anchor="middle">просадка</text></g>
+        <circle cx="560" cy="32" r="6" fill="#f3d796"/></svg>
+      <div class="kv kv2"><div><span>Винрейт</span><strong>58%</strong><small>6 из 10 сделок закрываются в плюс</small></div><div><span>Средний R</span><strong>+0,6R</strong><small>в среднем с каждой сделки</small></div><div><span>Просадка</span><strong>3,1%</strong><small>максимум от пика за период</small></div></div>
+      <div class="dots" aria-label="Последние 20 сделок"><span>последние 20 сделок</span><i class="w"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="w"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="w"></i><i class="l"></i><i class="w"></i><i class="l"></i><i class="l"></i><i class="w"></i><i class="l"></i></div>
     </div>
     <div class="ui c-ac rv">
       <div class="t"><b>Мои счета</b><em>синхронизация с MT5</em></div>
