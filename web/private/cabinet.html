@@ -981,15 +981,19 @@ function per(t){const f=UI.f,now=Date.now();const tk=dayKey(now);
  if(f.per==="cm")return dayKey(t.tc).slice(0,7)===tk.slice(0,7);
  if(f.per==="custom"){const a=f.from?Date.parse(f.from):0,b=f.to?Date.parse(f.to)+DAY:Infinity;return t.tc>=a&&t.tc<b}return true}
 function filtered(T){const f=UI.f;return T.filter(t=>{const a=accById(t.acc);if(!a)return false;
- if(f.sec!=="all"&&a.kind!==f.sec)return false;if(f.co&&a.co!==f.co)return false;if(f.acc&&t.acc!==f.acc)return false;if(f.sym&&t.sym!==f.sym)return false;if(f.side&&t.side!==f.side)return false;if(f.sys&&(t.sys||"-")!==f.sys)return false;
+ if(f.sec!=="all"&&a.kind!==f.sec)return false;if(f.co&&!coMatch(a,f.co))return false;if(f.acc&&t.acc!==f.acc)return false;if(f.sym&&t.sym!==f.sym)return false;if(f.side&&t.side!==f.side)return false;if(f.sys&&(t.sys||"-")!==f.sys)return false;
  if(f.res==="win"&&!(t.net>0))return false;if(f.res==="loss"&&!(t.net<0))return false;if(f.res==="be"&&t.net!==0)return false;return per(t)})}
+const BR0=["TickMill","FxPro"];
+function brokerList(){const m=new Map();BR0.concat(S.accounts.filter(x=>x.co==="personal"&&x.broker).map(x=>x.broker)).forEach(b=>{const k=String(b).trim().toLowerCase();if(k&&!m.has(k))m.set(k,String(b).trim())});return [...m.values()]}
+function coOpts(){const have=new Set(S.companies.map(c=>c.id));return S.companies.map(c=>[c.id,c.name]).concat(XCO.filter(c=>!have.has(c.id)).map(c=>[c.id,c.name])).concat([["personal","Личный депозит (все)"]]).concat(brokerList().map(b=>["br:"+b,"Личный · "+b]))}
+function coMatch(a,v){if(v.indexOf("br:")===0)return a.co==="personal"&&String(a.broker||"").trim().toLowerCase()===v.slice(3).toLowerCase();return a.co===v}
 function filterBar(T){const f=UI.f;const syms=[...new Set(T.map(t=>t.sym))].sort();const syss=[...new Set(SYS_ALL.concat(T.map(t=>t.sys||"-")))];
  const o=(v,t,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?" selected":""}>${esc(t)}</option>`;
- const accs=S.accounts.filter(a=>(f.sec==="all"||a.kind===f.sec)&&(!f.co||a.co===f.co));
+ const accs=S.accounts.filter(a=>(f.sec==="all"||a.kind===f.sec)&&(!f.co||coMatch(a,f.co))&&(a.status==="active"||String(a.id)===String(f.acc)));
  return `<div class="filters">
  <label>Раздел<select data-f="sec">${o("all","Все",f.sec)}${o("challenge","Челленджи",f.sec)}${o("funded","Фандед",f.sec)}${o("personal","Личный",f.sec)}</select></label>
- <label>Компания<select data-f="co">${o("","Все",f.co)}${S.companies.map(c=>o(c.id,c.name,f.co)).join("")}${o("_pers","-",f.co)}</select></label>
- <label>Счёт<select data-f="acc">${o("","Все",f.acc)}${accs.map(a=>o(a.id,accName(a)+(a.status!=="active"?" ("+a.status+")":""),f.acc)).join("")}</select></label>
+ <label>Компания<select data-f="co">${o("","Все",f.co)}${coOpts().map(c=>o(c[0],c[1],f.co)).join("")}</select></label>
+ <label>Счёт<select data-f="acc">${o("","Все",f.acc)}${accs.map(a=>o(a.id,accName(a),f.acc)).join("")}</select></label>
  <label>Период<select data-f="per">${[["all","Всё время"],["today","Сегодня"],["week","Эта неделя"],["month","30 дней"],["cm","Этот месяц"],["year","Год"],["custom","Свой"]].map(x=>o(x[0],x[1],f.per)).join("")}</select></label>
  ${f.per==="custom"?`<label>С<input type="date" data-f="from" value="${esc(f.from)}"></label><label>По<input type="date" data-f="to" value="${esc(f.to)}"></label>`:""}
  <label>Инструмент<select data-f="sym">${o("","Все",f.sym)}${syms.map(s=>o(s,s,f.sym)).join("")}</select></label>
@@ -1365,7 +1369,7 @@ async function mt5Check(b){
   const isCo=sel.dataset.f==="co"||sel.name==="co";
   [...sel.options].forEach((o,i)=>{const b=document.createElement("button");b.type="button";b.disabled=o.disabled;
    if(i===sel.selectedIndex)b.className="on";
-   if(isCo&&o.value&&o.value!=="_pers"&&o.value!=="personal"){const d=document.createElement("span");d.innerHTML=coLg(o.value,18);b.appendChild(d.firstChild)}
+   if(isCo&&o.value&&o.value!=="_pers"&&o.value!=="personal"&&o.value.indexOf("br:")!==0){const d=document.createElement("span");d.innerHTML=coLg(o.value,18);b.appendChild(d.firstChild)}
    b.appendChild(document.createTextNode(o.textContent));
    b.onclick=()=>{sel.selectedIndex=i;close();sel.dispatchEvent(new Event("change",{bubbles:true}));sel.focus()};
    dd.appendChild(b)});
@@ -1395,7 +1399,7 @@ const tsToInput=ts=>{if(!ts)return"";const d=new Date(ts);const p=n=>String(n).p
 const XCO=[{id:"topstep",name:"Topstep",p1:6,p2:5,daily:3,max:3,minDays:2,split:90,eaMax:150000,sizes:[50000,100000,150000]},{id:"e8",name:"E8 Funding",p1:8,p2:5,daily:5,max:8,minDays:0,split:80,eaMax:500000,sizes:[5000,10000,25000,50000,100000]},{id:"fundingpips",name:"Funding Pips",p1:8,p2:5,daily:5,max:10,minDays:3,split:80,eaMax:200000,sizes:[5000,10000,25000,50000,100000]},{id:"cft",name:"Crypto Fund Trader",p1:8,p2:5,daily:5,max:10,minDays:0,split:80,eaMax:200000,sizes:[5000,10000,25000,50000,100000]}];
 function accForm(a){const isNew=!a;a=a||{co:UI.newCo||S.companies[0].id,kind:UI.newKind||"challenge",size:10000,phase:1,status:"active",mode:"manual",cost:0,login:"",name:""};
  const o=(v,t,c)=>`<option value="${v}"${String(v)===String(c)?" selected":""}>${t}</option>`;
- const pers=a.kind==="personal";const have=new Set(S.companies.map(c=>c.id));const brokers=[...new Set(S.accounts.filter(x=>x.co==="personal"&&x.broker).map(x=>x.broker))];
+ const pers=a.kind==="personal";const have=new Set(S.companies.map(c=>c.id));const brokers=brokerList();
  modal(`<h3>${isNew?"Новый счёт":"Счёт "+esc(accName(a))}</h3><form id="fAcc"><div class="f">
  <label>Раздел<select name="kind">${o("challenge","Челлендж",a.kind)}${o("funded","Фандед",a.kind)}${o("personal","Личный депозит",a.kind)}</select></label>
  <label id="lCo"${pers?' style="display:none"':""}>Проп-компания<select name="co">${S.companies.map(c=>o(c.id,esc(c.name),a.co)).join("")}${XCO.filter(c=>!have.has(c.id)).map(c=>o(c.id,esc(c.name),a.co)).join("")}</select></label>
