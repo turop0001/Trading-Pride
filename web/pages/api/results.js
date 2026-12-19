@@ -52,7 +52,6 @@ export default async function handler(req, res) {
     }
     R.wr = tn ? Math.round(w1 / tn * 100) : null; R.trades = tn;
     R.pf = gl > 0 && gw > 0 ? Math.round(gw / gl * 100) / 100 : null;   // профит-фактор: сумма прибыльных / сумма убыточных сделок участников (число без денег)
-    R.rr = w1 && l1 && gl > 0 ? Math.round((gw / w1) / (gl / l1) * 100) / 100 : null;   // среднее RR: средняя прибыльная сделка к средней убыточной
     R.avgPayout = R.payoutsN ? Math.round(R.paid.all / R.payoutsN) : 0;
     for (const k of ['month', 'year', 'all']) R.paid[k] = Math.round(R.paid[k]);
     const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : null);
