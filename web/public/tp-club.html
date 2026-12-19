@@ -553,7 +553,7 @@ function draw(R){var pr=R.personalRet||{},g='',t=[];
  if(R.paid&&R.paid.all>0){g+=card('Выплачено за всё время',m(R.paid.all),'за год: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month),'g',R.paid.all)+card('Средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN,'g',R.avgPayout);t.push('Выплачено<b class="u">'+m(R.paid.all)+'</b>')}
  if(pr.month!==undefined&&pr.month!==null){g+=card('Личный депозит, месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%',pr.month>=0?'g':'')}
  if(R.trades>0)t.push('Сделок у участников<b>'+R.trades+'</b>');
- t.push('Сделок в истории систем<b class="u">1000+</b>','Рынки<b>GOLD · FX · Индексы</b>','Торговых систем<b>5+</b>','Вход<b>M5</b>','Персональный Telegram-бот<b class="u">на каждый счёт</b>');
+ t.push('Сделок в истории систем<b class="u">1000+</b>','Рынки<b>GOLD · FX · Индексы</b>','Торговых систем<b>5+</b>','Вход<b>M5</b>','Персональные сигналы<b class="u">с лотом под каждый счёт</b>');
  if(!g){sec.style.display='none';return}
  sec.style.display='';$('rsGrid').innerHTML=g;
  var tk=t.map(function(x){return '<span>'+x+'</span>'}).join('');$('rsTick').innerHTML='<div class="tr">'+tk+tk+tk+tk+'</div>';
