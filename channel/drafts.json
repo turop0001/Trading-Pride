@@ -1310,7 +1310,7 @@
  "20261218-tc4": {
   "cat": "motiv",
   "text": "🔥 +8R за одну сделку на S&P 500\n\nГлавная проблема трейдера: эмоции\nУ нас их нет, торговля идёт по заданным правилам\n\n🎯 5+ систем на разных активах, риск настроен заранее\nСигналы под твой счёт: челлендж, Funded, личный депозит\n\n📊 Журнал и всё остальное в одном кабинете автоматически.\n\nЭто всего одна сделка, дальше таких будет всё больше! 🚀\n\n👉 В клуб: https://trading-pride-three.vercel.app/tp-club.html",
-  "status": "scheduled",
+  "status": "published",
   "urgent": true,
   "ts": "2026-12-18T18:53:43+00:00",
   "cid": "20261219-tc4",
@@ -1324,9 +1324,10 @@
   "src_id": "",
   "photo": "AgACAgIAAxkDAAIBnmslgTgPnRCu7UaNu68_DUKZ32tZAAJkKGsbivEwSVE-EV1Vzzd4AQADAgADeQADPQQ",
   "kind": "photo",
-  "at": "2026-12-19T16:00:00.000Z",
   "owner_chat": 394642946,
-  "owner_mid": 414
+  "owner_mid": 414,
+  "pub": "2026-12-19T19:43:08+00:00",
+  "msg_id": 440
  },
  "20261219-1": {
   "cat": "news",
@@ -1437,7 +1438,7 @@
  "20261219-2r0416": {
   "cat": "humor",
   "text": "😅 План на неделю: диалог с самим собой\n\n🎯 Воскресенье, я: торгую только золото и DAX. Два сетапа, остальное даже не открываю.\n\n👀 Вторник, тоже я: NASDAQ рядом лежит, просто гляну.\n\n⚡ Четверг: у фунта такой красивый график, это не нарушение плана, это диверсификация.\n\n⏰ Пятница, вечер: а что вообще за USDCAD в моём терминале? Я его когда открыл?\n\nЗолото за неделю дало ровно тот сетап, который я рисовал в воскресенье. Я его пропустил, был занят нефтью.",
-  "status": "scheduled",
+  "status": "published",
   "urgent": false,
   "ts": "2026-12-19T04:16:57+00:00",
   "mq": "man distracted multiple screens",
@@ -1451,8 +1452,9 @@
   "photo": "CgACAgQAAxkDAAIBqGsmBTvWpdU-9_PGIG3hiJmL-nTQAALEDAACPSI0UQzn6DB6C_2APQQ",
   "kind": "animation",
   "murl": "https://media1.giphy.com/media/v1.Y2lkPTBlY2MyOGI1cnl5amthOWkzN2w3ejlqaTJjcnB2bXQ1YXg3eHFvZTloeWRocGUyaCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/d7fLM8K8FCV39d7Qxz/giphy.gif",
-  "at": "2026-12-19T15:00:00.000Z",
   "owner_chat": 394642946,
-  "owner_mid": 424
+  "owner_mid": 424,
+  "pub": "2026-12-19T19:43:08+00:00",
+  "msg_id": 441
  }
 }
