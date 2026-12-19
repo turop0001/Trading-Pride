@@ -13,6 +13,21 @@ const CAB = () => ({ inline_keyboard: [[{ text: '📲 Открыть TP | Каб
 const hits = new Map();
 const HELLO = 'Привет! Я Томми, ИИ-ассистент клуба Trading Pride. Помогу с пакетами, оплатой, кабинетом и MT5. Что тебя интересует?';
 
+
+// Гайд «Как не слить челлендж» за подписку на канал: /start guide → проверка подписки → PDF
+const CH = '@trading_pride', GUIDE_URL = () => siteUrl() + '/g/5424f8a5/kak-ne-slit-challenge.pdf';
+async function sendGuide(chatId, uid, un, name) {
+  let st = null;
+  try { const r = await tgM('getChatMember', { chat_id: CH, user_id: +uid }); st = r && r.ok ? r.result.status : null; } catch (e) { st = null; }
+  if (st === 'left' || st === 'kicked') {
+    await tgM('sendMessage', { chat_id: chatId, text: '📘 Гайд «Как не слить челлендж» дарим подписчикам канала Trading Pride.\n\n1️⃣ Подпишись на канал\n2️⃣ Вернись сюда и нажми «Я подписался»', reply_markup: { inline_keyboard: [[{ text: '📣 Подписаться на канал', url: 'https://t.me/trading_pride' }], [{ text: '✅ Я подписался', callback_data: 'g:chk' }]] } });
+    return false;
+  }
+  await tgM('sendDocument', { chat_id: chatId, document: GUIDE_URL(), caption: '📘 Твой гайд «Как не слить челлендж»: 10 правил и чек-лист перед сделкой.\n\nВопросы про клуб, тарифы и подключение пиши прямо сюда, я отвечу 🤝' });
+  await notifyWork('clients', '📘 Гайд получил: ' + (name || '') + (un ? ' @' + un : '') + ' · tg:' + uid + (st ? '' : ' (подписку проверить не удалось)'));
+  return true;
+}
+
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (req.query.setup && (keyOk(req) || ((await who(req)) || {}).owner)) {
@@ -27,7 +42,7 @@ export default async function handler(req, res) {
   if (req.headers['x-telegram-bot-api-secret-token'] !== mgrSecret()) { res.status(401).end(); return; }
   try {
     const cbq = (req.body || {}).callback_query;
-    if (cbq && cbq.message && cbq.message.chat.type === 'private') { await tgM('answerCallbackQuery', { callback_query_id: cbq.id }); if (/^p[:atx]/.test(cbq.data || '')) await tgM('sendMessage', { chat_id: cbq.message.chat.id, text: 'Личное меню теперь в боте «TP | Кабинет».', reply_markup: CAB() }); res.status(200).end(); return; }
+    if (cbq && cbq.message && cbq.message.chat.type === 'private') { await tgM('answerCallbackQuery', { callback_query_id: cbq.id }); if (cbq.data === 'g:chk') { await sendGuide(cbq.message.chat.id, String(cbq.from.id), String(cbq.from.username || '').toLowerCase(), cbq.from.first_name || ''); res.status(200).end(); return; } if (/^p[:atx]/.test(cbq.data || '')) await tgM('sendMessage', { chat_id: cbq.message.chat.id, text: 'Личное меню теперь в боте «TP | Кабинет».', reply_markup: CAB() }); res.status(200).end(); return; }
     const m = (req.body || {}).message;
     if (!m || !m.text || !m.from || m.chat.type !== 'private') { res.status(200).end(); return; }
     const id = String(m.from.id), un = String(m.from.username || '').toLowerCase();
@@ -35,6 +50,8 @@ export default async function handler(req, res) {
     const now = Date.now(); const arr = (hits.get(id) || []).filter((t) => now - t < 600000);
     if (arr.length >= 30) { res.status(200).end(); return; }
     arr.push(now); hits.set(id, arr); if (hits.size > 2000) hits.clear();
+
+    if (/^\/start\s+guide\b/.test(m.text.trim())) { await sendGuide(m.chat.id, id, un, m.from.first_name || ''); res.status(200).end(); return; }
 
     // 0. Привязка личного Telegram из кабинета: /start b_<uid>_<подпись>
     const bm = /^\/start\s+b_(\S+)/.exec(m.text.trim());
