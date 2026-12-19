@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async headers() {
+    const nx = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+    return ['/', '/p/:k', '/l/:k', '/c/:k', '/cabinet', '/api/:path*'].map((source) => ({ source, headers: nx }));
+  },
   async rewrites() {
     return { beforeFiles: [
       { source: '/', destination: '/api/view?p=friend' },

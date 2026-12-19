@@ -1,6 +1,16 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Trading Pride Club</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trading Pride Club: клуб трейдеров, торговля по системе</title>
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="description" content="Trading Pride Club: персональные сигналы с лотом под каждый счёт, 5+ торговых систем на золоте, форексе и индексах, кабинет с автожурналом, индикаторы TradingView и сообщество. Для Challenge, Funded и личного депозита.">
+<link rel="canonical" href="https://trading-pride-three.vercel.app/tp-club.html">
+<meta name="theme-color" content="#07080a">
+<meta property="og:type" content="website"><meta property="og:locale" content="ru_RU"><meta property="og:site_name" content="Trading Pride">
+<meta property="og:title" content="Trading Pride Club: торгуй по системе, а не по настроению">
+<meta property="og:description" content="Персональные сигналы с лотом под каждый счёт, 5+ систем, кабинет с автожурналом, индикаторы TradingView и сообщество трейдеров.">
+<meta property="og:url" content="https://trading-pride-three.vercel.app/tp-club.html"><meta property="og:image" content="https://trading-pride-three.vercel.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://trading-pride-three.vercel.app/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Trading Pride","url":"https://trading-pride-three.vercel.app/tp-club.html","logo":"https://trading-pride-three.vercel.app/lion.png","sameAs":["https://t.me/trading_pride"]}</script>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" type="image/svg+xml" href="/icon.svg?v=3"><link rel="apple-touch-icon" href="/icon-180.png?v=3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Одностраничный сайт закрытого трейдинг-клуба Trading Pride: пакеты доступа с ценами, личный кабинет, персональные сигналы под счёт, торговый журнал, копитрейдинг и личное сопровождение. Тёмный дизайн с золотыми акцентами, анимированный фон, интро-заставка, переключатель периода оплаты. Похоже на лендинг трейдинг-академии или клуба.">
@@ -181,6 +191,27 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .spin2{transform-origin:230px 230px;animation:spin 90s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:860px){.sys{grid-template-columns:1fr}}
+
+.cmp{margin-top:26px;border:1px solid var(--line2);border-radius:20px;background:var(--panel);overflow:hidden}
+.cmpw{overflow-x:auto}
+.cmp table{width:100%;min-width:640px;border-collapse:collapse;font-size:14.5px}
+.cmp caption{text-align:left;padding:18px 22px 6px;font-family:var(--f-m);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.cmp th,.cmp td{padding:13px 18px;border-top:1px solid var(--line2);text-align:left;vertical-align:top}
+.cmp thead th{font-family:var(--f-d);font-size:22px;font-weight:700;border-top:0}
+.cmp tbody th{color:var(--mute);font-weight:500;width:26%}
+.cmp .hot{color:var(--gold2)}.cmp td:nth-child(3){background:rgba(214,178,106,.06)}
+.cmp .y{color:var(--up);font-weight:700}.cmp .x{color:var(--dim)}
+.sbar{display:none}
+@media(max-width:760px){.sbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:85;gap:10px;align-items:center;padding:10px max(14px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:rgba(7,8,10,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .35s}
+.sbar.on{transform:none}.sbar .btn{flex:1;justify-content:center}.sbar small{font-size:11.5px;color:var(--mute);line-height:1.25;max-width:12ch}
+body.sbar-on #tpc-l{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+.tgch{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,30px);background:linear-gradient(120deg,rgba(41,163,222,.10),rgba(214,178,106,.05))}
+.tgch .ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:#2aa3de;color:#fff}
+.tgch h3{font-family:var(--f-d);font-size:clamp(24px,2.6vw,30px);margin:0 0 6px;line-height:1.1}
+.tgch p{margin:0;color:var(--mute);font-size:14.5px;max-width:64ch}
+.tgch .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tgch .tags i{font-style:normal;font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--fg)}
+.tgch .bt{display:grid;gap:8px;justify-items:stretch}
+@media(max-width:820px){.tgch{grid-template-columns:1fr}.tgch .ic{display:none}}
 /* Почему работает / TradingView / счета */
 .ehd{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(20px,3vw,44px);align-items:center;margin-bottom:clamp(28px,4vw,48px)}.ehd .sechead{margin-bottom:0}.ehd .pic img{height:clamp(200px,24vw,300px)}@media(max-width:900px){.ehd{grid-template-columns:1fr}}
 .eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -898,7 +929,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
       <a class="btn ghost block" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a>
     </div>
     <div class="plan hot rv">
-      <span class="badge">Главный выбор</span>
+      <span class="badge">Рекомендуем</span>
       <h3>Премиум</h3>
       <p class="for">Персональные сигналы, кабинет, журнал и комьюнити. Всё для спокойной торговли.</p>
       <div><div class="price"><strong id="pf">$149</strong><span id="pfu">в месяц</span><s id="pfo"></s></div><div class="sub" id="pfs">&nbsp;</div></div>
@@ -927,6 +958,10 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
       <a class="btn ghost block" data-mgr href="#">Написать менеджеру</a>
     </div>
   </div>
+  <div class="cmp rv"><div class="cmpw"><table>
+    <caption>Сравнение пакетов</caption>
+    <thead><tr><th scope="col"></th><th scope="col">Базовый</th><th scope="col" class="hot">Премиум</th><th scope="col">Копитрейдинг</th></tr></thead>
+    <tbody><tr><th scope="row">Сигналы</th><td>Общие, в закрытой группе</td><td><b>Персональные</b>, с лотом под каждый твой счёт</td><td>Сделки копируются на твой счёт сами</td></tr><tr><th scope="row">Риск</th><td>% риска в каждом сигнале, лот считаешь сам</td><td>Считается под тип и размер каждого счёта</td><td>Под сумму твоего депозита</td></tr><tr><th scope="row">Проп-счета: Challenge и Funded</th><td class="y">✓</td><td class="y">✓</td><td class="x">только личный депозит</td></tr><tr><th scope="row">Индикаторы TradingView</th><td class="x">—</td><td class="y">✓</td><td class="x">—</td></tr><tr><th scope="row">Кабинет, журнал, синхронизация с MT5</th><td class="x">—</td><td class="y">✓</td><td class="x">—</td></tr><tr><th scope="row">Комьюнити, созвоны, база знаний</th><td class="x">—</td><td class="y">✓</td><td class="x">—</td></tr><tr><th scope="row">Сколько участия нужно</th><td>Открываешь сделки сам</td><td>Несколько минут на сигнал</td><td>Не нужно совсем</td></tr><tr><th scope="row">Цена</th><td><b>$49</b> / мес, 7 дней бесплатно</td><td><b>$149</b> / мес</td><td><b>$100</b> / мес, депозит от $1 000</td></tr></tbody></table></div></div>
   <div class="mentor rv">
     <div>
       <span class="eyebrow">Персональный менторшип</span>
@@ -969,7 +1004,22 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
     <details class="rv"><summary>Подходит ли клуб для проп-компаний и Funded?</summary><p>Да. В одном кабинете можно подключить личный депозит, Challenge и Funded счета разных компаний. Сигналы считаются отдельно под каждый.</p></details>
     <details class="rv"><summary>Это гарантия дохода?</summary><p>Нет. Любая торговля несёт риск потери капитала. Мы даём систему, порядок и инструменты, которые убирают эмоции из решений. Результат зависит от рынка и от тебя.</p></details>
     <details class="rv"><summary>Что такое копитрейдинг?</summary><p>Сделки наших счетов копируются на твой личный депозит. Статистика открытая, доходность разная и зависит от размера депозита. Это отдельная услуга для тех, кто не хочет разбираться сам. Доступна с личным депозитом от $1 000: от этой суммы система работает эффективнее. Пакет Премиум оплачивается отдельно.</p></details>
+    <details class="rv"><summary>Сколько денег нужно, чтобы начать?</summary><p>Пакет: Базовый $49 в месяц (первые 7 дней бесплатно) или Премиум $149 в месяц. Плюс сам счёт: проп-челлендж оплачивается компании один раз, для счёта 10k это обычно $60–100. Для личного депозита рекомендуем от $1 000, для копитрейдинга это минимум.</p></details>
+    <details class="rv"><summary>Сколько времени в день это занимает?</summary><p>Сидеть у графика целый день не нужно. В среднем 2–3 сделки в торговый день: сигнал приходит в Telegram с готовым лотом, открыть сделку и выставить стоп и тейк занимает несколько минут. Когда переносить в БУ и закрывать, тоже приходит сообщение. На копитрейдинге участие не нужно совсем.</p></details>
+    <details class="rv"><summary>Что если не подойдёт?</summary><p>Базовый можно попробовать 7 дней бесплатно. Премиум оплачивается помесячно: за первый месяц понятно, подходит ли формат, и если нет, следующий месяц просто не продлеваешь. Если вернёшься позже, кабинет откроется со всей историей.</p></details>
     <details class="rv"><summary>Как оплатить?</summary><p>Оплата через личное сообщение менеджеру в Telegram. Он расскажет о способах и ответит на вопросы.</p></details>
+  </div>
+</div></section>
+
+<section id="channel"><div class="wrap">
+  <div class="tgch rv">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.6 2.8c.9-.3 1.6.2 1.3 1.5z"/></svg></span>
+    <div>
+      <h3>Пока не готов вступать? <span class="gold">Наблюдай за системой в канале</span></h3>
+      <p>В Telegram-канале Trading Pride каждый день выходят разборы рынка, сделки системы с результатом в R, открытое прохождение челленджей и итоги недели. Смотри, как работает система, и вступай, когда будешь готов. За подписку дарим гайд «Как не слить челлендж».</p>
+      <div class="tags"><i>разборы рынка</i><i>сделки в R</i><i>дневник челленджей</i><i>итоги недели</i><i>новости</i></div>
+    </div>
+    <div class="bt"><a class="btn" data-tg href="https://t.me/trading_pride" target="_blank" rel="noopener">Подписаться на канал</a><a class="btn ghost" href="https://t.me/tradingpride_manager_bot?start=guide" target="_blank" rel="noopener">Получить гайд</a></div>
   </div>
 </div></section>
 
@@ -989,6 +1039,11 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 </div></footer>
 </div>
 <a class="btn sm tgf" data-mgr href="#">Написать менеджеру</a>
+<div class="sbar" id="sbar" aria-hidden="true"><small>7 дней Базового бесплатно</small><a class="btn" href="#plans">Вступить в клуб</a></div>
+<script>
+(function(){var b=document.getElementById('sbar'),h=document.getElementById('hero'),p=document.getElementById('plans');if(!b||!h)return;var inH=true,inP=false;function up(){var on=!inH&&!inP;b.classList.toggle('on',on);b.setAttribute('aria-hidden',on?'false':'true');document.body.classList.toggle('sbar-on',on)}
+if(!('IntersectionObserver' in window))return;new IntersectionObserver(function(e){inH=e[0].isIntersecting;up()}).observe(h);if(p)new IntersectionObserver(function(e){inP=e[0].isIntersecting;up()},{threshold:.05}).observe(p)})();
+</script>
 
 <script>
 (function(){

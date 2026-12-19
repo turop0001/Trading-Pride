@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /tp-club.html
+Disallow: /api/
+Disallow: /p/
+Disallow: /c/
+Disallow: /l/
+Disallow: /cabinet
+
+Sitemap: https://trading-pride-three.vercel.app/sitemap.xml
