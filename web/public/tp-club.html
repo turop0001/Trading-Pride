@@ -465,7 +465,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   <div class="grid">
     <div class="num rv"><b>5+</b><span>гибких торговых систем под разные фазы рынка</span></div>
     <div class="num rv"><b>1000+</b><span>сделок за годы работы: системы проверены историей</span></div>
-    <div class="num rv"><b>40–70%</b><span>винрейт по сделкам при соотношении риска к прибыли от 1:1 до 1:3, в зависимости от системы</span></div>
+    <div class="num rv"><b>40–70%</b><span>винрейт по сделкам при соотношении риска к прибыли от 1:1 до 1:4, в зависимости от системы</span></div>
     <div class="num rv"><b>24/7</b><span>кабинет работает сам: журнал, статистика, сигналы</span></div>
     <div class="num rv"><b>∞</b><span>счетов в одном кабинете: Challenge, Funded и личный депозит</span></div>
     <div class="num rv"><b>2</b><span>собственных индикатора для TradingView</span></div>
@@ -590,7 +590,7 @@ function draw(R){var pr=R.personalRet||{},g='',t=[];
  if(R.paid&&R.paid.all>0){g+=card('Выплачено за всё время',m(R.paid.all),'за год: '+m(R.paid.year)+' · за месяц: '+m(R.paid.month),'g',R.paid.all)+card('Средняя выплата',m(R.avgPayout),'выплат: '+R.payoutsN,'g',R.avgPayout);t.push('Выплачено<b class="u">'+m(R.paid.all)+'</b>')}
  if(pr.month!==undefined&&pr.month!==null){g+=card('Личный депозит, месяц',(pr.month>0?'+':'')+pr.month+'%','квартал '+pr.quarter+'% · год '+pr.year+'%',pr.month>=0?'g':'')}
  if(R.trades>0)t.push('Сделок у участников<b>'+R.trades+'</b>');
- t.push('Сделок в истории систем<b class="u">1000+</b>','Счета<b>Challenge · Funded · личный депозит</b>','Торговых систем<b>5+</b>','Риск к прибыли<b>1:1 – 1:3</b>','Персональные сигналы<b class="u">с лотом под каждый счёт</b>','Торговый журнал<b>ведётся сам</b>','Индикаторы<b>для TradingView</b>','Созвоны<b>каждую неделю</b>','Поддержка<b>24/7</b>');
+ t.push('Сделок в истории систем<b class="u">1000+</b>','Счета<b>Challenge · Funded · личный депозит</b>','Торговых систем<b>5+</b>','Риск к прибыли<b>1:1 – 1:4</b>','Персональные сигналы<b class="u">с лотом под каждый счёт</b>','Торговый журнал<b>ведётся сам</b>','Индикаторы<b>для TradingView</b>','Созвоны<b>каждую неделю</b>','Поддержка<b>24/7</b>');
  if(!g){sec.style.display='none';return}
  sec.style.display='';$('rsGrid').innerHTML=g;
  var tk=t.map(function(x){return '<span>'+x+'</span>'}).join('');$('rsTick').innerHTML='<div class="tr">'+tk+tk+tk+tk+'</div>';
