@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     if (req.query.setup && (keyOk(req) || ((await who(req)) || {}).owner)) {
       if (!adminTok()) { res.status(200).json({ error: 'TG_ADMIN_BOT_TOKEN не задан' }); return; }
       const site = process.env.PULT_SITE || 'https://trading-pride-three.vercel.app';
-      const a = await tgA('setWebhook', { url: site + '/api/adminbot', secret_token: hookSecret(), allowed_updates: ['message', 'callback_query', 'chat_member'] });
+      const a = await tgA('setWebhook', { url: site + '/api/adminbot', secret_token: hookSecret(), allowed_updates: ['message', 'callback_query', 'chat_member', 'channel_post'] });
       const b = await tgA('setMyCommands', { commands: [{ command: 'vip', description: 'Включить привратника в этой группе: /vip Премиум или /vip Базовый' }, { command: 'bind', description: 'Привязать тему: urgent, clients, pay, system' }, { command: 'status', description: 'Что привязано' }] });
       res.status(200).json({ webhook: a, commands: b }); return;
     }
@@ -66,8 +66,10 @@ export default async function handler(req, res) {
       }
       res.status(200).end(); return;
     }
-    const m = u.message;
-    if (!m || !m.text || String(m.from && m.from.id) !== OWNER()) { res.status(200).end(); return; }
+    // Пост в канале пишут только админы канала, поэтому /vip из канала принимаем без проверки автора (в постах канала нет from)
+    const chPost = u.channel_post && u.channel_post.text && /^\/vip(\s|@|$)/.test(u.channel_post.text.trim()) ? u.channel_post : null;
+    const m = u.message || chPost;
+    if (!m || !m.text || (!chPost && String(m.from && m.from.id) !== OWNER())) { res.status(200).end(); return; }
     const reply = (t) => tgA('sendMessage', { chat_id: m.chat.id, message_thread_id: m.message_thread_id || undefined, text: t });
     // Реплай на карточку с tg:<id> = ответ клиенту от имени менеджера
     const rp = m.reply_to_message && m.reply_to_message.text; const tgm = rp && /tg:(\d+)/.exec(rp);
