@@ -98,7 +98,15 @@ export default async function handler(req, res) {
     }
     const msgs = cleanMsgs([...(ch.h || []), { role: 'user', content: m.text }]);
     await tgM('sendChatAction', { chat_id: m.chat.id, action: 'typing' });
-    const a = await askClaude(TOMMY_SYS, msgs, 900);
+    // Тариф собеседника из оплат Tribute и кабинета: Томми знает, с кем говорит (Базовый, Премиум или без оплаты)
+    const nowT = Date.now(); let planNote = '';
+    const pv = Object.values(d.paid || {}).filter((v) => (v.until || 0) > nowT && ((v.tgid && String(v.tgid) === id) || (un && v.un === un)));
+    const uv = Object.values(d.users || {}).filter((u) => u && (u.until || 0) > nowT && !u.blocked && (String(u.tgchat) === id || String(u.tgid) === id));
+    const act = [...pv, ...uv]; const dt = (x) => new Date(x).toISOString().slice(0, 10);
+    const prem = act.find((x) => x.plan === 'Премиум'), bas = act.find((x) => x.plan === 'Базовый');
+    if (prem) planNote = '\n\nСтатус собеседника: у него оплачен Премиум до ' + dt(prem.until) + '. Помогай как участнику Премиума.';
+    else if (bas) planNote = '\n\nСтатус собеседника: у него оплачен Базовый до ' + dt(bas.until) + '. Он получает общие сигналы в закрытом канале. Отвечай на вопросы по тарифу, оплате, каналу и чтению сигналов. Про Премиум говори мягко и только когда вопрос упирается в то, что есть лишь в нём (лот под счёт, кабинет, журнал, MT5, индикаторы, комьюнити, поддержка 24/7), не в каждом ответе. Если он готов перейти, поставь метку [[PAY_PREMIUM]]. Менеджеру передавай только оплату, возврат и жалобы.';
+    const a = await askClaude(TOMMY_SYS + planNote, msgs, 900);
     if (a.error) { await say('Что-то со связью. Напиши ещё раз через минуту, а если срочно, менеджер скоро ответит.'); await notifyWork('system', '⚠️ Томми не ответил: ' + String(a.error).slice(0, 200)); res.status(200).end(); return; }
     const rows = [];
     if (a.actions.includes('PAY_PREMIUM')) rows.push([{ text: 'Оформить Премиум', url: LINKS.premium }]);
