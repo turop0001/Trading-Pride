@@ -346,6 +346,7 @@ details p{padding:0 24px 22px;color:var(--mute);font-size:15.5px;max-width:70ch}
 .xpop .bx{position:relative;max-width:460px;width:100%;border:1px solid var(--line);border-radius:26px;padding:clamp(26px,5vw,38px);text-align:center;background:radial-gradient(90% 120% at 50% 0%,rgba(214,178,106,.2),rgba(14,14,16,.98) 70%);display:grid;gap:14px;justify-items:center}
 .xpop h3{font-family:var(--f-d);font-size:clamp(26px,5vw,32px);margin:0;line-height:1.1}.xpop p{margin:0;color:var(--mute);font-size:15px}
 .xpop .x{position:absolute;top:10px;right:14px;background:none;border:0;color:var(--mute);font-size:26px;cursor:pointer;line-height:1}
+.hcw rect{cursor:default}.ctip{position:fixed;z-index:250;pointer-events:none;display:none;padding:6px 10px;border-radius:8px;background:#1b1b1f;border:1px solid rgba(214,178,106,.45);color:#f2efe8;font:600 13px Manrope,sans-serif;white-space:nowrap}
 .final .cta{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 footer{padding-block:44px 120px;border-top:1px solid var(--line2);color:var(--dim);font-size:13px}
 footer .fl{display:flex;flex-wrap:wrap;gap:18px 34px;justify-content:space-between;align-items:center;margin-bottom:22px}
@@ -1136,6 +1137,14 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 </div></footer>
 </div>
 <a class="btn sm tgf" data-mgr href="#">Написать менеджеру</a>
+<div class="ctip" id="ctip"></div>
+<script>
+(function(){var t=document.getElementById('ctip');if(!t)return;document.querySelectorAll('.hcw rect').forEach(function(r){var ti=r.querySelector('title');if(ti){r.setAttribute('data-t',ti.textContent);ti.remove()}});
+function mv(e){var w=t.offsetWidth;t.style.left=Math.min(e.clientX+12,innerWidth-w-8)+'px';t.style.top=Math.max(8,e.clientY-38)+'px'}
+document.addEventListener('mouseover',function(e){var r=e.target.closest&&e.target.closest('.hcw rect[data-t]');if(r){t.textContent=r.getAttribute('data-t');t.style.display='block';mv(e)}});
+document.addEventListener('mousemove',function(e){if(t.style.display==='block')mv(e)});
+document.addEventListener('mouseout',function(e){var r=e.target.closest&&e.target.closest('.hcw rect[data-t]');if(r)t.style.display='none'});})();
+</script>
 <div class="xpop" id="xpop" role="dialog" aria-modal="true" aria-label="Бесплатный гайд"><div class="bx"><button class="x" type="button" aria-label="Закрыть" id="xclose">&times;</button><span class="eyebrow">Подарок за подписку</span><h3>Не уходи без <span class="gold">бесплатного гайда</span></h3><p>Подпишись на канал Trading Pride и получи гайд «Как не слить челлендж».</p><a class="btn" data-tg href="https://t.me/trading_pride" target="_blank" rel="noopener">Подписаться на канал</a><a class="btn ghost" href="https://t.me/tradingpride_manager_bot?start=guide" target="_blank" rel="noopener">Получить гайд</a></div></div>
 <script>
 (function(){var p=document.getElementById('xpop');if(!p)return;var t0=Date.now(),done=false;try{done=sessionStorage.getItem('xp')==='1'}catch(e){}
