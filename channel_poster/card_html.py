@@ -96,15 +96,38 @@ def _photo_panel(card, ch_h, T, E):
     tags = card.get('photo_tags') or []
     top = ''.join('<span class="neg">%s</span>' % E(str(t[0])) for t in tags if len(t) == 2 and t[1] == 'neg')
     bot = ''.join('<span class="%s">%s</span>' % ('pos' if t[1] == 'pos' else 'acc', E(str(t[0]))) for t in tags if len(t) == 2 and t[1] != 'neg')
-    html_ = ('<div class="gc chart phw" style="height:%dpx"><img class="ph" src="file://%s"><div class="shade"></div>%s%s</div>' % (
-        ch_h, pf, ('<div class="tg t">%s</div>' % top) if top else '', ('<div class="tg b">%s</div>' % bot) if bot else ''))
+    wd = card.get('photo_widget') or {}; wh = ''
+    if wd.get('type') == 'check':   # стеклянная плашка: растущая линия и три галочки
+        sp = ''.join('<polyline points="0,46 22,40 44,42 66,30 88,28 110,18 132,14 156,6" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' % T['pos'])
+        rows = ''.join('<div class="wr"><i><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="%s" fill-opacity=".22"/><path d="M6 11.5l3.4 3.4L16 8" fill="none" stroke="%s" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>%s</span></div>' % (T['pos'], T['pos'], E(str(x))) for x in (wd.get('items') or [])[:3])
+        wh = '<div class="wg r"><div class="wt">%s</div><svg class="sp" viewBox="0 0 160 52" width="160" height="52">%s</svg>%s</div>' % (E(str(wd.get('title', 'СИСТЕМА'))), sp, rows)
+    elif wd.get('type') == 'bars':   # стеклянная плашка: растущие столбики недели
+        hs = [14, 22, 18, 30, 26, 40, 48]
+        bars = ''.join('<rect x="%d" y="%d" width="22" height="%d" rx="6" fill="%s" fill-opacity="%s"/>' % (i * 34, 56 - h, h, T['pos'], '1' if i == len(hs) - 1 else '.55') for i, h in enumerate(hs))
+        wh = '<div class="wg r bw"><div class="wt">%s</div><svg viewBox="0 0 238 58" width="100%%">%s</svg><div class="wsub">%s</div></div>' % (E(str(wd.get('title', 'НЕДЕЛЯ'))), bars, E(str(wd.get('sub', ''))))
+    elif wd.get('type') == 'ring':   # стеклянная плашка: кольцо с галочкой и подписью
+        ring = '<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="10"/><circle cx="60" cy="60" r="50" fill="none" stroke="%s" stroke-width="10" stroke-linecap="round" stroke-dasharray="250 314" transform="rotate(-90 60 60)"/><path d="M40 62l15 15 28-32" fill="none" stroke="%s" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>' % (T['pos'], T['pos'])
+        wh = '<div class="wg r rw2">%s<div><div class="wt">%s</div><div class="wbig">%s</div></div></div>' % (ring, E(str(wd.get('title', ''))), E(str(wd.get('text', ''))))
+    elif wd.get('type') == 'steps':   # стеклянная цепочка из трёх шагов
+        st_ = wd.get('items') or []
+        wh = '<div class="wg s st">%s</div>' % '<div class="ar">\u203a</div>'.join('<div class="wk2"><small>%d</small><b>%s</b></div>' % (i + 1, E(str(x))) for i, x in enumerate(st_[:3]))
+    elif wd.get('type') == 'stats':   # три стеклянные плитки с цифрами
+        wh = '<div class="wg s">%s</div>' % ''.join('<div class="wk2"><small>%s</small><b>%s</b></div>' % (E(str(a_)), E(str(b_))) for a_, b_ in (wd.get('items') or [])[:3])
+    html_ = ('<div class="gc chart phw" style="height:%dpx"><img class="ph" src="file://%s"><div class="shade"></div>%s%s%s</div>' % (
+        ch_h, pf, ('<div class="tg t">%s</div>' % top) if top else '', wh, ('<div class="tg b">%s</div>' % bot) if bot and not wd else ''))
     css = ('.phw{position:relative;padding:0;display:block}.phw img.ph{position:absolute;left:0;top:0;width:100%%;height:100%%;object-fit:cover;object-position:50%% 28%%}'
            '.phw .shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,10,20,.30) 0%%,rgba(6,10,20,0) 34%%,rgba(6,10,20,.82) 100%%)}'
            '.phw .tg{position:absolute;display:flex;gap:12px;flex-wrap:wrap}.phw .tg.t{left:24px;top:24px;right:24px}.phw .tg.b{left:24px;right:24px;bottom:24px}'
            '.phw .tg span{font-size:28px;font-weight:700;letter-spacing:2px;padding:10px 22px;border-radius:40px;color:#fff;border:1.5px solid rgba(255,255,255,.45);background:rgba(10,14,24,.5);backdrop-filter:blur(8px)}'
            '.phw .tg span.neg{border-color:%s;color:#ffd9e0;background:rgba(120,10,35,.55)}'
            '.phw .tg span.pos{border-color:%s;color:#d6fff1;background:rgba(5,90,66,.62);font-size:30px;letter-spacing:.5px}'
-           '.phw .tg span.acc{border-color:%s;color:#fff3d0;background:rgba(80,55,10,.6)}') % (T['neg'], T['pos'], T['acc'])
+           '.phw .tg span.acc{border-color:%s;color:#fff3d0;background:rgba(80,55,10,.6)}'
+           '.phw .wg{position:absolute;background:rgba(8,14,28,.66);border:1.5px solid rgba(255,255,255,.2);border-radius:26px;backdrop-filter:blur(14px)}'
+           '.phw .wg.r{right:22px;bottom:22px;width:372px;padding:18px 22px 16px}.phw .wt{font-size:22px;font-weight:700;letter-spacing:4px;color:%s;margin-bottom:6px}'
+           '.phw .wg .sp{display:block;width:100%%;height:auto;margin:2px 0 10px}.phw .wr{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:700;color:#fff;margin-top:8px}.phw .wr i{display:flex}'
+           '.phw .wg.s{left:22px;right:22px;bottom:22px;display:flex;gap:14px;background:none;border:none;backdrop-filter:none}.phw .wk2{flex:1;background:rgba(8,14,28,.66);border:1.5px solid rgba(255,255,255,.2);border-radius:22px;padding:12px 18px;backdrop-filter:blur(14px)}'
+           '.phw .wg.bw{width:340px;padding:16px 22px 14px}.phw .wsub{margin-top:8px;font-size:24px;font-weight:700;color:#fff}.phw .wg.rw2{display:flex;align-items:center;gap:18px;padding:16px 26px 16px 18px;width:auto}.phw .wbig{font-size:34px;font-weight:700;color:#fff;line-height:1.1}.phw .wg.st{align-items:stretch}.phw .wg.st .wk2{flex:1}.phw .wg.st .wk2 b{font-size:30px;color:#fff}.phw .wg.st .ar{align-self:center;font-size:44px;color:%s;margin:0 -4px}'
+           '.phw .wk2 small{display:block;font-size:20px;letter-spacing:3px;color:#b9c6e4;text-transform:uppercase}.phw .wk2 b{font-size:40px;color:%s}') % (T['neg'], T['pos'], T['acc'], T['pos'], T['acc'], T['acc'])
     return html_, css
 
 
@@ -149,7 +172,9 @@ def build_html(cat, card, alt=0):
     nb = nr + len([1 for x in (bool(pts), bool(card.get('progress')), bool(wk), bool(st), bool(chips and not card.get('progress'))) if x]) + len((card.get('progress') or [])[:2]) - (1 if card.get('progress') else 0)
     avail = 1350 - used - bh - 16 * nb + 90
     if cs and avail >= 170 and not nr:
-        ch_h = min(430, avail - 70); cap = E(card.get('chart_cap') or '')
+        ch_h = min(430, avail - 70)
+        if card.get('photo_url'): ch_h = min(620, avail + 40)
+        cap = E(card.get('chart_cap') or '')
         svg = ''
         if deco and ch_h >= 380:  # 16.12.2026: тематическая иллюстрация вместо случайных свечей (card_art.py); при нехватке места остаются свечи
             try:
