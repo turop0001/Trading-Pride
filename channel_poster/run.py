@@ -736,7 +736,7 @@ def gen_posts(cats, pools, today):
             if c in ('club', 'clubq') and CLUB_SITE not in got['text']: got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE   # 20.12.2026: рекламные посты всегда со ссылкой на сайт
             if c in OWN or c == 'trade': got['media'] = {'type': 'card', 'query': ''}
             if c in ('diary', 'review') and isinstance(got.get('card'), dict): got['card'].update(cab_card_extra(c))
-            if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'MT5']; got['card'].pop('progress', None)
+            if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'Аналитика']; got['card'].pop('progress', None)
             if c in ('club', 'clubq', 'thought') and isinstance(got.get('card'), dict): got['card'].update(photo_plan(c, got) or {})
             if c == 'trade': got['tpick'] = tpick
             try:
