@@ -74,6 +74,40 @@ def _deco_candles(seed, n=26):
     return cs
 
 
+def _photo_file(url):
+    """Скачивает стоковое фото (Pexels) для героя карточки; при любой ошибке '' (тогда рисуется инфографика)."""
+    try:
+        import urllib.request, hashlib
+        from PIL import Image
+        path = os.path.join(tempfile.gettempdir(), 'hero_%s.jpg' % hashlib.md5(url.encode()).hexdigest()[:12])
+        if not os.path.exists(path):
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; TradingPrideBot/1.0)'})
+            with urllib.request.urlopen(req, timeout=30) as r: data = r.read()
+            open(path, 'wb').write(data)
+        Image.open(path).verify()
+        return path
+    except Exception as e:
+        print('card_html: фото не загрузилось:', str(e)[:100]); return ''
+
+
+def _photo_panel(card, ch_h, T, E):
+    pf = _photo_file(card.get('photo_url') or '') if card.get('photo_url') else ''
+    if not pf: return '', ''
+    tags = card.get('photo_tags') or []
+    top = ''.join('<span class="neg">%s</span>' % E(str(t[0])) for t in tags if len(t) == 2 and t[1] == 'neg')
+    bot = ''.join('<span class="%s">%s</span>' % ('pos' if t[1] == 'pos' else 'acc', E(str(t[0]))) for t in tags if len(t) == 2 and t[1] != 'neg')
+    html_ = ('<div class="gc chart phw" style="height:%dpx"><img class="ph" src="file://%s"><div class="shade"></div>%s%s</div>' % (
+        ch_h, pf, ('<div class="tg t">%s</div>' % top) if top else '', ('<div class="tg b">%s</div>' % bot) if bot else ''))
+    css = ('.phw{position:relative;padding:0;display:block}.phw img.ph{position:absolute;left:0;top:0;width:100%%;height:100%%;object-fit:cover;object-position:50%% 28%%}'
+           '.phw .shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,10,20,.30) 0%%,rgba(6,10,20,0) 34%%,rgba(6,10,20,.82) 100%%)}'
+           '.phw .tg{position:absolute;display:flex;gap:12px;flex-wrap:wrap}.phw .tg.t{left:24px;top:24px;right:24px}.phw .tg.b{left:24px;right:24px;bottom:24px}'
+           '.phw .tg span{font-size:28px;font-weight:700;letter-spacing:2px;padding:10px 22px;border-radius:40px;color:#fff;border:1.5px solid rgba(255,255,255,.45);background:rgba(10,14,24,.5);backdrop-filter:blur(8px)}'
+           '.phw .tg span.neg{border-color:%s;color:#ffd9e0;background:rgba(120,10,35,.55)}'
+           '.phw .tg span.pos{border-color:%s;color:#d6fff1;background:rgba(5,90,66,.62);font-size:30px;letter-spacing:.5px}'
+           '.phw .tg span.acc{border-color:%s;color:#fff3d0;background:rgba(80,55,10,.6)}') % (T['neg'], T['pos'], T['acc'])
+    return html_, css
+
+
 def build_html(cat, card, alt=0):
     T = THEMES[(CAT_THEME.get(cat, 0) + alt) % len(THEMES)]; E = html.escape; fm = lambda v: ('%+.1f' % v).replace('.', ',') + '%'
     title = E((card.get('title') or '').strip()); sub = E((card.get('sub') or '').strip())
@@ -109,7 +143,7 @@ def build_html(cat, card, alt=0):
     chips = card.get('chips') or []
     if chips and not card.get('progress'):
         blocks.append('<div class="chips">%s</div>' % ''.join('<span>%s</span>' % E(c) for c in chips[:4]))
-    chart = ''
+    chart = ''; photo_css = ''
     L = max(1, -(-len(title) // 19)); used = 56 + 170 + 34 + 52 + 26 + 104 * L + (54 if sub else 0) + 31 + 30 + 64
     bh = (nr * (300 if big else 200) if nr else 0) + (len(pts[:4]) * 70 if pts else 0) + 128 * len((card.get('progress') or [])[:2]) + (100 if wk and len(wk) == 5 else 0) + (118 if st else 0) + (70 if chips and not card.get('progress') else 0)
     nb = nr + len([1 for x in (bool(pts), bool(card.get('progress')), bool(wk), bool(st), bool(chips and not card.get('progress'))) if x]) + len((card.get('progress') or [])[:2]) - (1 if card.get('progress') else 0)
@@ -124,6 +158,9 @@ def build_html(cat, card, alt=0):
             except Exception as e:
                 print('card_art:', str(e)[:100]); svg = ''
         chart = '<div class="gc chart">%s%s</div>' % (('<div class="cap">%s</div>' % cap) if cap else '', svg or _candles_svg(cs, 940, int(ch_h), T, deco))
+        if card.get('photo_url') and ch_h >= 300:   # 20.12.2026: реальное фото по теме + плашки вместо инфографики
+            _ph, _phcss = _photo_panel(card, int(ch_h), T, E)
+            if _ph: chart = _ph; photo_css = _phcss
     day = E(str(card.get('day_label') or ''))
     serif = ''
     css = '''
@@ -164,6 +201,7 @@ h1{margin-top:26px;font-size:104px;line-height:1.03;font-weight:700;letter-spaci
     if nr >= 3: css += '.top,.top img{height:120px}h1{font-size:76px;margin-top:18px}.sub{display:none}.tag{margin-top:18px}.ln{margin-top:16px}.stack{margin-top:18px;gap:12px}.rw{padding:14px 26px 16px}.lg{width:64px;height:64px}.rw .bar{margin-top:10px}.mini{margin-top:8px}.rv{font-size:38px}.rw .ps{font-size:27px}.rw .pn{font-size:36px}'
     if nr >= 5: css += 'h1{font-size:64px;margin-top:10px}.top,.top img{height:100px}.tag{margin-top:10px}.stack{margin-top:12px;gap:10px}.rw{padding:10px 24px 12px}.lg{width:54px;height:54px}.rw .pn{font-size:32px}.rw .ps{font-size:23px}.rv{font-size:34px}.rw .bar{display:none}.mini{margin-top:4px;gap:30px}.mini b{font-size:26px}.mini small{font-size:16px}.top,.tag,h1,.ln{flex-shrink:0}'
     if nr and nr <= 2: css += '.rw.big{padding:30px 30px 32px}.rw.big .bar{margin-top:22px;height:18px}.rw.big .mini{margin-top:22px}'
+    css += photo_css
     bgc = ''
     if nr:
         css += '.bgc{position:absolute;left:0;top:150px;width:1080px;opacity:.22;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 100%)}.bgc svg{width:100%;height:auto;display:block}.top,.tag,h1,.sub,.ln,.stack{position:relative;z-index:1}'
