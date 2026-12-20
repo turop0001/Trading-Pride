@@ -116,8 +116,8 @@ def _photo_panel(card, ch_h, T, E):
         wh = '<div class="wg s">%s</div>' % ''.join('<div class="wk2"><small>%s</small><b>%s</b></div>' % (E(str(a_)), E(str(b_))) for a_, b_ in (wd.get('items') or [])[:3])
     html_ = ('<div class="gc chart phw" style="height:%dpx"><img class="ph" src="file://%s"><div class="shade"></div>%s%s%s</div>' % (
         ch_h, pf, ('<div class="tg t">%s</div>' % top) if top else '', wh, ('<div class="tg b">%s</div>' % bot) if bot and not wd else ''))
-    css = ('.phw{position:relative;padding:0;display:block}.phw img.ph{position:absolute;left:0;top:0;width:100%%;height:100%%;object-fit:cover;object-position:50%% 28%%}'
-           '.phw .shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,10,20,.30) 0%%,rgba(6,10,20,0) 34%%,rgba(6,10,20,.82) 100%%)}'
+    css = ('.phw{position:relative;padding:0;display:block}.phw img.ph{position:absolute;left:0;top:0;width:100%%;height:100%%;object-fit:cover;object-position:50%% 28%%;filter:brightness(.78) saturate(1.04)}'
+           '.phw .shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,10,20,.38) 0%%,rgba(6,10,20,.16) 38%%,rgba(6,10,20,.86) 100%%)}'
            '.phw .tg{position:absolute;display:flex;gap:12px;flex-wrap:wrap}.phw .tg.t{left:24px;top:24px;right:24px}.phw .tg.b{left:24px;right:24px;bottom:24px}'
            '.phw .tg span{font-size:28px;font-weight:700;letter-spacing:2px;padding:10px 22px;border-radius:40px;color:#fff;border:1.5px solid rgba(255,255,255,.45);background:rgba(10,14,24,.5);backdrop-filter:blur(8px)}'
            '.phw .tg span.neg{border-color:%s;color:#ffd9e0;background:rgba(120,10,35,.55)}'
