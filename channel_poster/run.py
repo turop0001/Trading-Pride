@@ -929,27 +929,55 @@ def _wrap(d, text, f, maxw):
 EMO_WORDS = ('эмоци', 'fomo', 'тильт', 'отыгр', 'азарт', 'усталост', 'нервы', 'страх')
 
 
+PHOTO_LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'photo_lib')
+# 20.12.2026: своя библиотека фото (имя NN_тема_описание.jpg); тема поста по словам, потом общий запас тем
+THEME_KW = (('stress', ('эмоци', 'fomo', 'тильт', 'отыгр', 'азарт', 'усталост', 'нервы', 'страх')),
+            ('profit', ('прибыл', 'результат', 'плюс', '+r', 'цель', 'пройден', 'успех')),
+            ('discipline', ('дисциплин', 'правил', 'журнал', 'план', 'чеклист', 'привыч', 'рутин')),
+            ('club', ('клуб', 'сообществ', 'вместе', 'участник', 'команд')),
+            ('calm', ('спокой', 'терпен', 'пауз', 'отдых', 'выходн', 'баланс')),
+            ('focus', ('фокус', 'внимани', 'концентр')),
+            ('reflect', ('мысл', 'урок', 'ошибк', 'вывод')))
+THEME_BASE = {'club': ['club', 'profit', 'calm', 'discipline', 'focus'], 'thought': ['thought', 'reflect', 'focus', 'calm', 'neutral', 'discipline'], 'emo': ['stress', 'reflect']}
+
+
+def local_photo(themes, seed):
+    """Файл из photo_lib под тему (первые темы в приоритете); '' если библиотеки нет."""
+    try: fs = sorted(f for f in os.listdir(PHOTO_LIB) if f.lower().endswith('.jpg'))
+    except Exception: return ''
+    pool = []
+    for th in themes:
+        pool += [f for f in fs if f.split('_')[1:2] == [th] and f not in pool]
+    return os.path.join(PHOTO_LIB, pool[seed % len(pool)]) if pool else ''
+
+
 def photo_plan(cat, got):
     """20.12.2026: микс инфографики и реального фото по теме. Про эмоции всегда фото человека, остальные клубные и мысль дня примерно в половине случаев."""
     card = got.get('card') or {}; t = (str(card.get('title', '')) + ' ' + str(card.get('sub', '')) + ' ' + str(got.get('text', ''))).lower()
-    emo = any(w in t for w in EMO_WORDS); h = sum(ord(ch) for ch in str(card.get('title', ''))) 
+    emo = any(w in t for w in EMO_WORDS); h = sum(ord(ch) for ch in str(card.get('title', '')))
+    kw = [th for th, ws in THEME_KW if any(w in t for w in ws) and th != 'stress']
     if emo:
         qs = ['stressed trader looking at monitor', 'frustrated man laptop office', 'anxious businessman computer screen', 'man worried looking at laptop', 'stressed man working late desk']
         tags = [['FOMO', 'neg'], ['ТИЛЬТ', 'neg'], ['УСТАЛОСТЬ', 'neg'], ['✓ Решение по правилам, не по настроению', 'pos']]
+        themes = THEME_BASE['emo']
     elif cat in ('club', 'clubq'):   # 20.12.2026: вариант «фото + плашки» выбран лучшим, клубные посты всегда с фото
         qs = ['trader multiple monitors', 'focused man laptop trading', 'businessman analyzing charts screen', 'confident professional working laptop']
         tags = [['✓ Персональные сигналы под твой счёт', 'pos']]
+        themes = kw + THEME_BASE['club']
     elif cat == 'thought' and h % 2 == 0:
         qs = ['focused man working desk night', 'thoughtful man looking window city', 'calm professional laptop desk']
         tags = []
+        themes = kw + THEME_BASE['thought']
     else:
         return None
-    return {'photo_q': qs[h % len(qs)], 'photo_tags': tags}
+    return {'photo_q': qs[h % len(qs)], 'photo_tags': tags, 'photo_themes': themes, 'photo_seed': h}
 
 
 def with_photo(card, alt=0):
-    """Подбирает фото Pexels для карточки (нет ключа или результата: остаётся инфографика). alt листает страницы выдачи."""
+    """Фото для карточки: сначала своя библиотека по теме, иначе Pexels (нет ключа или результата: остаётся инфографика). alt листает варианты."""
     if not isinstance(card, dict) or not card.get('photo_q'): return card
+    lp = local_photo(card['photo_themes'], int(card.get('photo_seed', 0)) + alt) if card.get('photo_themes') else ''
+    if lp: return dict(card, photo_url=lp)
     got = find_media({'type': 'photo', 'query': card['photo_q']}, 'club', set(), alt)
     return dict(card, photo_url=got[1]) if got else card
 

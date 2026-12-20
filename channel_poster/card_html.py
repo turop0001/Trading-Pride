@@ -77,6 +77,7 @@ def _deco_candles(seed, n=26):
 def _photo_file(url):
     """Скачивает стоковое фото (Pexels) для героя карточки; при любой ошибке '' (тогда рисуется инфографика)."""
     try:
+        if os.path.isfile(url): return url   # 20.12.2026: фото из своей библиотеки photo_lib
         import urllib.request, hashlib
         from PIL import Image
         path = os.path.join(tempfile.gettempdir(), 'hero_%s.jpg' % hashlib.md5(url.encode()).hexdigest()[:12])
