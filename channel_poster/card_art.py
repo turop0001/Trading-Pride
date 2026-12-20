@@ -383,8 +383,39 @@ def scene_club2(T, k, rnd, chips):
     return ''.join(o)
 
 
+def scene_emotion(T, k, rnd, chips):
+    """Эмоции против системы (20.12.2026): слева хаос решений (FOMO, тильт, усталость), справа ровная линия и три пункта порядка."""
+    o = []
+    o.append('<circle cx="470" cy="220" r="300" fill="url(#halo%s)" opacity=".5"/>' % k)
+    def panel(x, w, title, col):
+        return ('<g filter="url(#sh%s)"><rect x="%d" y="44" width="%d" height="352" rx="26" fill="%s" stroke="%s" stroke-width="1.6"/><rect x="%d" y="44" width="%d" height="352" rx="26" fill="url(#glass%s)"/></g>'
+                '<text x="%d" y="86" font-size="25" font-weight="700" letter-spacing="4" fill="%s" font-family="Carlito">%s</text><rect x="%d" y="98" width="46" height="4" rx="2" fill="%s"/>') % (k, x, w, T['card'], col, x, w, k, x + 28, col, title, x + 28, col)
+    o.append(panel(36, 392, 'ЭМОЦИИ', T['neg']))
+    o.append(panel(512, 392, 'СИСТЕМА', T['pos']))
+    # хаотичная линия слева
+    pts = [(64, 270), (96, 214), (124, 296), (152, 188), (186, 300), (214, 226), (246, 330), (276, 200), (308, 288), (338, 246), (372, 318), (402, 262)]
+    o.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>' % (' '.join('%d,%d' % q for q in pts), T['neg']))
+    for (x, y) in pts[1::3]: o.append('<circle cx="%d" cy="%d" r="6" fill="%s"/>' % (x, y, T['neg']))
+    for (x, y, tx, w) in ((60, 126, 'FOMO', 110), (190, 126, 'ТИЛЬТ', 112), (112, 352, 'УСТАЛОСТЬ', 168), (292, 352, 'АЗАРТ', 116)):
+        o.append('<g transform="translate(%d,%d)"><rect width="%d" height="38" rx="19" fill="%s" opacity=".16" stroke="%s" stroke-width="1.4"/><text x="%d" y="26" text-anchor="middle" font-size="21" font-weight="700" letter-spacing="1.5" fill="%s" font-family="Carlito">%s</text></g>' % (x, y, w, T['neg'], T['neg'], w // 2, T['neg'], tx))
+    # ровная линия справа
+    ups = [(544, 262), (588, 250), (632, 238), (676, 226), (720, 208), (764, 198), (808, 178), (852, 160)]
+    o.append('<polygon points="%s 852,300 544,300" fill="url(#pos%s)" opacity=".5"/>' % (' '.join('%d,%d' % q for q in ups), k))
+    o.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' % (' '.join('%d,%d' % q for q in ups), T['pos']))
+    o.append('<circle cx="852" cy="160" r="8" fill="%s"/>' % T['pos'])
+    for i, tx in enumerate(('Сигнал под твой счёт', 'Риск настроен заранее', 'Журнал ведётся сам')):
+        y = 318 + i * 24 - (0 if i == 0 else 0)
+    rows = ('Сигнал под твой счёт', 'Риск настроен заранее', 'Журнал сам')
+    for i, tx in enumerate(rows):
+        x = (540, 540, 540)[i]; y = 316 + i * 26
+        o.append('<g transform="translate(%d,%d)"><circle cx="11" cy="-7" r="11" fill="%s" opacity=".22"/><path d="M5.5 -7l4 4 7-8" fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="32" y="0" font-size="22" font-weight="700" fill="%s" font-family="Carlito">%s</text></g>' % (x, y, T['pos'], T['pos'], T['ink'], tx))
+    # стрелка между панелями
+    o.append('<g filter="url(#sh%s)"><circle cx="470" cy="220" r="36" fill="url(#gold%s)"/><path d="M455 220h30m-11 -12l12 12l-12 12" fill="none" stroke="#2a1d05" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>' % (k, k))
+    return ''.join(o)
+
+
 SCENES = {'gold': scene_gold, 'macro': scene_macro, 'crypto': scene_crypto, 'index': scene_index, 'mountain': scene_mountain,
-          'risk': scene_risk, 'club2': scene_club2, 'news': scene_news, 'fun': scene_fun, 'club': scene_club}
+          'risk': scene_risk, 'emotion': scene_emotion, 'club2': scene_club2, 'news': scene_news, 'fun': scene_fun, 'club': scene_club}
 
 KEYS = [
     ('gold', ('золот', 'xau', 'gold', 'слиток')),
@@ -411,6 +442,7 @@ def pick_kind(cat, card):
     t = txt.lower()
     if cat == 'humor': return 'fun'
     if card.get('art') in SCENES: return card['art']
+    if cat in ('club', 'clubq') and any(w in t for w in ('эмоци', 'fomo', 'тильт', 'отыгр', 'азарт')): return 'emotion'   # 20.12.2026: клубные посты про эмоции получают свою сцену
     for kind, ws in KEYS:
         if any(w in t for w in ws):
             return _club_var(kind, card)
