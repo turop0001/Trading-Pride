@@ -936,7 +936,7 @@ def photo_plan(cat, got):
     if emo:
         qs = ['stressed trader looking at monitor', 'frustrated man laptop office', 'anxious businessman computer screen', 'man worried looking at laptop', 'stressed man working late desk']
         tags = [['FOMO', 'neg'], ['ТИЛЬТ', 'neg'], ['УСТАЛОСТЬ', 'neg'], ['✓ Решение по правилам, не по настроению', 'pos']]
-    elif cat in ('club', 'clubq') and h % 2 == 0:
+    elif cat in ('club', 'clubq'):   # 20.12.2026: вариант «фото + плашки» выбран лучшим, клубные посты всегда с фото
         qs = ['trader multiple monitors', 'focused man laptop trading', 'businessman analyzing charts screen', 'confident professional working laptop']
         tags = [['✓ Персональные сигналы под твой счёт', 'pos']]
     elif cat == 'thought' and h % 2 == 0:
