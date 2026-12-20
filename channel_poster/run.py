@@ -662,6 +662,7 @@ def revise_text(rev):
          'Сохрани тему, структуру и тон, внеси правку, ничего нового не придумывай. Без ссылок и @, без тире (только дефис), публично только % и R. Верни ТОЛЬКО текст поста.\n%s') % (d['text'], rev['reason'], HUMAN)
     t = llm_text(p, 900).strip()
     if len(t) < 20: return None
+    if d['cat'] in ('club', 'clubq', 'bigtrade') and CLUB_SITE not in t: t = t.rstrip() + '\n\n👉 ' + CLUB_SITE   # правка не должна терять ссылку
     return {'cat': d['cat'], 'text': t, 'card': d.get('ct') or {'title': t.split('\n')[0][:60], 'sub': ''}, 'media': {'type': d.get('mt', 'photo'), 'query': d.get('mq', '')}, 'fmt': d.get('fmt', ''), 'src_id': d.get('src_id', ''), 'rev_of': rev['id']}
 
 
@@ -732,7 +733,7 @@ def gen_posts(cats, pools, today):
         if not got: FAILED.append((c, ', '.join(sorted(set(why))) or 'нет ответа'))
         if got:
             got['fmt'] = fmt
-            if c == 'club': got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE
+            if c in ('club', 'clubq') and CLUB_SITE not in got['text']: got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE   # 20.12.2026: рекламные посты всегда со ссылкой на сайт
             if c in OWN or c == 'trade': got['media'] = {'type': 'card', 'query': ''}
             if c in ('diary', 'review') and isinstance(got.get('card'), dict): got['card'].update(cab_card_extra(c))
             if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'MT5']; got['card'].pop('progress', None)
