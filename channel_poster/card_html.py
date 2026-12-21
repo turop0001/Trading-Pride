@@ -15,8 +15,8 @@ THEMES = [
     {'n': 'light', 'bg': '#f7f2e7', 'bg2': '#e8dcc0', 'glow': 'rgba(222,178,84,.38)', 'glow2': 'rgba(255,255,255,.7)', 'ink': '#1b1812', 'mut': '#6f6550',
      'card': 'rgba(255,255,255,.62)', 'line': 'rgba(60,45,10,.13)', 'acc': '#9c7424', 'pos': '#0c9a6f', 'neg': '#d1305a', 'logo': 'brightness(.32)'},
 ]
-CAT_THEME = {'diary': 0, 'review': 1, 'trade': 0, 'poll': 0, 'story': 0, 'club': 0, 'clubq': 1, 'thought': 1, 'motiv': 0, 'smart': 1, 'news': 1, 'humor': 1}
-TAGS = {'club': 'ЗАКРЫТЫЙ КЛУБ', 'clubq': 'TRADING PRIDE CLUB', 'trade': 'РАЗБОР СДЕЛКИ', 'poll': 'ОПРОС', 'news': 'НОВОСТИ РЫНКА', 'smart': 'ТРЕЙДЕРУ НА ЗАМЕТКУ',
+CAT_THEME = {'diary': 0, 'review': 1, 'trade': 0, 'poll': 0, 'story': 0, 'club': 0, 'clubq': 1, 'stats': 0, 'thought': 1, 'motiv': 0, 'smart': 1, 'news': 1, 'humor': 1}
+TAGS = {'stats': 'ЦИФРЫ КЛУБА', 'club': 'ЗАКРЫТЫЙ КЛУБ', 'clubq': 'TRADING PRIDE CLUB', 'trade': 'РАЗБОР СДЕЛКИ', 'poll': 'ОПРОС', 'news': 'НОВОСТИ РЫНКА', 'smart': 'ТРЕЙДЕРУ НА ЗАМЕТКУ',
         'humor': 'ТРЕЙДЕРСКИЙ ЮМОР', 'diary': 'ДНЕВНИК ЧЕЛЛЕНДЖА', 'review': 'ИТОГ НЕДЕЛИ', 'thought': 'МЫСЛЬ ДНЯ', 'story': 'ИСТОРИЯ', 'motiv': 'РОСТ И ДИСЦИПЛИНА'}
 
 

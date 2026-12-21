@@ -31,6 +31,7 @@ CATS = {'news': 'ХАЙПОВАЯ НОВОСТЬ про рынки/трейди�
         'story': 'ИСТОРИЯ или РАЗБОР: короткий жизненный случай из трейдинга/рынка (типичная ошибка новичка, как сработал или не сработал приём, момент из истории рынка), в конце вопрос к читателям',
         'trade': 'РАЗБОР СДЕЛКИ: почему был вход (тезисы без цифр), по данным блока ДАННЫЕ СДЕЛКИ',
         'poll': 'ОПРОС',
+        'stats': 'СТАТИСТИКА КЛУБА: короткий пост про реальные цифры участников клуба по блоку ДАННЫЕ КЛУБА (только они, ничего не выдумывай)',
         'club': 'КЛУБ TRADING PRIDE: большой пост про наш закрытый клуб по данным блока ФАКТЫ ПРО КЛУБ',
         'clubq': 'КЛУБ, КОРОТКО: вброс с вопросами про частые проблемы трейдеров и ответом, что у нас это решено, по блоку ФАКТЫ ПРО КЛУБ'}
 MODE = os.environ.get('CP_MODE', '')   # urgent: проверка срочных новостей днём
@@ -96,11 +97,26 @@ ONLY = os.environ.get('CP_ONLY', '')
 REV = None   # 19.12.2026: отклонённый черновик со своей причиной владельца: замена = переписать ЭТОТ пост с правкой, а не писать новый
 
 
+STATS_MIN = 5   # 21.12.2026: пост со статистикой клуба по понедельникам, когда участников от 5
+
+
+def club_stats():
+    """Публичная статистика клуба с сайта (/api/results?public=1). None, если недоступна."""
+    try: return json.loads(http('https://trading-pride-three.vercel.app/api/results?public=1'))
+    except Exception as e:
+        print('! статистика клуба недоступна:', str(e)[:100]); return None
+
+
+def club_stats_ok():
+    r = club_stats()
+    return bool(r) and int(r.get('participants') or 0) >= STATS_MIN
+
+
 def plan(today):
     """Утро (слот 10:00 МСК) = ВСЕГДА новость. Вечер (19:00) = по кругу смешное / умное / мотивация / история."""
     if ONLY in CATS: return [ONLY]
     if MODE == 'urgent': return ['news']
-    week = ['diary', 'thought', 'clubq', 'club', 'motiv', 'review', 'clubq']   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026); trade без плюсовой сделки заменяется на thought/motiv
+    week = ['stats' if club_stats_ok() else 'motiv', 'thought', 'clubq', 'club', 'motiv', 'review', 'clubq']   # 21.12.2026: в понедельник дневника нет; статистика клуба, когда участников от 5, иначе мотивация   # пн..вс: вечерний слот 19:00 МСК (план 13.12.2026); trade без плюсовой сделки заменяется на thought/motiv
     return ['news'] + (['poll'] if today.weekday() in POLL_DAYS else []) + [week[today.weekday()]] + (['humor'] if today.weekday() == 5 else [])   # 19.12.2026: итоги недели в субботу 14:00 МСК (после закрытия пятницы), юмор субботы остаётся в 18:00
 
 
@@ -258,7 +274,7 @@ def variety_extra(cat, drafts, pools, used_src):
 
 FAILED = []   # (рубрика, причина) для сообщения владельцу
 
-OWN = ('diary', 'review', 'thought', 'club', 'clubq')   # рубрики 13.12.2026: картинка всегда своя карточка Trading Pride с логотипом
+OWN = ('diary', 'review', 'thought', 'club', 'clubq', 'stats')   # рубрики 13.12.2026: картинка всегда своя карточка Trading Pride с логотипом
 
 
 def _raw(path, ref):
@@ -717,6 +733,11 @@ def gen_posts(cats, pools, today):
             if not facts: FAILED.append((c, 'нет данных кабинета')); continue
             add += '\nДАННЫЕ СЧЁТА (ЕДИНСТВЕННЫЕ цифры, которые можно использовать, ничего не выдумывай и не округляй в красивую сторону; деньги, лоты и номера счетов не называть, только проценты):\n' + facts + DIARY_FMT
         if c == 'trade': add += trade_prompt(tpick)
+        if c == 'stats':
+            _cs = club_stats() or {}
+            add += ('\nДАННЫЕ КЛУБА (ЕДИНСТВЕННЫЕ цифры, ничего не выдумывай и не округляй в красивую сторону; деньги не называть): участников %s; сделок у участников %s; средний винрейт %s%%; пройден первый этап: %s; челленджей целиком: %s.'
+                    '\nФОРМАТ: 4–6 коротких строк тезисами, у каждой эмодзи, крючок первой строкой («Цифры клуба за неделю» по смыслу), без обещаний доходности, итог: всё открыто и видно в кабинете. Решение о сделках принимает человек, система анализирует рынок и присылает сигналы.') % (
+                    _cs.get('participants'), _cs.get('trades'), _cs.get('wr'), (_cs.get('passed1') or {}).get('all'), _cs.get('doneAll'))
         if c in ('club', 'clubq'):
             add += CLUB_FACTS + ('\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ТРЕБОВАНИЯ К ДЛИНЕ ВЫШЕ): 450–800 символов. Первая строка крючок с эмодзи. Дальше короткие строки, на каждую своё эмодзи по смыслу. В конце приглашение.' if c == 'club' else '\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ТРЕБОВАНИЯ К ДЛИНЕ ВЫШЕ): 150–380 символов. 2–3 коротких вопроса про реальную боль трейдеров, потом одна фраза ответа, что у нас это решено. Без списков. Живо, как в личке.')
         got = None; soft = None; why = []
@@ -733,9 +754,13 @@ def gen_posts(cats, pools, today):
         if not got: FAILED.append((c, ', '.join(sorted(set(why))) or 'нет ответа'))
         if got:
             got['fmt'] = fmt
-            if c in ('club', 'clubq') and CLUB_SITE not in got['text']: got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE   # 20.12.2026: рекламные посты всегда со ссылкой на сайт
+            if c in ('club', 'clubq', 'stats') and CLUB_SITE not in got['text']: got['text'] = got['text'].rstrip() + '\n\n👉 ' + CLUB_SITE   # 20.12.2026: рекламные посты всегда со ссылкой на сайт
             if c in OWN or c == 'trade': got['media'] = {'type': 'card', 'query': ''}
             if c in ('diary', 'review') and isinstance(got.get('card'), dict): got['card'].update(cab_card_extra(c))
+            if c == 'stats' and isinstance(got.get('card'), dict):
+                _cs = club_stats() or {}
+                got['card']['stats'] = [['Участников', str(_cs.get('participants'))], ['Сделок', str(_cs.get('trades'))], ['Винрейт', '%s%%' % _cs.get('wr')]]; got['card'].pop('progress', None)
+                got['card'].update(photo_plan('club', got) or {})
             if c in ('club', 'clubq') and isinstance(got.get('card'), dict): got['card']['chips'] = ['Кабинет', 'Журнал', 'Сигналы', 'Аналитика']; got['card'].pop('progress', None)
             if c in ('club', 'clubq', 'thought') and isinstance(got.get('card'), dict): got['card'].update(photo_plan(c, got) or {})
             if c == 'trade': got['tpick'] = tpick
@@ -749,7 +774,7 @@ def gen_posts(cats, pools, today):
 
 PALETTE = {'club': ((6, 6, 8), (200, 150, 50), 'ЗАКРЫТЫЙ КЛУБ'), 'clubq': ((14, 10, 4), (170, 120, 40), 'TRADING PRIDE CLUB'), 'trade': ((10, 40, 55), (20, 150, 120), 'РАЗБОР СДЕЛКИ'), 'poll': ((30, 20, 60), (120, 70, 200), 'ОПРОС'), 'news': ((10, 25, 60), (30, 90, 200), 'НОВОСТИ РЫНКА'), 'smart': ((20, 20, 40), (90, 50, 160), 'ТРЕЙДЕРУ НА ЗАМЕТКУ'),
            'humor': ((70, 30, 10), (230, 120, 30), 'ТРЕЙДЕРСКИЙ ЮМОР'),
-           'diary': ((8, 30, 70), (20, 130, 190), 'ДНЕВНИК ЧЕЛЛЕНДЖА'), 'review': ((25, 20, 60), (70, 90, 200), 'ИТОГ НЕДЕЛИ'), 'thought': ((15, 15, 25), (60, 60, 90), 'МЫСЛЬ ДНЯ'), 'story': ((40, 20, 50), (150, 60, 120), 'ИСТОРИЯ'), 'motiv': ((6, 50, 45), (20, 160, 120), 'РОСТ И ДИСЦИПЛИНА')}
+           'diary': ((8, 30, 70), (20, 130, 190), 'ДНЕВНИК ЧЕЛЛЕНДЖА'), 'review': ((25, 20, 60), (70, 90, 200), 'ИТОГ НЕДЕЛИ'), 'thought': ((15, 15, 25), (60, 60, 90), 'МЫСЛЬ ДНЯ'), 'story': ((40, 20, 50), (150, 60, 120), 'ИСТОРИЯ'), 'motiv': ((6, 50, 45), (20, 160, 120), 'РОСТ И ДИСЦИПЛИНА'), 'stats': ((6, 6, 8), (200, 150, 50), 'ЦИФРЫ КЛУБА')}
 
 
 def add_logo(img, width_frac=0.16, margin_frac=0.035, opacity=0.92, corner='br'):
@@ -781,7 +806,7 @@ GOLD_STYLES = [   # 14.12.2026: современные тёмные карточ
     {'bg': ((8, 8, 8), (50, 36, 12)), 'glow': (190, 150, 60), 'title': (240, 228, 190), 'gold': (205, 165, 70), 'sub': (225, 218, 200), 'tile': (255, 255, 255, 12), 'serif': True},   # классика: serif и тонкая рамка
 ]
 # стиль карточки по рубрике (индекс в GOLD_STYLES); «Другая картинка» сдвигает на следующий стиль
-CAT_STYLE = {'diary': 0, 'review': 1, 'thought': 6, 'club': 3, 'clubq': 3, 'smart': 4, 'motiv': 5, 'story': 2, 'trade': 0, 'news': 4, 'humor': 1, 'poll': 2}
+CAT_STYLE = {'stats': 3, 'diary': 0, 'review': 1, 'thought': 6, 'club': 3, 'clubq': 3, 'smart': 4, 'motiv': 5, 'story': 2, 'trade': 0, 'news': 4, 'humor': 1, 'poll': 2}
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 
 
