@@ -977,7 +977,7 @@ def local_photo(themes, seed):
 
 
 def photo_plan(cat, got):
-    """20.12.2026: микс инфографики и реального фото по теме. Про эмоции всегда фото человека, остальные клубные и мысль дня примерно в половине случаев."""
+    """20.12.2026: микс инфографики и реального фото по теме. Про эмоции всегда фото человека, клубные и мысль дня всегда с фото (23.12.2026)."""
     card = got.get('card') or {}; t = (str(card.get('title', '')) + ' ' + str(card.get('sub', '')) + ' ' + str(got.get('text', ''))).lower()
     emo = any(w in t for w in EMO_WORDS); h = sum(ord(ch) for ch in str(card.get('title', ''))); widget = None
     kw = [th for th, ws in THEME_KW if any(w in t for w in ws) and th != 'stress']
@@ -990,7 +990,7 @@ def photo_plan(cat, got):
         tags = [['✓ Персональные сигналы под твой счёт', 'pos']]
         themes = kw + THEME_BASE['club']
         widget = {'type': 'check', 'title': 'СИСТЕМА', 'items': ['Сигнал под твой счёт', 'Риск настроен заранее', 'Журнал ведётся сам']}   # 20.12.2026: прежние формулировки плашки
-    elif cat == 'thought' and h % 2 == 0:
+    elif cat == 'thought':   # 23.12.2026: мысль дня тоже всегда с фото (раньше половина постов уходила в инфографику)
         qs = ['focused man working desk night', 'thoughtful man looking window city', 'calm professional laptop desk']
         tags = []
         themes = kw + THEME_BASE['thought']
@@ -1213,6 +1213,7 @@ def swap_media():
         save_drafts(drafts, sha); print('Скрин сделки заменён:', did, fr); return
     if d['cat'] in OWN and d.get('ct'):   # своя карточка Trading Pride с логотипом: меняем палитру и узор
         kb0 = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(d['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
+        if d['cat'] in ('club', 'clubq', 'thought') and not d['ct'].get('photo_q'): d['ct'].update(photo_plan(d['cat'], {'card': d['ct'], 'text': d['text']}) or {})   # 23.12.2026: старый черновик без фото получает фото
         png = '/tmp/card_sw_%s.png' % did; make_card(d['cat'], d['ct'], png, n)
         r = edit_photo_file(chat, int(mid), png, html_text(d['text']), kb0)
         if r.get('ok'): d['photo'] = r['result']['photo'][-1]['file_id']; d['status'] = 'pending'

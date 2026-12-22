@@ -26,12 +26,13 @@ async function cur(path) {
 }
 
 async function writeRetry(path, build, msg) {
+  let again = false;   // 23.12.2026: был сбой GitHub 5xx; запись могла и пройти, поэтому build получает признак повтора
   for (let a = 0; a < 4; a++) {
     const { data, sha } = await cur(path);
-    const r = build(data);
+    const r = build(data, again);
     if (r.stop) return r.stop;
     try { await writeJson(path, r.data, sha, msg, BR, true); delete RC[path]; return { ok: true, rev: r.data.rev }; }
-    catch (e) { if (e.status === 409 || e.status === 422) continue; await alertSys(e.status === 403 ? 'GitHub отказал в записи (403: лимит запросов или права токена)' : 'не удалось записать в GitHub: ' + String(e.message)); return { ok: false, error: e.status === 403 ? 'нет права записи у GH_TOKEN' : String(e.message) }; }
+    catch (e) { if (e.status === 409 || e.status === 422) continue; if (e.status >= 500 && a < 3) { again = true; await new Promise(f => setTimeout(f, 500 * (a + 1))); continue; } await alertSys(e.status === 403 ? 'GitHub отказал в записи (403: лимит запросов или права токена)' : 'не удалось записать в GitHub: ' + String(e.message)); return { ok: false, error: e.status === 403 ? 'нет права записи у GH_TOKEN' : String(e.message) }; }
   }
   return { ok: false, error: 'конфликт записи' };
 }
@@ -86,7 +87,7 @@ export default async function handler(req, res) {
         })),
       };
       let prev = null;
-      const r = await writeRetry(P_EA, (d) => { const x = d || { byLogin: {} }; x.byLogin = x.byLogin || {}; prev = x.byLogin[login] || null; x.byLogin[login] = rec; x.rev = (x.rev || 0) + 1; return { data: x }; }, 'cabinet: ea ' + login);
+      const r = await writeRetry(P_EA, (d, again) => { const x = d || { byLogin: {} }; x.byLogin = x.byLogin || {}; if (!again) prev = x.byLogin[login] || null; x.byLogin[login] = rec; x.rev = (x.rev || 0) + 1; return { data: x }; }, 'cabinet: ea ' + login);
       if (r.ok && prev && w.owner) { try { await onEa(login, prev, rec); } catch (e) { console.error('me hook', String(e.message || e)); } }
       if (r.ok) EAL[lk] = { t: Date.now(), sig };
       res.status(200).json(r.ok ? { ok: true } : r);
@@ -94,8 +95,9 @@ export default async function handler(req, res) {
     }
     const { state, base, force } = body;
     if (!state || typeof state !== 'object' || !Array.isArray(state.accounts)) { res.status(400).json({ error: 'bad state' }); return; }
-    const r = await writeRetry(SP, (d) => {
+    const r = await writeRetry(SP, (d, again) => {
       const rev = d ? d.rev : 0;
+      if (again && d && JSON.stringify(d.state) === JSON.stringify(state)) return { stop: { ok: true, rev } };   // прошлая попытка всё же записалась
       if (!force && d && (base || 0) !== rev) return { stop: { conflict: true, rev, state: d.state } };
       return { data: { rev: rev + 1, ts: Date.now(), state } };
     }, w.owner ? 'cabinet: sync' : 'cabinet: sync ' + w.uid);
