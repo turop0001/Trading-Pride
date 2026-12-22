@@ -601,6 +601,16 @@ html.rvj .rv.in{opacity:1;transform:none}
 .phh img{width:42px;height:30px}
 .price strong,.mentor .big strong,.kv strong,.num b,.hsc b{font-variant-numeric:lining-nums tabular-nums!important}
 .btn{white-space:nowrap}.plan>.btn{padding-inline:14px}@media(max-width:380px){.btn{font-size:15px;padding-inline:14px}.sbar .btn{font-size:15px;padding-inline:8px}}@media(min-width:981px) and (max-width:1180px){.plan>.btn{font-size:14.5px;padding-inline:8px}}
+.stat80 .big{white-space:nowrap}
+.stat80 .ten{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(4px,.7vw,10px);height:58px;align-items:end}
+.stat80 .ten i{display:block;border-radius:5px;height:100%;background:linear-gradient(180deg,var(--down),rgba(239,106,94,.35));transform-origin:50% 100%}
+.stat80 .ten i.w{background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.stat80.in .ten i:not(.w){animation:drop 1.1s cubic-bezier(.5,0,.2,1) both}
+@keyframes drop{from{transform:none;background-color:var(--gold)}to{transform:scaleY(.36)}}
+.stat80 .ten i:nth-child(1){animation-delay:.4s!important}.stat80 .ten i:nth-child(2){animation-delay:.55s!important}.stat80 .ten i:nth-child(3){animation-delay:.7s!important}.stat80 .ten i:nth-child(4){animation-delay:.85s!important}.stat80 .ten i:nth-child(5){animation-delay:1s!important}.stat80 .ten i:nth-child(6){animation-delay:1.15s!important}.stat80 .ten i:nth-child(7){animation-delay:1.3s!important}.stat80 .ten i:nth-child(8){animation-delay:1.45s!important}
+.stat80 .lg{flex-direction:row!important}.stat80 .lg span:first-child{color:var(--down)}.stat80 .lg span:last-child{color:var(--gold2);text-align:right}
+.stat80 .src{margin:14px 0 0;font-size:14px;color:var(--mute)}.stat80 .src a{color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
+.pnl{margin:clamp(26px,3.4vw,42px) 0 18px;color:var(--fg)}section{scroll-margin-top:10px}@media(max-width:700px){section{scroll-margin-top:34px}}
 </style>
 </head><body>
 
@@ -659,7 +669,7 @@ html.rvj .rv.in{opacity:1;transform:none}
 </div></section>
 
 <section id="film"><div class="wrap">
-  <div class="filmh"><h2 class="rv">Клуб за <span class="gold">38 секунд</span></h2><p class="lead rv">Что приходит участнику, как выглядит кабинет и что входит в каждый пакет.</p></div>
+  <div class="filmh"><span class="eyebrow rv">О клубе</span><h2 class="rv">Клуб за <span class="gold">38 секунд</span></h2><p class="lead rv">Что приходит участнику, как выглядит кабинет и кто рядом с тобой.</p></div>
   <div class="film rv" id="filmBox">
     <picture><source media="(max-width:700px)" srcset="/club/intro-9x16.jpg"><img class="po" src="/club/intro-16x9.jpg" alt="" loading="lazy"></picture>
     <span class="sh"></span>
@@ -683,10 +693,20 @@ html.rvj .rv.in{opacity:1;transform:none}
 
 <section id="why"><div class="wrap">
   <div class="sechead">
+    <span class="eyebrow rv">Главная причина сливов</span>
     <h2 class="rv">Счета сливает не рынок. Их сливают <span class="gold">эмоции и отсутствие системы</span></h2>
-    <p class="lead rv">Найди себя в списке и нажми: покажем, как это решается в клубе.</p>
   </div>
-  <div class="pn3"><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="jl" pathLength="1" d="M0 38L30 22L52 56L84 30L110 70L140 34L166 78L196 40L222 84L256 48L284 88L318 62L360 90"/></svg><h3>Эмоции</h3><p class="gs">Рынок дал минус, дальше решают нервы.</p><div class="pq on"><button type="button">Закрываешь сделки раньше времени?<i></i></button><div class="bd"><div><p class="a">Страшно отдать прибыль, и ты выходишь раньше плана. Потом цена идёт без тебя.</p><p class="s"><b>В клубе</b>Выход известен до входа. Придёт сообщение, когда переносить стоп и когда закрывать.</p></div></div></div><div class="pq"><button type="button">Ловишь тильт после минуса?<i></i></button><div class="bd"><div><p class="a">Один стоп, и ты уже открываешь «отыгрыш» вне правил.</p><p class="s"><b>В клубе</b>Нет условий, нет сигнала. Отыгрываться просто нечем.</p></div></div></div><div class="pq"><button type="button">Мучает FOMO?<i></i></button><div class="bd"><div><p class="a">Рынок улетел, ты запрыгиваешь на хаях и получаешь разворот.</p><p class="s"><b>В клубе</b>Вход назначен заранее. Не успел, ждёшь следующий: догонять рынок не нужно.</p></div></div></div><div class="pq"><button type="button">Не веришь своим входам?<i></i></button><div class="bd"><div><p class="a">Сомневаешься перед каждой кнопкой. Пока думаешь, цена уходит, а после стопа сомнений ещё больше.</p><p class="s"><b>В клубе</b>За каждой сделкой стоит правило, проверенное на пяти годах истории. Видно и плюсы, и минусы.</p></div></div></div></div><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="lb" x="22" y="66" width="16" height="30" rx="3" opacity="0.45" style="animation-delay:-0.00s"/><rect class="lb" x="55" y="24" width="16" height="72" rx="3" opacity="0.5" style="animation-delay:-1.37s"/><rect class="lb" x="88" y="74" width="16" height="22" rx="3" opacity="0.55" style="animation-delay:-2.74s"/><rect class="lb" x="121" y="12" width="16" height="84" rx="3" opacity="0.6000000000000001" style="animation-delay:-0.91s"/><rect class="lb" x="154" y="56" width="16" height="40" rx="3" opacity="0.65" style="animation-delay:-2.28s"/><rect class="lb" x="187" y="32" width="16" height="64" rx="3" opacity="0.7" style="animation-delay:-0.45s"/><rect class="lb" x="220" y="78" width="16" height="18" rx="3" opacity="0.45" style="animation-delay:-1.82s"/><rect class="lb" x="253" y="16" width="16" height="80" rx="3" opacity="0.5" style="animation-delay:-3.19s"/><rect class="lb" x="286" y="62" width="16" height="34" rx="3" opacity="0.55" style="animation-delay:-1.36s"/><rect class="lb" x="319" y="38" width="16" height="58" rx="3" opacity="0.6000000000000001" style="animation-delay:-2.73s"/></svg><h3>Хаос</h3><p class="gs">Каждый день новые правила и новый лот.</p><div class="pq on"><button type="button">Риск и размер лота на глаз?<i></i></button><div class="bd"><div><p class="a">То слишком много, то слишком мало, а после пары минусов завышаешь, чтобы отыграться. Счёт сгорает не от одной сделки, а от привычки.</p><p class="s"><b>В клубе</b>В Премиуме лот уже посчитан под каждый твой счёт. В Базовом указан процент риска.</p></div></div></div><div class="pq"><button type="button">Постоянно меняешь стратегии?<i></i></button><div class="bd"><div><p class="a">Неделя не пошла, и ты уже ищешь новую. Ни одна не успевает сработать.</p><p class="s"><b>В клубе</b>Больше пяти систем под разные фазы рынка. Менять их самому не нужно.</p></div></div></div><div class="pq"><button type="button">Открыл не ту сделку от усталости?<i></i></button><div class="bd"><div><p class="a">Что-то не досмотрел, что-то пропустил на графике, потом удивляешься результату.</p><p class="s"><b>В клубе</b>Систему не клонит в сон: все условия проверяются одинаково каждый раз.</p></div></div></div></div><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="180" cy="48" r="38" fill="none" stroke="var(--down)" stroke-width="2.4" opacity=".55"/><path d="M180 14v6M180 76v6M146 48h6M208 48h6" stroke="var(--down)" stroke-width="2" opacity=".6"/><path class="ch h" d="M180 48L180 30"/><path class="ch" d="M180 48L205 48"/></svg><h3>Время</h3><p class="gs">Рынок не ждёт, пока ты освободишься.</p><div class="pq on"><button type="button">Нет времени сидеть у монитора?<i></i></button><div class="bd"><div><p class="a">Работа, семья, дела. А хорошие входы проходят мимо.</p><p class="s"><b>В клубе</b>Сигнал приходит в Telegram. Открыть сделку занимает несколько минут.</p></div></div></div><div class="pq"><button type="button">Журнал некогда вести?<i></i></button><div class="bd"><div><p class="a">Скрины, фильтры, описание. Через неделю бросаешь, и разбирать нечего.</p><p class="s"><b>В клубе</b>В Премиуме журнал заполняется сам: сделка, скриншоты и результат по каждому счёту.</p></div></div></div></div></div>
+  <div class="stat80 rv">
+    <div class="big">≈80%</div>
+    <div>
+      <p>розничных счетов в трейдинге теряют деньги. Рынок для всех один, разница в том, как человек торгует: по плану или на эмоциях.</p>
+      <div class="ten" role="img" aria-label="Примерно 8 счетов из 10 теряют деньги"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="w"></i><i class="w"></i></div>
+      <div class="lg"><span>8 из 10 в минусе</span><span>2 из 10 держатся</span></div>
+      <p class="src">По данным европейского регулятора <a href="https://www.esma.europa.eu/press-news/esma-news/esma-agrees-prohibit-binary-options-and-restrict-cfds-protect-retail-investors" target="_blank" rel="noopener">ESMA, 2018</a>: от 74 до 89% розничных счетов на CFD.</p>
+    </div>
+  </div>
+  <p class="lead rv pnl">Найди себя в списке и нажми: покажем, как это решается в клубе.</p>
+  <div class="pn3"><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="jl" pathLength="1" d="M0 38L30 22L52 56L84 30L110 70L140 34L166 78L196 40L222 84L256 48L284 88L318 62L360 90"/></svg><h3>Эмоции</h3><p class="gs">Рынок дал минус, дальше решают нервы.</p><div class="pq on"><button type="button">Закрываешь сделки раньше времени?<i></i></button><div class="bd"><div><p class="a">Страшно отдать прибыль, и ты выходишь раньше плана. Потом цена идёт без тебя.</p><p class="s"><b>В клубе</b>Выход известен до входа. Придёт сообщение, когда переносить стоп и когда закрывать.</p></div></div></div><div class="pq"><button type="button">Ловишь тильт после минуса?<i></i></button><div class="bd"><div><p class="a">Один стоп, и ты уже открываешь «отыгрыш» вне правил.</p><p class="s"><b>В клубе</b>Нет условий, нет сигнала. Отыгрываться просто нечем.</p></div></div></div><div class="pq"><button type="button">Мучает FOMO?<i></i></button><div class="bd"><div><p class="a">Рынок улетел, ты запрыгиваешь на хаях и получаешь разворот.</p><p class="s"><b>В клубе</b>Вход назначен заранее. Не успел, ждёшь следующий: догонять рынок не нужно.</p></div></div></div><div class="pq"><button type="button">Не веришь своим входам?<i></i></button><div class="bd"><div><p class="a">Сомневаешься перед каждой кнопкой. Пока думаешь, цена уходит, а после стопа сомнений ещё больше.</p><p class="s"><b>В клубе</b>За каждой сделкой стоит правило, проверенное на пяти годах истории. Видно и плюсы, и минусы.</p></div></div></div></div><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="lb" x="22" y="66" width="16" height="30" rx="3" opacity="0.45" style="animation-delay:-0.00s"/><rect class="lb" x="55" y="24" width="16" height="72" rx="3" opacity="0.5" style="animation-delay:-1.37s"/><rect class="lb" x="88" y="74" width="16" height="22" rx="3" opacity="0.55" style="animation-delay:-2.74s"/><rect class="lb" x="121" y="12" width="16" height="84" rx="3" opacity="0.6000000000000001" style="animation-delay:-0.91s"/><rect class="lb" x="154" y="56" width="16" height="40" rx="3" opacity="0.65" style="animation-delay:-2.28s"/><rect class="lb" x="187" y="32" width="16" height="64" rx="3" opacity="0.7" style="animation-delay:-0.45s"/><rect class="lb" x="220" y="78" width="16" height="18" rx="3" opacity="0.45" style="animation-delay:-1.82s"/><rect class="lb" x="253" y="16" width="16" height="80" rx="3" opacity="0.5" style="animation-delay:-3.19s"/><rect class="lb" x="286" y="62" width="16" height="34" rx="3" opacity="0.55" style="animation-delay:-1.36s"/><rect class="lb" x="319" y="38" width="16" height="58" rx="3" opacity="0.6000000000000001" style="animation-delay:-2.73s"/></svg><h3>Хаос</h3><p class="gs">Каждый день новые правила и новый лот.</p><div class="pq on"><button type="button">Риск и размер лота на глаз?<i></i></button><div class="bd"><div><p class="a">То слишком много, то слишком мало, а после пары минусов завышаешь, чтобы отыграться. Счёт сгорает не от одной сделки, а от привычки.</p><p class="s"><b>В клубе</b>Риск посчитан заранее и указан в каждом сигнале. Завышать его после минуса незачем.</p></div></div></div><div class="pq"><button type="button">Постоянно меняешь стратегии?<i></i></button><div class="bd"><div><p class="a">Неделя не пошла, и ты уже ищешь новую. Ни одна не успевает сработать.</p><p class="s"><b>В клубе</b>Больше пяти систем под разные фазы рынка. Менять их самому не нужно.</p></div></div></div><div class="pq"><button type="button">Открыл не ту сделку от усталости?<i></i></button><div class="bd"><div><p class="a">Что-то не досмотрел, что-то пропустил на графике, потом удивляешься результату.</p><p class="s"><b>В клубе</b>Систему не клонит в сон: все условия проверяются одинаково каждый раз.</p></div></div></div></div><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="180" cy="48" r="38" fill="none" stroke="var(--down)" stroke-width="2.4" opacity=".55"/><path d="M180 14v6M180 76v6M146 48h6M208 48h6" stroke="var(--down)" stroke-width="2" opacity=".6"/><path class="ch h" d="M180 48L180 30"/><path class="ch" d="M180 48L205 48"/></svg><h3>Время</h3><p class="gs">Рынок не ждёт, пока ты освободишься.</p><div class="pq on"><button type="button">Нет времени сидеть у монитора?<i></i></button><div class="bd"><div><p class="a">Работа, семья, дела. А хорошие входы проходят мимо.</p><p class="s"><b>В клубе</b>Сигнал приходит в Telegram. Открыть сделку занимает несколько минут.</p></div></div></div><div class="pq"><button type="button">Журнал некогда вести?<i></i></button><div class="bd"><div><p class="a">Скрины, фильтры, описание. Через неделю бросаешь, и разбирать нечего.</p><p class="s"><b>В клубе</b>Журнал заполняется сам: сделка, скриншоты и результат по каждому счёту.</p></div></div></div></div></div>
   <div class="answer rv">
     <p>Сигналы готовы, риск посчитан заранее. Тебе остаётся спокойно следовать плану.</p>
     <a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a>
@@ -696,7 +716,7 @@ html.rvj .rv.in{opacity:1;transform:none}
 
 <section id="results" style="display:none"><div class="wrap">
   <div class="sechead">
-    <span class="eyebrow rv">Результаты участников Premium Club</span>
+    <span class="eyebrow rv">Результаты участников</span>
     <h2 class="rv">Реальные цифры участников клуба</h2>
   </div>
   <div id="rsTick" class="rsTick" aria-hidden="true"></div>
@@ -704,7 +724,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   <div class="rsRow" id="rsRow"></div>
   <div id="rsCo"></div>
   <div id="rsPf"></div>
-  <p class="rsNote">Данные участников Premium Club обновляются раз в неделю. Прошлые результаты не гарантируют будущих, риск потери капитала есть.</p>
+  <p class="rsNote">Данные участников обновляются раз в неделю. Прошлые результаты не гарантируют будущих, риск потери капитала есть.</p>
 </div></section>
 <style>
 #results.rsSmall{padding-block:0}#results.rsSmall .sechead,#results.rsSmall .rsNote{display:none}#results.rsSmall .rsTick{margin:0}
@@ -794,6 +814,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
 
 <section id="how"><div class="wrap">
   <div class="sechead">
+    <span class="eyebrow rv">Как это работает</span>
     <h2 class="rv">Не просто кабинет, а <span class="gold">весь трейдинг в одном месте</span></h2>
     <p class="lead rv">Так выглядит путь участника: от подключения счёта до закрытой сделки, которая сама легла в журнал.</p>
   </div>
@@ -805,7 +826,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
         <div class="scr"><div class="k"><div class="r"><b class="ttl">XAUUSD</b><b class="u">BUY</b></div><div class="r"><b>Challenge 100K</b><b class="g">0.45 лот</b></div><div class="r"><b>Funded 50K</b><b class="g">0.20 лот</b></div><div class="r"><b>Личный депозит</b><b class="g">0.08 лот</b></div></div><div class="k">Перенеси стоп в <b class="g">безубыток</b></div><div class="k"><div class="r"><b>Сделка закрыта</b><b class="u">+2R</b></div></div></div></div>
       <div class="st3"><h3>Журнал ведётся сам</h3><p>Сделка, фильтры и описание записываются автоматически. Скриншоты делаются сами и открываются как живой график, а не как картинка.</p>
         <div class="scr"><div class="k"><div class="ttl">Журнал</div></div><div class="k"><svg viewBox="0 0 300 120" aria-hidden="true"><g stroke="rgba(255,255,255,.07)"><path d="M0 30H300M0 60H300M0 90H300"/></g><rect x="150" y="22" width="150" height="46" fill="rgba(70,209,155,.14)"/><rect x="150" y="68" width="150" height="20" fill="rgba(239,106,94,.14)"/><g fill="#ef6a5e"><rect x="20" y="52" width="9" height="20"/><rect x="42" y="66" width="9" height="16"/><rect x="108" y="64" width="9" height="14"/></g><g fill="#46d19b"><rect x="64" y="70" width="9" height="18"/><rect x="86" y="58" width="9" height="18"/><rect x="130" y="62" width="9" height="14"/><rect x="152" y="52" width="9" height="18"/><rect x="174" y="44" width="9" height="14"/><rect x="196" y="36" width="9" height="14"/><rect x="218" y="28" width="9" height="12"/><rect x="240" y="20" width="9" height="13"/></g><path d="M150 68H300" stroke="#d6b26a" stroke-width="1.5"/></svg></div><div class="k"><div class="r"><b>XAUUSD<small>Challenge 100K</small></b><b class="u">+2,0R</b></div><div class="r"><b>GER40<small>Личный депозит</small></b><b class="d">−1,0R</b></div><div class="r"><b>US500<small>Funded 50K</small></b><b class="u">+1,5R</b></div></div></div></div>
-      <div class="st3"><h3>Видишь рынок на графике</h3><p>Два своих индикатора для TradingView. Один показывает структуру рынка на каждом таймфрейме, второй рисует сделки систем: вход, стоп и тейк. Сигналы входят в Премиум.</p>
+      <div class="st3"><h3>Видишь рынок на графике</h3><p>Два своих индикатора для TradingView. Один показывает структуру рынка на каждом таймфрейме, второй рисует сделки систем: вход, стоп и тейк.</p>
         <div class="scr"><div class="k"><div class="r"><b>H4</b><b class="u">лонг</b></div><div class="r"><b>H1</b><b class="u">лонг</b></div><div class="r"><b>M15</b><b class="g">флэт</b></div></div><div class="k"><svg viewBox="0 0 300 170" aria-hidden="true"><rect x="160" y="16" width="140" height="80" fill="rgba(70,209,155,.13)" stroke="rgba(70,209,155,.5)" stroke-dasharray="4 4"/><rect x="160" y="96" width="140" height="30" fill="rgba(239,106,94,.13)" stroke="rgba(239,106,94,.5)" stroke-dasharray="4 4"/><path d="M0 120L30 140L56 118L84 134L112 98L138 112L160 96L190 74L212 82L244 44L266 52L296 20" fill="none" stroke="#f3d796" stroke-width="2.6" stroke-linejoin="round"/><g font-family="Manrope,sans-serif" font-size="13" font-weight="700"><text x="168" y="34" fill="#46d19b">Тейк</text><text x="256" y="90" fill="#d6b26a">Вход</text><text x="256" y="120" fill="#ef6a5e">Стоп</text></g></svg></div></div></div>
       <div class="st3"><h3>Учишься и растёшь</h3><p>База знаний, технический анализ, чат участников, еженедельные созвоны и наставники. Ты понимаешь, что происходит, а не просто нажимаешь кнопки.</p>
         <div class="scr"><div class="k">Почему сегодня пропустили вход?</div><div class="k me">Не сошлись условия. Когда хотя бы одного нет, сделки нет.</div><div class="k"><div class="r"><b>Созвон недели<small>разбор рынка и сделок</small></b><b class="g">раз в неделю</b></div></div><div class="k"><div class="r"><b>База знаний<small>открыта всегда</small></b><b class="u">24/7</b></div></div></div></div>
@@ -822,7 +843,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
 
 <section id="cabinet"><div class="wrap">
   <div class="sechead">
-    
+    <span class="eyebrow rv">Личный кабинет</span>
     <h2 class="rv">Всё, что ты получишь, в <span class="gold">одном месте</span></h2>
     <p class="lead rv">Кабинет работает в Telegram и на сайте. Вот как он выглядит.</p>
   </div>
@@ -884,7 +905,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
 @media(max-width:860px){.fit{grid-template-columns:1fr}}@media(max-width:520px){.fit li{grid-template-columns:26px 1fr;gap:12px}}
 @media (prefers-reduced-motion:reduce){.sbi .bar i,.sbh .dot{animation:none}}
 </style>
-<div class="wrap"><div class="band rv"><div><b>Всё это работает в одном кабинете</b><span>Персональные лоты, журнал и индикаторы в Премиуме.</span></div><a class="btn" href="#plans">Выбрать пакет</a></div></div>
+<div class="wrap"><div class="band rv"><div><b>Всё это работает в одном кабинете</b><span>Персональные лоты, журнал и индикаторы под рукой.</span></div><a class="btn" href="#plans">Выбрать пакет</a></div></div>
 
 <section id="tv"><div class="wrap">
   <div class="sechead">
@@ -896,7 +917,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
     <div class="tvc">
       <div class="tvk rv"><span class="tg">Индикатор 1</span><h3>Структура рынка</h3>
         <ul class="feat"><li>Лонг, шорт или флэт на каждом таймфрейме в одной панели</li><li>Хаи и лои, сломы структуры отмечаются сами</li><li>Сразу понятно, где рынок сейчас, ещё до того, как думать о сделке</li></ul></div>
-      <div class="tvk rv"><span class="tg">Индикатор 2 · Премиум</span><h3>Сделки систем на графике</h3>
+      <div class="tvk rv"><span class="tg">Индикатор 2</span><h3>Сделки систем на графике</h3>
         <ul class="feat"><li>Вход, стоп, тейк и перенос в БУ рисуются прямо на графике</li><li>История сделок видна целиком: каждую можно проверить глазами</li><li>Персональные настройки под твой счёт и формат торговли</li></ul></div>
     </div>
     <div class="tvw rv"><div class="hd"><span>XAUUSD · пример отрисовки</span><span>TradingView</span></div><svg viewBox="0 0 560 300" role="img" aria-label="Пример: структура рынка и сделка на графике">
@@ -956,7 +977,7 @@ document.getElementById('sbBar').style.width='30%';
 <section id="edge"><div class="wrap">
   <div class="ehd">
   <div class="sechead">
-    
+    <span class="eyebrow rv">Почему это работает</span>
     <h2 class="rv">Вход только тогда, когда <span class="gold">сошлось всё</span></h2>
     <p class="lead rv">Большинство трейдеров входит по ощущениям. Здесь у каждой сделки заранее прописан список условий, и система не делает исключений.</p>
   </div>
@@ -988,6 +1009,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 
 <section id="history"><div class="wrap">
   <div class="sechead">
+    <span class="eyebrow rv">История систем</span>
     <h2 class="rv">Что система показала <span class="gold">за 5 лет на истории</span></h2>
     <p class="lead rv">Прежде чем давать сигналы, мы прогоняем систему в MT5 по правилам проп-компаний, со спредом и комиссиями. Это проверка на истории, а не живая торговля. Показываем как есть, с минусовыми месяцами.</p>
   </div>
@@ -1005,12 +1027,12 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
   <p class="fine rv">Тестер MT5, депозит 100 000, каждый год прогнан отдельно, итог года: сумма месяцев, 2026 по 19 декабря. 2025–2026 на реальных тиках, 2024 на 87% реальных, 2022–2023 на смоделированных, поэтому первые два года менее точные. Это не обещание дохода: в реальной торговле результат может быть хуже, возможны убытки.</p>
 </div></section>
 
-<div class="wrap"><div class="band rv"><div><b>Посмотри на сигналы вживую</b><span>7 дней Базового бесплатно, затем $49 в месяц.</span></div><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a></div></div>
+<div class="wrap"><div class="band rv"><div><b>Посмотри на сигналы вживую</b><span>7 дней бесплатно, чтобы увидеть всё своими глазами.</span></div><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a></div></div>
 
 <section id="accounts"><div class="wrap">
   <div class="ehd">
   <div class="sechead">
-    
+    <span class="eyebrow rv">Где торгуем</span>
     <h2 class="rv">Challenge, Funded и личный депозит: <span class="gold">у каждого свои правила</span></h2>
     <p class="lead rv">Одна система, но три режима. Правила основных проп-компаний, и те, что на виду, и внутренние, уже учтены в сигналах.</p>
   </div>
@@ -1060,7 +1082,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 
 <section id="club"><div class="wrap">
   <div class="sechead">
-    
+    <span class="eyebrow rv">Сообщество и обучение</span>
     <h2 class="rv">Ты не один: <span class="gold">чат, созвоны и поддержка</span></h2>
     <p class="lead rv">Система даёт сигналы. Люди помогают понять рынок и не срываться в трудные дни.</p>
   </div>
@@ -1105,7 +1127,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 <div class="wrap"><div class="band rv"><div><b>Остались вопросы перед стартом?</b><span>Менеджер ответит и подскажет пакет под твой счёт.</span></div><a class="btn" data-mgr href="#">Написать менеджеру</a></div></div>
 
 <section id="fit"><div class="wrap">
-  <div class="sechead"><h2 class="rv">Кому подойдёт клуб, <span class="gold">а кому нет</span></h2></div>
+  <div class="sechead"><span class="eyebrow rv">Честно о клубе</span><h2 class="rv">Кому подойдёт клуб, <span class="gold">а кому нет</span></h2></div>
   <div class="fit wide">
     <div class="yes rv"><h3>Подойдёт, если</h3><ul>
       <li><span><b>Хочешь торговать по системе, а не по настроению.</b> И принимаешь правила риска.</span></li>
@@ -1129,7 +1151,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 
 <section id="plans"><div class="wrap">
   <div class="sechead" style="justify-items:center;text-align:center">
-    
+    <span class="eyebrow rv">Пакеты</span>
     <h2 class="rv">Выбери формат <span class="gold">под себя</span></h2>
     <div class="seg rv" id="seg" role="group" aria-label="Период оплаты">
       <button type="button" data-m="1" class="on">1 месяц</button>
@@ -1217,7 +1239,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
 </div></section>
 
 <section id="faq"><div class="wrap">
-  <div class="sechead"><h2 class="rv">Частые вопросы</h2></div>
+  <div class="sechead"><span class="eyebrow rv">Вопросы</span><h2 class="rv">Частые вопросы</h2></div>
   <div class="faq">
     <details class="rv"><summary>Как начать?</summary><p>Напиши менеджеру в Telegram. Он уточнит, какие у тебя счета, предложит подходящий пакет и поможет подключить кабинет.</p></details>
     <details class="rv"><summary>Чем Премиум отличается от Базового?</summary><p>В Базовом общая группа с сигналами и процентом риска. В Премиуме ты получаешь персональные лоты под каждый счёт, кабинет, автоматический журнал, подключение MT5 и комьюнити.</p></details>
@@ -1249,7 +1271,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
   <div class="final rv">
     <span class="eyebrow">Trading Pride Club</span>
     <h2>Хватит торговать на эмоциях. Пора торговать по <span class="gold">системе</span></h2>
-    <p class="lead">Начни с 7 бесплатных дней Базового или спроси менеджера, какой пакет подойдёт тебе.</p>
+    <p class="lead">Начни с 7 бесплатных дней или спроси менеджера, что подойдёт именно тебе.</p>
     <div class="cta"><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><a class="btn ghost" data-mgr href="#">Написать менеджеру</a></div>
   </div>
 </div></section>
