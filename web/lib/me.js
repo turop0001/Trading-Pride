@@ -148,10 +148,10 @@ export async function onEa(login, prev, rec) {
 // Риск модуля в % баланса по типу счёта (профили из Пульта: A 2% / 1,5%, RNG, GOLD, ORB, GOLD5 = база модели × вес счёта)
 const GF_BASE = { M1: 0.40, M2: 0.30, M3: 0.75, M4: 0.50, M5: 0.35 };
 const GF_W = { challenge: 2, funded: 1, personal: 3 };
-// Риски из финальных сетов советника (ОСНОВНАЯ, 11.12.2026): Challenge ORB11+GOLD5 ×2, Funded F1V2+GOLD5 ×1, Личный L3 ×5 + GOLD5 ×3 (без ORB).
+// Риски из финальных сетов советника (ОСНОВНАЯ, 11.12.2026): Challenge ORB11+GOLD5 ×2, Funded_GOLD5_v1.61_C0.5 (C вдвое меньше A), Личный L3 ×5 + GOLD5 ×3 (без ORB).
 const RISK = {
   challenge: { A: 1.5, C: 1.5, RNG: 0.7875, GOLD: 0.375, ORB: 0.2 },
-  funded: { A: 1.575, C: 1.575, RNG: 0.590625, GOLD: 0.375, ORB: 0.2 },
+  funded: { A: 1.575, C: 0.7875, RNG: 0.590625, GOLD: 0.375, ORB: 0.2 },
   personal: { A: 7.875, C: 7.875, RNG: 2.95312, GOLD: 1.875, ORB: 0 },
 };
 export function riskPct(sys, kind, model, sym) {
