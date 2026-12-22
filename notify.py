@@ -349,6 +349,11 @@ def _sig_from_text(text):
     sys_ = model = None
     m = re.search(r'СИГНАЛ · тип ([AC])\b', head)
     if m: sys_ = m.group(1)
+    elif 'GOLD (120-H3) · цена у уровня' in head:
+        # 23.12.2026: у уровня стоит отложенный ордер, личный бот считает к нему лоты по счетам
+        mo = re.search(r'(BUY|SELL) STOP (-?[\d.]+)', text); mz = re.search(r'Стоп:? (-?[\d.]+)', text)
+        if not (mo and mz): return None
+        return {'sys': 'GOLD', 'model': None, 'sym': 'XAUUSD', 'side': mo.group(1).lower(), 'entry': float(mo.group(2)), 'sl': float(mz.group(1)), 'order': True}
     elif any(k in head for k in ('ЗОЛОТО · ВХОД','ЗОЛОТО · цена у уровня','GOLD (120-H3) · ВХОД','GOLD (120-H3) · цена у уровня')): sys_ = 'GOLD'
     elif 'RNG · ВХОД' in head: sys_ = 'RNG'
     elif 'ORB · ВХОД' in head: sys_ = 'ORB'
@@ -360,7 +365,7 @@ def _sig_from_text(text):
         e_, s_ = (mb.groups() if mb else ms2.groups())
         return {'sys': 'ORB', 'model': None, 'sym': my2.group(1), 'side': 'buy' if mb else 'sell', 'entry': float(e_), 'sl': float(s_), 'order': True}
     else:
-        m = re.search(r'GOLD5 · (M\d) · (ВХОД|ЛИМИТКА)', head)
+        m = re.search(r'GOLD5 (?:· )?\(?(M\d)\)? · (ВХОД|ЛИМИТКА)', head)   # 23.12.2026: модель в скобках «GOLD5 (M4)» (с 18.12 лоты к входам GOLD5 не считались)
         if m: sys_, model = 'GOLD5', m.group(1)
     if not sys_ or 'Вход' not in text: return None
     me = re.search(r'Вход (?:по лимитке )?(-?[\d.]+)', text); ms = re.search(r'Стоп: (-?[\d.]+)', text)
@@ -383,7 +388,11 @@ def _mirror(text, photo_path=None):
         body = {'text': text, 'kind': kind}
         try:
             sg = None if photo_path else _sig_from_text(text)
-            if sg: body['sig'] = sg
+            if sg:
+                try:
+                    import pult_ctx_sig as _cs; sg = _cs.enrich(sg)   # режим рынка, новости, фильтр ORB для Funded
+                except Exception as e: print('сигнал без дополнений:', str(e)[:80])
+                body['sig'] = sg
         except Exception:
             pass
         if photo_path:
@@ -407,13 +416,17 @@ def _mirror(text, photo_path=None):
         return False
 
 
+# 23.12.2026: id закрытого канала «Trading Pride | Сигналы» (не секрет: писать туда может только бот-админ). Секрет TG_BASIC_CHAT_ID его переопределяет, «0» выключает копию.
+BASIC_CHAT = '-1005701388550'
+
+
 def _basic_copy(tok, text='', photo=None):
     """13.12.2026: тариф «Базовый» — те же сообщения дублируются в закрытый канал «Сигналы»
     (TG_BASIC_CHAT_ID, id вида -100...). Текст группы не содержит лотов/счетов (только R и % депозита),
-    персональные лоты идут отдельно через _mirror (личный бот). Без TG_BASIC_CHAT_ID — ничего не делает.
+    персональные лоты идут отдельно через _mirror (личный бот). id берётся из TG_BASIC_CHAT_ID или BASIC_CHAT; тестовые сообщения не копируются.
     Ошибки канала не влияют на основную отправку."""
-    chat = os.environ.get('TG_BASIC_CHAT_ID', '').strip()
-    if not chat or not tok:
+    chat = os.environ.get('TG_BASIC_CHAT_ID', '').strip() or BASIC_CHAT
+    if chat == '0' or not chat or not tok or 'ТЕСТ' in str(text)[:40].upper():
         return False
     try:
         if photo:

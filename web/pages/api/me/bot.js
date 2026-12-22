@@ -5,7 +5,7 @@ import { loadUsers, mutate } from '../../../lib/users';
 import { tgBindCheck } from '../../../lib/mgr';
 import { notifyWork } from '../../../lib/work';
 import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
-import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts } from '../../../lib/me';
+import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts, lotAccounts, toggleAcct } from '../../../lib/me';
 
 const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 const MENU = (cfg) => ({ inline_keyboard: [
@@ -56,13 +56,13 @@ async function guardText() {
 }
 const mfmt = (m) => '×' + m;
 async function acctsView(cfg) {
-  const { state, ea } = await loadAll(); const list = summarize(state, ea, Date.now());
-  if (!list.length) return { text: '💼 Счетов с подключённым MT5 пока нет.', kb: BACK };
+  const { state, ea } = await loadAll(); const list = lotAccounts(state, ea, Date.now());
+  if (!list.length) return { text: '💼 Счетов пока нет.', kb: BACK };
   const sel = pickedAccounts(cfg, list).map((s) => s.id);
   const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `a:${i}` },
     { text: `⚙️ риск ${mfmt((cfg.mult || {})[s.id] || 1)}`, callback_data: `x:${i}` }]);
   rows.push([{ text: '⬅️ Меню', callback_data: 'm:menu' }]);
-  return { text: '💼 <b>Счета для лотов</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале входа. «Риск ×» умножает риск системы для этого счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
+  return { text: '💼 <b>Счета для лотов</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. «Риск ×» умножает риск системы для этого счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
 }
 function notifyView(cfg) {
   const on = (k) => (cfg[k] ? '✅' : '⬜️');
@@ -139,7 +139,7 @@ async function onCallback(cb) {
   if (d.startsWith('a:') || d.startsWith('x:')) {
     const v0 = await acctsView(cfg); const s = v0.list && v0.list[+d.slice(2)]; if (!s) return;
     const c = await patchCfg((x) => {
-      if (d[0] === 'a') { const cur = Array.isArray(x.accts) ? x.accts : v0.list.map((q) => q.id); x.accts = cur.includes(s.id) ? cur.filter((i) => i !== s.id) : cur.concat(s.id); }
+      if (d[0] === 'a') toggleAcct(x, s.id);
       else { x.mult = x.mult || {}; const i = MULTS.indexOf(x.mult[s.id] || 1); x.mult[s.id] = MULTS[(i + 1) % MULTS.length]; }
     });
     const v = await acctsView(c || cfg); return edit(v.text, v.kb);

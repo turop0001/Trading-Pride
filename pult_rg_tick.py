@@ -264,8 +264,13 @@ if __name__ == '__main__':
             json.dump(st, open(a[a.index('--out') + 1], 'w', encoding='utf-8'), ensure_ascii=False)
         sys.exit(0)
     loop = int(a[a.index('--loop') + 1]) if '--loop' in a else 0
-    t0 = time.time()
+    t0 = time.time(); shots_at = 0; shots_p = None
     while True:
+        # 23.12.2026: скрины закрытых сделок для журнала раз в 15 минут отдельным процессом (раньше только раз в час)
+        if loop and do_push and time.time() - shots_at >= 900 and (shots_p is None or shots_p.poll() is not None):
+            shots_at = time.time()
+            try: shots_p = subprocess.Popen([sys.executable, os.path.join(ROOT, 'trade_shots.py')], cwd=ROOT)
+            except Exception as e: print('скрины не запущены:', str(e)[:80])
         try:
             tick(send, do_push=do_push)
         except Exception as e:

@@ -2,7 +2,7 @@
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
 import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
-import { summarize, lotsBlock, esc, money, pct, bar, pickedAccounts, MULTS, SITE } from './me';
+import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, MULTS, SITE } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
@@ -41,12 +41,12 @@ async function text(cmd, uid) {
   }).join('\n\n');
 }
 async function acctsView(u, uid) {
-  const { state, ea } = await loadMine(uid); const list = summarize(state, ea, Date.now()); const c = u.pbot || {};
-  if (!list.length) return { text: '💼 Счетов с подключённым MT5 пока нет.', kb: BACK, list };
+  const { state, ea } = await loadMine(uid); const list = lotAccounts(state, ea, Date.now()); const c = u.pbot || {};
+  if (!list.length) return { text: '💼 Счетов пока нет. Добавь счёт в кабинете.', kb: BACK, list };
   const sel = pickedAccounts(c, list).map((s) => s.id);
   const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `pa:${i}` }, { text: `⚙️ риск ×${(c.mult || {})[s.id] || 1}`, callback_data: `px:${i}` }]);
   rows.push([{ text: '⬅️ Меню', callback_data: 'p:menu' }]);
-  return { text: '💼 <b>Счета для лотов</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале. «Риск ×» умножает риск системы для счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
+  return { text: '💼 <b>Счета для лотов</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. «Риск ×» умножает риск системы для счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
 }
 function notifyView(u) {
   const c = u.pbot || {}; const on = c.signals !== false;
@@ -69,7 +69,7 @@ export async function onCallback(cb, api = tgM) {
   if (/^p[ax]:/.test(dta)) {
     const v0 = await acctsView(u, uid); const s = v0.list[+dta.slice(3)]; if (!s) return true;
     await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; const c = q.pbot;
-      if (dta[1] === 'a') { const cu = Array.isArray(c.accts) ? c.accts : v0.list.map((z) => z.id); c.accts = cu.includes(s.id) ? cu.filter((i) => i !== s.id) : cu.concat(s.id); }
+      if (dta[1] === 'a') toggleAcct(c, s.id);
       else { c.mult = c.mult || {}; const i = MULTS.indexOf(c.mult[s.id] || 1); c.mult[s.id] = MULTS[(i + 1) % MULTS.length]; }
       return { ok: true }; }, 'users: pbot cfg');
     const { d: d2 } = await loadUsers(true); const v = await acctsView(d2.users[uid], uid); return edit(v.text, v.kb), true;
@@ -104,7 +104,7 @@ export async function fanout(b) {
     try {
       let t = esc(String(b.text || '').slice(0, 3500));
       // лоты не должны блокировать доставку: при ошибке или долгом расчёте (7 с) сигнал уходит без них
-      if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, await loadMine(uid, eaAll)), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t += lb; } catch (e) { /* без лотов */ } }
+      if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, await loadMine(uid, eaAll)), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t = esc(ownText(String(b.text || '').slice(0, 3500))) + lb; } catch (e) { /* без лотов */ } }
       // сначала «TP | Кабинет» (если участник его запускал), запасной канал «TP | Менеджер»; при отказе форматирования, обычный текст
       const chans = u.kbot ? [tgK, tgM] : [tgM];
       if (!u.kbot) t += `\n\n📲 Личный кабинет и сигналы с лотами теперь в боте «TP | Кабинет»: открой t.me/${KB_USER()} и нажми Start.`;

@@ -144,59 +144,146 @@ export async function onEa(login, prev, rec) {
   for (const m of msgs) await send(cfg.chat, m);
 }
 
-// ---------- Лоты по выбранным счетам для личных сигналов ----------
-// Риск модуля в % баланса по типу счёта (профили из Пульта: A 2% / 1,5%, RNG, GOLD, ORB, GOLD5 = база модели × вес счёта)
+// ---------- Лоты по счетам для личных сигналов ----------
+// 23.12.2026: расчёт как в советнике PultPortfolio по рабочим сетам: Challenge v1.56 ORB11+GOLD5, Funded_GOLD5_v1.61_C0.5, личный L3 x5 GOLD5 v1.56.
 const GF_BASE = { M1: 0.40, M2: 0.30, M3: 0.75, M4: 0.50, M5: 0.35 };
 const GF_W = { challenge: 2, funded: 1, personal: 3 };
-// Риски из финальных сетов советника (ОСНОВНАЯ, 11.12.2026): Challenge ORB11+GOLD5 ×2, Funded_GOLD5_v1.61_C0.5 (C вдвое меньше A), Личный L3 ×5 + GOLD5 ×3 (без ORB).
 const RISK = {
   challenge: { A: 1.5, C: 1.5, RNG: 0.7875, GOLD: 0.375, ORB: 0.2 },
   funded: { A: 1.575, C: 0.7875, RNG: 0.590625, GOLD: 0.375, ORB: 0.2 },
   personal: { A: 7.875, C: 7.875, RNG: 2.95312, GOLD: 1.875, ORB: 0 },
 };
+// dd: просадка баланса от пика % → множитель A/C; rdd: то же для RNG; ser: 3 SL подряд A+C; gf: просадка группы GOLD5 % → множитель;
+// pause/resume: пауза новых A, C, RNG ниже старта на N % и возврат; day/total: дневной и общий стоп; cushion: запас дневного бюджета; news: минуты вокруг красной новости
+const PROP = { dd: [3, 0.5], rdd: [3, 0.6], ser: 0.5, gf: [4, 0.33], pause: 5, resume: 2, day: 3, total: 8.5, cushion: 0.4, friday: 1260, news: 0 };
+const RULES = {
+  challenge: PROP,
+  funded: Object.assign({}, PROP, { total: 8, news: 6, orbFvg: true }),
+  personal: { dd: [5, 0.6], rdd: [3, 0.6], ser: 0.5, gf: [4, 0.5], pause: 0, day: 0, total: 0, cushion: 0, friday: 0, news: 0 },
+};
+// если расчётный лот меньше 0.01: советник берёт 0.01, пока риск не больше N целей (0 = пропускает вход)
+const MINLOT = { RNG: 2, GOLD: 1.6, ORB: 1.6 };
+const LOWVOL = { A: 0.4, RNG: 0.4 };   // спокойный рынок (Reg_A_Low, Reg_RG_Low)
+
 export function riskPct(sys, kind, model, sym) {
   const t = RISK[kind] || RISK.challenge;
   if (sys === 'GOLD5') return (GF_BASE[model] || 0.35) * (GF_W[kind] || 1);
   return (t[sys] || 0) * (sys === 'A' && sym === 'USDJPY' ? 1.5 : 1);
 }
-// Доллары за 1.0 хода цены на 1 лот. Лучше всего — по собственным закрытым сделкам счёта (точно для брокера), иначе оценка.
+const ALIAS = { US100: 'NAS100', USTEC: 'NAS100', NDX100: 'NAS100', SP500: 'US500', SPX500: 'US500', DJ30: 'US30', DJI30: 'US30', WS30: 'US30', DAX40: 'GER40', DE40: 'GER40', GER30: 'GER40', DAX: 'GER40', FTSE100: 'UK100', GOLD: 'XAUUSD' };
+export const canonSym = (s) => { const x = String(s || '').toUpperCase().replace(/[.#_-].*$/, ''); return ALIAS[x] || x; };
+// Доллары за 1.0 хода цены на 1 лот: по закрытым сделкам счёта (точно для брокера), иначе оценка.
 const PV_FALLBACK = { XAUUSD: 100, NAS100: 1, US30: 1, US500: 1, GER40: 1.1, UK100: 1.3, EURUSD: 100000, AUDUSD: 100000, GBPUSD: 100000, USDJPY: 640 };
-export function pointValue(sym, trades) {
+const IDX = ['NAS100', 'US30', 'US500', 'GER40', 'UK100'];
+function learnedPv(sym, trades) {
   const v = [];
   for (const t of trades || []) {
-    if (t.sym !== sym || !t.lot) continue;
+    if (canonSym(t.sym) !== sym || !t.lot) continue;
     const mv = (t.close - t.open) * (t.side === 'sell' ? -1 : 1);
-    if (Math.abs(mv) < 1e-9) continue;
-    const x = t.profit / (t.lot * mv);
-    if (isFinite(x) && x > 0) v.push(x);
+    if (Math.abs(mv) < 1e-9 || Math.abs(t.profit) < 1) continue;   // мелкий результат округлён до цента и даёт неточную цену пункта
+    const x = t.profit / (t.lot * mv); if (isFinite(x) && x > 0) v.push(x);
   }
-  if (v.length >= 3) { v.sort((a, b) => a - b); return { pv: v[Math.floor(v.length / 2)], learned: true }; }
-  return PV_FALLBACK[sym] ? { pv: PV_FALLBACK[sym], learned: false } : null;
+  if (!v.length) return 0; v.sort((a, b) => a - b); return v[Math.floor(v.length / 2)];
+}
+export function pointValue(sym0, trades, co) {
+  const sym = canonSym(sym0), l = learnedPv(sym, trades); if (l) return { pv: l, learned: true };
+  const f = PV_FALLBACK[sym]; if (!f) return null;
+  if (!IDX.includes(sym)) return { pv: f, learned: false };
+  // размер контракта индексов у брокера бывает 10 вместо 1: смотрим по другим индексам этого счёта
+  let k = co === 'fundednext' ? 10 : 1;
+  for (const s of IDX) { const p = learnedPv(s, trades); if (p) { const r = p / PV_FALLBACK[s]; k = r > 4 ? 10 : r < 0.25 ? 0.1 : 1; break; } }
+  return { pv: f * k, learned: false };
 }
 export const MULTS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-export function pickedAccounts(cfg, list) {
-  const sel = Array.isArray(cfg.accts) ? list.filter((s) => cfg.accts.includes(s.id)) : list;
-  return sel;
-}
-export async function lotsBlock(sig, cfg, data, opt) {
-  const { state, ea } = data || await loadAll();
-  const list = summarize(state, ea, Date.now());
-  const sel = pickedAccounts(cfg, list);
-  if (!sel.length) return Array.isArray(cfg.accts) ? '' : '';
-  const dist = Math.abs(sig.entry - sig.sl); if (!dist) return '';
-  const rows = [];
-  for (const s of sel) {
-    const kind = s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge';
-    const mult = (cfg.mult || {})[s.id] || 1;
-    const rp = riskPct(sig.sys, kind, sig.model, sig.sym) * mult;
-    const pv = pointValue(sig.sym, (ea[s.login] || {}).trades);
-    if (opt && opt.skipSys && opt.skipSys.includes(sig.sys)) { rows.push(`• ${esc(s.name)} — лот ${esc(sig.sys)} смотри в Пульте/сообщении сигнала`); continue; }
-    if (!rp) { rows.push(`• ${esc(s.name)} — ${esc(sig.sys)} на этом типе счёта не торгуется`); continue; }
-    if (!pv) { rows.push(`• ${esc(s.name)} — нет данных по ${esc(sig.sym)}`); continue; }
-    const risk = s.bal * rp / 100;
-    const lot = Math.floor(risk / (dist * pv.pv) / 0.01 + 1e-9) * 0.01;
-    const m = mult !== 1 ? ` ×${mult}` : '';
-    rows.push(lot < 0.01 ? `• ${esc(s.name)} — лот меньше 0.01, пропусти` : `• <b>${esc(s.name)}</b> — <b>${lot.toFixed(2)}</b> лота · риск ${rp.toFixed(2)}% = ${money(risk)}${m}${pv.learned ? '' : ' (оценка)'}`);
+
+// Все счета для лотов: с MT5 по данным советника, без MT5 по балансу из кабинета (ручной или стартовый)
+export function lotAccounts(state, ea, now) {
+  if (!state) return [];
+  const L = summarize(state, ea, now), have = new Set(L.map((s) => s.id)), out = [];
+  for (const a of state.accounts || []) {
+    if (a.status === 'planned' || a.status === 'closed' || a.status === 'failed') continue;
+    const sb = +a.startBal || +a.size || 0; if (!sb) continue;
+    const c = (state.companies || []).find((x) => x.id === a.co) || { name: a.co };
+    const base = { co: a.co, start: sb, ps: a.phaseStart || a.start || 0, target: a.kind === 'challenge' ? (a.phase === 2 ? +c.p2 || 5 : +c.p1 || 10) : 0 };
+    const s = L.find((x) => x.id === a.id);
+    if (s) { out.push(Object.assign({}, s, base)); continue; }
+    const bal = a.balManual != null && a.balManual !== '' ? +a.balManual : sb;
+    out.push(Object.assign({ id: a.id, login: '', name: `${a.co === 'personal' ? a.broker || 'Личный' : c.name} ${sb >= 1000 ? sb / 1000 + 'k' : sb}${a.name ? ' · ' + a.name : ''}`, kind: a.kind, prop: a.kind !== 'personal', bal, eq: bal, pnl: bal - sb, today: 0, nomt5: true }, base));
   }
+  return out;
+}
+// cfg.off: выключенные счета. Новые счета получают лоты сами (раньше хранился список включённых, и новые счета в него не попадали)
+export const pickedAccounts = (cfg, list) => list.filter((s) => !(cfg.off || []).includes(s.id));
+export function toggleAcct(c, id) { const o = c.off || []; c.off = o.includes(id) ? o.filter((i) => i !== id) : o.concat(id); delete c.accts; }
+
+const netOf = (t) => (+t.profit || 0) + (+t.comm || 0) + (+t.swap || 0);
+// Состояние защиты счёта по его сделкам: то, что советник держит в памяти (пик, серия, пауза, просадка GOLD5)
+export function guardState(s, trades, kind) {
+  const R = RULES[kind], tr = (trades || []).filter((t) => t.tc * 1000 >= s.ps).sort((a, b) => a.tc - b.tc);
+  let bal = s.bal - tr.reduce((q, t) => q + netOf(t), 0), peak = Math.max(bal, s.start), pause = false;
+  const step = () => { if (!R.pause) return; if (!pause && bal < s.start * (1 - R.pause / 100) - 1e-9) pause = true; else if (pause && bal >= s.start * (1 - (R.pause - R.resume) / 100) - 1e-9) pause = false; };
+  step(); for (const t of tr) { bal += netOf(t); if (bal > peak) peak = bal; step(); }
+  let streak = 0, cum = 0, pk = 0; const from = Date.now() / 1000 - 120 * 86400;
+  for (const t of (trades || []).slice().sort((a, b) => a.tc - b.tc)) {
+    const y = sysFromMagic(t.magic, t.comment), n = netOf(t);
+    if ((y === 'A' || y === 'C') && t.tc >= from) { const b = s.bal * RISK[kind][y] / 100; if (n > 0.15 * b) streak = 0; else if (n < -0.2 * b) streak++; }
+    if (/^GOLD5/.test(y)) { cum += n; if (cum > pk) pk = cum; }
+  }
+  return { dd: peak > 0 ? (peak - s.bal) / peak * 100 : 0, streak, pause, gdd: (pk - cum) / s.start * 100 };
+}
+const srvMin = (now) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(now)).reduce((o, x) => (o[x.type] = x.value, o), {}); return { d: p.weekday, m: (+p.hour % 24) * 60 + +p.minute }; };
+
+// Решение по одному счёту: {skip, why} или {lot, rp, risk, cut, est}. why/cut — подробности для владельца; участникам текст общий.
+export function planLot(sig, s, rec, now, userMult) {
+  const kind = s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge';
+  const R = RULES[kind], sys = sig.sys, trades = (rec && rec.trades) || [];
+  let rp = riskPct(sys, kind, sig.model, canonSym(sig.sym));
+  if (!rp) return { skip: 'none' };
+  const g = guardState(s, trades, kind), ac = sys === 'A' || sys === 'C', day0 = s.bal - s.today;
+  if (R.total && Math.min(s.eq, s.bal) < s.start * (1 - R.total / 100)) return { skip: 'guard', why: `общий стоп −${R.total}%` };
+  if (R.day && Math.min(s.eq, s.bal) < day0 * (1 - R.day / 100)) return { skip: 'guard', why: `дневной стоп −${R.day}%` };
+  if (s.target && s.bal >= s.start * (1 + s.target / 100)) return { skip: 'target', why: `цель +${s.target}% достигнута` };
+  if (R.friday) { const t = srvMin(now); if ((t.d === 'Fri' && t.m >= R.friday) || t.d === 'Sat' || t.d === 'Sun') return { skip: 'weekend' }; }
+  if (g.pause && (ac || sys === 'RNG')) return { skip: 'guard', why: `пауза A, C и RNG до баланса ${money(s.start * (1 - (R.pause - R.resume) / 100))}` };
+  if (R.news && (sig.news || []).some((t) => Math.abs(t * 1000 - now) <= R.news * 60000)) return { skip: 'news' };
+  if (R.orbFvg && sys === 'ORB' && (sig.fu_block || []).length) {
+    if (!sig.order && sig.fu_block.includes(sig.side)) return { skip: 'filter', why: 'встречный FVG H1' };
+    if (sig.order && sig.fu_block.length > 1) return { skip: 'filter', why: 'встречный FVG H1 с обеих сторон' };
+  }
+  const cut = [], mul = (k, w) => { rp *= k; cut.push(`${w} ×${k}`); };
+  if (ac && g.dd >= R.dd[0]) mul(R.dd[1], `просадка от пика ${g.dd.toFixed(1)}%`);
+  if (ac && g.streak >= 3) mul(R.ser, `${g.streak} SL подряд`);
+  if (sys === 'RNG' && g.dd >= R.rdd[0]) mul(R.rdd[1], `просадка от пика ${g.dd.toFixed(1)}%`);
+  if (sys === 'GOLD5' && g.gdd >= R.gf[0]) mul(R.gf[1], `просадка GOLD5 ${g.gdd.toFixed(1)}%`);
+  if (sig.reg === -1 && LOWVOL[sys]) mul(LOWVOL[sys], 'спокойный рынок');
+  rp *= userMult || 1;
+  const pv = pointValue(sig.sym, trades, s.co); if (!pv) return { skip: 'nodata' };
+  const per = Math.abs(sig.entry - sig.sl) * pv.pv;
+  const goal = (sys === 'RNG' ? s.start : s.bal) * rp / 100;   // RNG считается от стартового депозита, остальные от текущего баланса
+  let lot = Math.floor(goal / per / 0.01 + 1e-9) / 100;
+  if (lot < 0.01) { if (0.01 * per > goal * (MINLOT[sys] || 0)) return { skip: 'small' }; lot = 0.01; }
+  // дневной бюджет: риск открытых сделок + новой не должен доходить до дневного стопа
+  if (R.cushion && rec) {
+    let open = 0;
+    for (const o of rec.open || []) { const y = sysFromMagic(o.magic, o.comment); if (!y || y === 'Другое' || !o.sl) continue; const p = pointValue(o.sym, trades, s.co); if (p) open += Math.max(0, (o.side === 'sell' ? o.sl - o.cur : o.cur - o.sl) * p.pv * o.lot); }
+    const room = s.eq - day0 * (1 - R.day / 100) - day0 * R.cushion / 100 - open;
+    if (lot * per > room) { lot = Math.floor(room / per / 0.01 + 1e-9) / 100; if (lot < 0.01) return { skip: 'guard', why: 'дневной бюджет риска занят' }; cut.push('дневной бюджет риска'); }
+  }
+  return { lot, risk: lot * per, rp: lot * per / s.bal * 100, cut, est: !pv.learned, only: sig.order && R.orbFvg && (sig.fu_block || []).length === 1 ? (sig.fu_block[0] === 'buy' ? 'SELL STOP' : 'BUY STOP') : '' };
+}
+const SKIP = { none: 'не торгуется на этом типе счёта', guard: 'пропускаем, защита счёта', target: 'пропускаем, цель этапа уже есть', weekend: 'пропускаем, выходные', news: 'пропускаем, важная новость', filter: 'пропускаем на этом счёте', small: 'лот меньше 0.01, пропускаем', nodata: 'нет данных по инструменту' };
+export async function lotsBlock(sig, cfg, data, opt) {
+  const { state, ea } = data || await loadAll(); const now = Date.now(), full = !!(opt && opt.full);
+  const sel = pickedAccounts(cfg, lotAccounts(state, ea, now));
+  if (!sel.length || !(Math.abs(sig.entry - sig.sl) > 0)) return '';
+  const rows = sel.map((s) => {
+    const mult = (cfg.mult || {})[s.id] || 1, r = planLot(sig, s, s.login ? ea[s.login] : null, now, mult), n = `• <b>${esc(s.name)}</b> — `;
+    if (r.skip) return n + SKIP[r.skip] + (full && r.why ? ` (${esc(r.why)})` : '');
+    const notes = [mult !== 1 ? `твой множитель ×${mult}` : '', r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : ''].filter(Boolean);
+    return `${n}<b>${r.lot.toFixed(2)}</b> лота · ${r.rp.toFixed(2)}% = ${money(r.risk)}${r.only ? ` · только ${r.only}` : ''}${notes.length ? `\n   <i>${esc(notes.join(' · '))}</i>` : ''}`;
+  });
   return `\n\n💼 <b>Лоты по твоим счетам</b>\n${rows.join('\n')}`;
 }
+// Текст сигнала для личного бота: без общих процентов и таблицы лотов «10k → …», они заменены лотами по счетам
+export const ownText = (t) => String(t).replace(/^[^\n]{0,4}Лот по размеру счёта:[^\n]*\n(?:[ \t]+\d+k\s*→[^\n]*\n?)+\n?/m, '')
+  .replace(/^[^\n]{0,4}Риск:\s*(?:Челлендж|1R)[^\n]*\n?/m, '').replace(/^([^\n]{0,4})Риск:\s*[\d.,]+%\s*депозита(?:\.[ \t]+|\.?[ \t]*(?:\n|$))/m, (m, a) => (/\.[ \t]+$/.test(m) ? a : '')).trimEnd();

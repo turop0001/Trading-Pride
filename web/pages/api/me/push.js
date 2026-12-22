@@ -2,7 +2,7 @@
 // Авторизация: заголовок x-pult-key (ключ Пульта). Если бот не привязан или тип уведомлений выключен — тихо ничего не делает.
 import { keyOk } from '../../../lib/auth';
 import { fanout } from '../../../lib/pbot';
-import { loadCfg, tg, lotsBlock, esc } from '../../../lib/me';
+import { loadCfg, tg, lotsBlock, esc, ownText } from '../../../lib/me';
 export const config = { maxDuration: 30, api: { bodyParser: { sizeLimit: '4mb' } } };
 
 export default async function handler(req, res) {
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan: await fanP });
     let text = String(b.text || '').slice(0, 3500); let mode = {};
     if (b.sig && !b.photo && cfg.lots !== false) {
-      try { const lb = await Promise.race([lotsBlock(b.sig, cfg), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = esc(text.replace(/^[^\n]{0,4}Риск:\s*Челлендж[^\n]*\n?/m, '').replace(/^([^\n]{0,4})Риск:\s*[\d.,]+%\s*депозита\.\s*/m, '$1').replace(/^[^\n]{0,4}Лот по размеру счёта:[^\n]*\n(?:[ \t]+\d+k\s*→[^\n]*\n?)+\n?/m, '').trimEnd()) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
+      try { const lb = await Promise.race([lotsBlock(b.sig, cfg, null, { full: true }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = esc(ownText(text)) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
     }
     if (b.photo) {
       const fd = new FormData();

@@ -24,9 +24,16 @@ BR = 'trade-shots'
 OUT = 'trade_shots'
 DAYS = 10            # M5 в фиде хранится ~12 суток
 RIGA = ZoneInfo('Europe/Riga')
-CANON = {'US100': 'NAS100', 'USTEC': 'NAS100', 'NAS100': 'NAS100', 'DE40': 'GER40', 'DAX40': 'GER40', 'GER40': 'GER40',
+CANON = {'US100': 'NAS100', 'USTEC': 'NAS100', 'NAS100': 'NAS100', 'DE40': 'GER40', 'DAX40': 'GER40', 'GER40': 'GER40', 'GER30': 'GER40', 'DAX': 'GER40',
+         'NDX100': 'NAS100', 'SP500': 'US500', 'SPX500': 'US500', 'DJ30': 'US30', 'DJI30': 'US30', 'WS30': 'US30', 'FTSE100': 'UK100',
          'UK100': 'UK100', 'US30': 'US30', 'US500': 'US500', 'XAUUSD': 'XAUUSD', 'GOLD': 'XAUUSD'}
 LABEL = {'NAS100': 'US100'}
+
+
+def canon_of(sym):
+    s = str(sym).upper()
+    for ch in '.#_-': s = s.split(ch)[0]   # 23.12.2026: суффиксы брокеров
+    return CANON.get(s, s)
 
 
 def sh(*a, cwd=ROOT):
@@ -53,6 +60,13 @@ def system_of(mg, cm):
 
 
 def load_ea():
+    # 23.12.2026: сначала по HTTP (запуск из цикла pult_rg_tick не должен трогать git основной папки), git остаётся запасным путём
+    try:
+        import pult_real as PR
+        PR._CACHE.pop('d', None); d = PR._feed()
+        if d and d.get('byLogin'): return d
+    except Exception as e:
+        print('feed по HTTP не прочитан:', str(e)[:100])
     r = sh('git', 'fetch', '-q', '--depth=1', 'origin', 'feed')
     if r.returncode: print('feed: fetch failed', (r.stderr or '')[-200:]); return None
     p = sh('git', 'show', 'FETCH_HEAD:feed/cabinet_ea.json')
@@ -145,10 +159,10 @@ def main():
     now = time.time(); new = 0
     for login, rec in (ea.get('byLogin') or {}).items():
         todo = [t for t in (rec.get('trades') or []) if t.get('tc') and t['tc'] >= now - DAYS * 86400 and t.get('to')
-                and (f"{login}_{t['pos']}" not in idx or (idx[f"{login}_{t['pos']}"].get('v') != 2 and 'skip' not in idx[f"{login}_{t['pos']}"]))]
+                and (f"{login}_{t['pos']}" not in idx or (idx[f"{login}_{t['pos']}"].get('v') != 2 and ('skip' not in idx[f"{login}_{t['pos']}"] or canon_of(t['sym']) in lc.TICKERS)))]   # раньше пропущенные (GER30, SP500) дорисовываются
         for tr in todo:
             key = f"{login}_{tr['pos']}"
-            canon = CANON.get(str(tr['sym']).upper(), str(tr['sym']).upper())
+            canon = canon_of(tr['sym'])
             m5, h1 = frames(canon)
             if m5 is None and h1 is None:
                 if canon not in lc.TICKERS: idx[key] = {'skip': 'нет свечей брокера для ' + canon, 'sym': canon}
