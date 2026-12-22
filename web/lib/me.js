@@ -240,11 +240,11 @@ export function planLot(sig, s, rec, now, userMult) {
   let rp = riskPct(sys, kind, sig.model, canonSym(sig.sym));
   if (!rp) return { skip: 'none' };
   const g = guardState(s, trades, kind), ac = sys === 'A' || sys === 'C', day0 = s.bal - s.today;
-  if (R.total && Math.min(s.eq, s.bal) < s.start * (1 - R.total / 100)) return { skip: 'guard', why: `общий стоп −${R.total}%` };
-  if (R.day && Math.min(s.eq, s.bal) < day0 * (1 - R.day / 100)) return { skip: 'guard', why: `дневной стоп −${R.day}%` };
+  if (R.total && Math.min(s.eq, s.bal) < s.start * (1 - R.total / 100)) return { skip: 'stop', why: `общий стоп −${R.total}%` };
+  if (R.day && Math.min(s.eq, s.bal) < day0 * (1 - R.day / 100)) return { skip: 'day', why: `дневной стоп −${R.day}%` };
   if (s.target && s.bal >= s.start * (1 + s.target / 100)) return { skip: 'target', why: `цель +${s.target}% достигнута` };
   if (R.friday) { const t = srvMin(now); if ((t.d === 'Fri' && t.m >= R.friday) || t.d === 'Sat' || t.d === 'Sun') return { skip: 'weekend' }; }
-  if (g.pause && (ac || sys === 'RNG')) return { skip: 'guard', why: `пауза A, C и RNG до баланса ${money(s.start * (1 - (R.pause - R.resume) / 100))}` };
+  if (g.pause && (ac || sys === 'RNG')) return { skip: 'pause', why: `до баланса ${money(s.start * (1 - (R.pause - R.resume) / 100))}, сейчас ${money(s.bal)}` };
   if (R.news && (sig.news || []).some((t) => Math.abs(t * 1000 - now) <= R.news * 60000)) return { skip: 'news' };
   if (R.orbFvg && sys === 'ORB' && (sig.fu_block || []).length) {
     if (!sig.order && sig.fu_block.includes(sig.side)) return { skip: 'filter', why: 'встречный FVG H1' };
@@ -271,14 +271,14 @@ export function planLot(sig, s, rec, now, userMult) {
   }
   return { lot, risk: lot * per, rp: lot * per / s.bal * 100, cut, est: !pv.learned, only: sig.order && R.orbFvg && (sig.fu_block || []).length === 1 ? (sig.fu_block[0] === 'buy' ? 'SELL STOP' : 'BUY STOP') : '' };
 }
-const SKIP = { none: 'не торгуется на этом типе счёта', guard: 'пропускаем, защита счёта', target: 'пропускаем, цель этапа уже есть', weekend: 'пропускаем, выходные', news: 'пропускаем, важная новость', filter: 'пропускаем на этом счёте', small: 'лот меньше 0.01, пропускаем', nodata: 'нет данных по инструменту' };
+const SKIP = { none: 'не торгуется на этом типе счёта', pause: '⏸ пауза, не входим', day: '⏸ пауза до завтра, не входим', stop: '⛔️ торговля остановлена, не входим', guard: 'не входим, риск на сегодня уже занят', target: '🎯 цель этапа есть, не входим', weekend: 'не входим, выходные', news: '⏸ важная новость, не входим', filter: 'не входим на этом счёте', small: 'не входим, даже 0.01 лота даёт слишком большой риск', nodata: 'нет данных по инструменту' };
 export async function lotsBlock(sig, cfg, data, opt) {
   const { state, ea } = data || await loadAll(); const now = Date.now(), full = !!(opt && opt.full);
   const sel = pickedAccounts(cfg, lotAccounts(state, ea, now));
   if (!sel.length || !(Math.abs(sig.entry - sig.sl) > 0)) return '';
   const rows = sel.map((s) => {
     const mult = (cfg.mult || {})[s.id] || 1, r = planLot(sig, s, s.login ? ea[s.login] : null, now, mult), n = `• <b>${esc(s.name)}</b> — `;
-    if (r.skip) return n + SKIP[r.skip] + (full && r.why ? ` (${esc(r.why)})` : '');
+    if (r.skip) return n + SKIP[r.skip] + (full && r.why ? (r.skip === 'pause' ? ' ' + esc(r.why) : ` (${esc(r.why)})`) : '');
     const notes = [mult !== 1 ? `твой множитель ×${mult}` : '', r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : ''].filter(Boolean);
     return `${n}<b>${r.lot.toFixed(2)}</b> лота · ${r.rp.toFixed(2)}% = ${money(r.risk)}${r.only ? ` · только ${r.only}` : ''}${notes.length ? `\n   <i>${esc(notes.join(' · '))}</i>` : ''}`;
   });
