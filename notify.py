@@ -349,7 +349,7 @@ def _sig_from_text(text):
     sys_ = model = None
     m = re.search(r'СИГНАЛ · тип ([AC])\b', head)
     if m: sys_ = m.group(1)
-    elif 'GOLD (120-H3) · цена у уровня' in head:
+    elif 'GOLD (120-H3) · ОРДЕР' in head or 'GOLD (120-H3) · цена у уровня' in head:
         # 23.12.2026: у уровня стоит отложенный ордер, личный бот считает к нему лоты по счетам
         mo = re.search(r'(BUY|SELL) STOP (-?[\d.]+)', text); mz = re.search(r'Стоп:? (-?[\d.]+)', text)
         if not (mo and mz): return None

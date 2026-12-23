@@ -41,13 +41,15 @@ def lots_block(lots):
 
 
 # ------------------------------------------------------------------ золото
-def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375):
+def gold_near(ts, side, level, price, sl, tp, dist, lots, risk_pct=0.375, upd=False):
+    """23.12.2026: прямо пишем, что делать: «Выставляем» или «Переставляем» (уровень изменился)."""
     kind = 'BUY' if side == 'buy' else 'SELL'
-    return (f"{E_BELL} GOLD (120-H3) · цена у уровня · {_dm(ts)} ({_tz()})\n\n"
-            f"{E_WATCH} XAUUSD ({DIR_LONG if side == 'buy' else DIR_SHORT}) — {kind} STOP {_p(level)}\n"
+    return (f"{E_BELL} GOLD (120-H3) · ОРДЕР · {_dm(ts)} ({_tz()})\n\n"
+            f"{E_WATCH} XAUUSD ({DIR_LONG if side == 'buy' else DIR_SHORT}) — {'Переставляем' if upd else 'Выставляем'} {kind} STOP {_p(level)}\n\n"
             f"Стоп: {_p(sl)}\n"
             f"{E_TARGET} Тейк 3R: {_p(tp)}\n"
             f"До уровня {float(dist):.0f} $ (цена {_p(price)})\n"
+            f"Ордер ждёт срабатывания. Изменится уровень — пришлём новую карточку. На выходные снять.\n"
             f"{lots_block(lots)}"
             f"{E_NEWS} Риск: {risk_pct:g}% депозита")
 

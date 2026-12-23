@@ -7,7 +7,7 @@
          python pult_rg_tick.py --loop 1700 один тик в минуту в течение 1700 секунд
          python pult_rg_tick.py --no-send   без Telegram
          python pult_rg_tick.py --feed hist.json --now 1796019380 --no-push   проверка на готовом файле
-Уведомления по умолчанию: золото — «цена у уровня» (до уровня не дальше 40 $), вход, TP/SL;
+Уведомления по умолчанию: золото — «выставляем ордер» (до уровня не дальше 40 $; одна карточка на уровень), вход, TP/SL;
 RNG — новая зона, вход, шаг лесенки, закрытие. Первый запуск и возврат после простоя > 20 минут события не шлёт."""
 import os, sys, json, time, subprocess, datetime as dt
 
@@ -69,7 +69,22 @@ def push(state):
     return False
 
 
-def events(res, prev_seen, silent):
+def _near_key(side, p, now):
+    """23.12.2026: одна карточка на уровень. Неделя в ключе: в пятницу вечером ордера снимаются, в понедельник карточка придёт заново."""
+    y, w, _ = dt.datetime.utcfromtimestamp(int(now) + 2 * 3600).isocalendar()
+    return f"G:near:{side}:{float(p):.2f}:{y}w{w:02d}"
+
+
+def _near_old(seen, side, now):
+    """Карточки, отправленные до 23.12.2026 (ключ по свече H3): тот же ордер второй раз не шлём."""
+    for k in seen:
+        a = k.split(':')
+        if len(a) == 4 and a[1] == 'near' and a[2].isdigit() and a[3] == side and int(now) - int(a[2]) < 6 * 3600:
+            return True
+    return False
+
+
+def events(res, prev_seen, silent, gord=None):
     """Список (ключ, текст). Ключи уже отправленных событий хранятся в seen — повторов нет."""
     ev = []
     g = res.get('gold') or {}
@@ -83,8 +98,12 @@ def events(res, prev_seen, silent):
                 continue
             dist = lv.get('dist_hi' if side == 'buy' else 'dist_lo')
             if dist is not None and 0 <= dist <= NEAR_USD:
-                ev.append((f"G:near:{lv.get('bar_t')}:{side}",
-                           N.gold_near(res['upd'], side, od['p'], g['price'], od['sl'], od['tp'], dist, lots)))
+                was = (gord or {}).get(side)
+                if gord is None and _near_old(prev_seen, side, res['upd']):
+                    continue
+                key = _near_key(side, od['p'], res['upd'])
+                upd = bool(was) and abs(was['p'] - od['p']) >= 0.005 and was['w'] == key.rsplit(':', 1)[1]
+                ev.append((key, N.gold_near(res['upd'], side, od['p'], g['price'], od['sl'], od['tp'], dist, lots, upd=upd)))
         for c in g.get('closed') or []:
             ev.append((f"G:entry:{c['t']}", N.gold_entry(c, lots)))
             ev.append((f"G:exit:{c['t']}:{c['t_exit']}", N.gold_exit(c)))
@@ -228,7 +247,19 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     first = 'seen' not in prev
     gap = (not first) and (int(time.time()) - int((prev.get('mt5') or {}).get('ok_at') or prev.get('upd') or 0) > GAP_SILENT_S)
     silent = first or gap
-    evs = events(res, set(seen), silent)
+    gord = prev.get('gord')          # какие ордера GOLD уже объявлены: сторона -> уровень и неделя
+    g_ = res.get('gold') or {}
+    evs = events(res, set(seen), silent, gord)
+    if gord is None:                 # первый тик после обновления: ордера, о которых уже писали старым форматом
+        gord = {}
+        for side in ('buy', 'sell'):
+            od = (g_.get('orders') or {}).get(side)
+            if od and _near_old(seen, side, now):
+                k = _near_key(side, od['p'], now)
+                seen.append(k)
+                gord[side] = {'p': od['p'], 'w': k.rsplit(':', 1)[1]}
+    if g_.get('pos'):
+        gord = {}                    # ордер сработал: следующий уровень — снова «Выставляем»
     sent = 0
     for key, txt, sil in evs:
         if not sil and send:
@@ -237,8 +268,12 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
             else:
                 continue          # не доставлено — попробуем в следующий тик
         seen.append(key)
+        if key.startswith('G:near:'):
+            _a = key.split(':')
+            gord[_a[2]] = {'p': float(_a[3]), 'w': _a[4]}
+    st['gord'] = gord
     st['hist'] = _hist(prev.get('hist'), res)
-    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), seen=seen[-KEEP_SEEN:],
+    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), seen=[k for k in seen[:-KEEP_SEEN] if k.startswith('G:near:')][-12:] + seen[-KEEP_SEEN:],
                    mt5={'online': True, 'ok_at': int(time.time())}))
     print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")
     if do_push:
