@@ -2,7 +2,7 @@
 // Авторизация: заголовок x-pult-key (ключ Пульта). Если бот не привязан или тип уведомлений выключен — тихо ничего не делает.
 import { keyOk } from '../../../lib/auth';
 import { fanout } from '../../../lib/pbot';
-import { loadCfg, tg, lotsBlock, esc, ownText } from '../../../lib/me';
+import { loadCfg, tg, lotsBlock, esc, ownText, fundedOnly, boldFunded } from '../../../lib/me';
 export const config = { maxDuration: 30, api: { bodyParser: { sizeLimit: '4mb' } } };
 
 export default async function handler(req, res) {
@@ -22,8 +22,9 @@ export default async function handler(req, res) {
     if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan: await fanP });
     let text = String(b.text || '').slice(0, 3500); let mode = {};
     if (b.sig && !b.photo && cfg.lots !== false) {
-      try { const lb = await Promise.race([lotsBlock(b.sig, cfg, null, { full: true }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = esc(ownText(text)) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
+      try { const lb = await Promise.race([lotsBlock(b.sig, cfg, null, { full: true }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = boldFunded(esc(ownText(text))) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
     }
+    if (!mode.parse_mode && !b.photo && fundedOnly(text)) { text = boldFunded(esc(text)); mode = { parse_mode: 'HTML' }; }
     if (b.photo) {
       const fd = new FormData();
       fd.append('chat_id', String(cfg.chat)); fd.append('caption', text.slice(0, 1024));

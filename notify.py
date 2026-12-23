@@ -443,7 +443,7 @@ def _basic_copy(tok, text='', photo=None):
                                          {'Content-Type': f'multipart/form-data; boundary={b}'})
             ok = json.load(urllib.request.urlopen(req, timeout=40)).get('ok', False)
         else:
-            data = urllib.parse.urlencode({'chat_id': chat, 'text': text}).encode()
+            data = urllib.parse.urlencode(_bold({'chat_id': chat, 'text': text})).encode()
             ok = json.load(urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data, timeout=20)).get('ok', False)
         print('basic_channel_sent:', ok)
         return ok
@@ -457,6 +457,16 @@ def _mirror_bg(text, photo_path=None):
     import threading
     t = threading.Thread(target=_mirror, args=(text, photo_path), daemon=False)
     t.start()
+
+
+def _bold(params, key='text'):
+    """24.12.2026: пометка «Только Funded аккаунты» жирным; остальные сообщения уходят как раньше, без разметки."""
+    k = 'Только Funded аккаунты'
+    if k in str(params.get(key) or ''):
+        import html
+        params[key] = html.escape(params[key], quote=False).replace(k, f'<b>{k}</b>')
+        params['parse_mode'] = 'HTML'
+    return params
 
 
 def send_telegram(text: str) -> bool:
@@ -476,7 +486,7 @@ def send_telegram(text: str) -> bool:
     params = {'chat_id': chat, 'text': text}
     if thread_id:
         params['message_thread_id'] = thread_id
-    data = urllib.parse.urlencode(params).encode()
+    data = urllib.parse.urlencode(_bold(params)).encode()
     try:
         r = urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data, timeout=20)
         ok = json.load(r).get('ok', False)

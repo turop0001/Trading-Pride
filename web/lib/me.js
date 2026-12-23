@@ -172,6 +172,7 @@ export function riskPct(sys, kind, model, sym) {
   return (t[sys] || 0) * (sys === 'A' && sym === 'USDJPY' ? 1.5 : 1);
 }
 const ALIAS = { US100: 'NAS100', USTEC: 'NAS100', NDX100: 'NAS100', SP500: 'US500', SPX500: 'US500', DJ30: 'US30', DJI30: 'US30', WS30: 'US30', DAX40: 'GER40', DE40: 'GER40', GER30: 'GER40', DAX: 'GER40', FTSE100: 'UK100', GOLD: 'XAUUSD' };
+export const boldFunded = (h) => String(h).replace(/Только Funded аккаунты/g, '<b>$&</b>');   // h уже прошёл esc()
 // 24.12.2026: сообщения SMT и WAVE идут только тем, у кого среди выбранных счетов есть Funded
 export const fundedOnly = (t) => /^[^\n]*(?:^|\s)(?:SMT|WAVE) ·/.test(String(t || ''));
 export const hasFunded = (cfg, data) => pickedAccounts(cfg || {}, lotAccounts(data.state, data.ea, Date.now())).some((s) => s.kind === 'funded');

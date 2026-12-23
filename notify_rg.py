@@ -214,14 +214,15 @@ def orb_exit(sym, c, risk_pct=0.2):
 
 
 # ------------------------------------------------------------------ SMT и WAVE (24.12.2026): только Funded
+FUNDED_ONLY = 'Только Funded аккаунты'      # выделяется жирным при отправке (notify._bold, web/lib/me.js boldFunded)
 _SW = {'SMT': (4, 0.3), 'WAVE': (3, 0.5)}
 
 
 def smt_ready(a):
     return (f"{E_BELL} SMT · ГОТОВИМСЯ · {_dm(a['t'])} ({_tz()})\n\n"
             f"{E_WATCH} NAS100 ({DIR_LONG if a['side'] == 'long' else DIR_SHORT}) — возможен вход до {_hm(a['t_end'])}\n"
-            f"Пока не входим. Будет подтверждение — пришлём вход.\n"
-            f"Только Funded.")
+            f"❗️ {FUNDED_ONLY}\n\n"
+            f"Пока не входим. Будет подтверждение — пришлём вход.")
 
 
 def sw_entry(nm, sym, p):
@@ -230,13 +231,14 @@ def sw_entry(nm, sym, p):
     end = (f"Без переноса стопа. В {_hm(p['t_end'])} закрываем, если не вышли раньше." if nm == 'SMT'
            else "Без переноса стопа. Держим до 5 суток, перед выходными закрываем.")
     return (f"{E_BELL} {nm} · ВХОД · {_dm(p['t'])} ({_tz()})\n\n"
-            f"{E_ENTRY} {sym} ({DIR_LONG if long else DIR_SHORT}) — {'покупаем' if long else 'продаём'} по рынку\n\n"
+            f"{E_ENTRY} {sym} ({DIR_LONG if long else DIR_SHORT}) — {'покупаем' if long else 'продаём'} по рынку\n"
+            f"❗️ {FUNDED_ONLY}\n\n"
             f"Вход {_p(p['entry'])}\n"
             f"Стоп: {_p(p['sl'])}\n"
             f"{E_TARGET} Тейк {rr}R: {_p(p['tp'])}\n"
             f"{lots_block(p.get('lots')).replace('→ 0.00', '→ не входим, счёт мал')}\n"
             f"{end}\n"
-            f"{E_NEWS} Риск: {str(rk).replace('.', ',')}% депозита. Только Funded, на Челлендже и личном не берём.")
+            f"{E_NEWS} Риск: {str(rk).replace('.', ',')}% депозита")
 
 
 def sw_exit(nm, sym, c):
@@ -247,7 +249,8 @@ def sw_exit(nm, sym, c):
     emo = '🟢' if r > 0.05 else ('🔴' if r < -0.05 else '🟤')
     return (f"{E_BELL} {nm} · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
             f"{emo} {sym} ({DIR_LONG if c['side'] == 'long' else DIR_SHORT}) — {how}\n"
-            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * rk, 2)}% депозита, Funded)")
+            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * rk, 2)}% депозита)\n"
+            f"❗️ {FUNDED_ONLY}")
 
 
 # ------------------------------------------------------------------ GOLD5 (модели M1..M5)
