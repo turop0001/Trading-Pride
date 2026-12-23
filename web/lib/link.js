@@ -2,11 +2,17 @@
 // Одно сообщение на обрыв и одно при восстановлении. Память об отправленных: users.json, d.link = { логин MT5: { ts } }.
 import { readBig } from './gh';
 import { loadUsers, mutate } from './users';
-import { notifyWork } from './work';
+import { notifyWork, adminTok, tgA } from './work';
 import { summarize } from './me';
 
 export const SILENT_S = 1800, BR = 'feed', TZ = 'Europe/Riga';
 const rd = async (p) => { const r = await readBig(p, null, BR); return r && r.data; };
+// группа ещё не привязана командой /bind system → сообщение приходит владельцу лично от админ-бота
+async function say(t) {
+  const w = await notifyWork('system', t); if (w.ok) return w;
+  if (!adminTok() || !process.env.CP_OWNER_ID) return w;
+  try { const r = await tgA('sendMessage', { chat_id: process.env.CP_OWNER_ID, text: t }); return { ok: !!r.ok }; } catch (e) { return { ok: false }; }
+}
 const hm = (ts) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(ts * 1000);
 const day = (ts) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: '2-digit', month: '2-digit' }).format(ts * 1000);
 const tz = (ts) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(ts * 1000).find((x) => x.type === 'timeZoneName').value.replace('GMT', 'UTC');
@@ -54,9 +60,9 @@ export async function checkLinks() {
   if (r.error) return { ok: false, why: r.error };
   let n = 0;
   if (L.length) {
-    const w = await notifyWork('system', text(L, '⚠️ Нет связи с MT5 больше 30 минут', (x) => `с ${now - x.ts > 72000 ? day(x.ts) + ' ' : ''}${hm(x.ts)} (${tz(x.ts)})`, 'Проверить: открыт ли MT5 и стоит ли CabinetSync на графике.'));
+    const w = await say(text(L, '⚠️ Нет связи с MT5 больше 30 минут', (x) => `с ${now - x.ts > 72000 ? day(x.ts) + ' ' : ''}${hm(x.ts)} (${tz(x.ts)})`, 'Проверить: открыт ли MT5 и стоит ли CabinetSync на графике.'));
     if (w.ok) n++; else await mutate((d) => { L.forEach((x) => { if (d.link) delete d.link[x.login]; }); return { ok: true }; }, 'users: link retry');   // не доставлено: повторим через 10 минут
   }
-  if (B.length && (await notifyWork('system', text(B, '✅ Связь с MT5 восстановлена', (x) => 'не было ' + dur(x.ts - x.was)))).ok) n++;
+  if (B.length && (await say(text(B, '✅ Связь с MT5 восстановлена', (x) => 'не было ' + dur(x.ts - x.was)))).ok) n++;
   return { ok: true, lost: L.length, back: B.length, sent: n };
 }
