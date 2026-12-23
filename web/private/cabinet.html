@@ -372,6 +372,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
 #ac-h{padding:0 20px 14px;background:var(--bg2);color:var(--mut);font-size:11.5px;line-height:1.4}
 @media(max-width:560px){#ac-w{border-radius:14px}#ac-f{grid-template-columns:auto 1fr}#ac-f button[type=submit]{grid-column:1/-1;width:100%}#ac-m,#ac-w .hd,#ac-f,#ac-h{padding-left:14px;padding-right:14px}}
 
+/* переключатель темы: солнце / луна */
+.thsw{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line2);border-radius:8px;background:var(--card2);box-shadow:var(--sh2);flex:none}
+.thsw button{width:32px;height:26px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.thsw svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.thsw button:hover{color:var(--fg)}
+.thsw button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.thsw button[aria-pressed="true"]{background:var(--acc);color:var(--ink)}
+@media(pointer:coarse){.thsw button{width:40px;height:34px}}
+@media(max-width:640px){.hrow{position:relative}.thsw{position:absolute;right:0;top:14px}}
 #main.in>*{animation:mIn .3s ease both}@keyframes mIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style></head>
 <body>
@@ -387,7 +396,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
    <div class="kpi"><small>Затраты</small><b class="num" id="kCo">-</b></div>
    <div class="kpi main"><small>Итог</small><b class="num" id="kNe">-</b></div>
   </div>
-  <div class="tools"><span class="sync"><i class="live"></i><span id="sync">...</span></span><button class="btn sm" data-act="mt5" title="Подключить MT5">Подключить MT5</button><button class="btn sm" id="thBtn" title="Тема">Тема</button></div>
+  <div class="tools"><span class="sync"><i class="live"></i><span id="sync">...</span></span><button class="btn sm" data-act="mt5" title="Подключить MT5">Подключить MT5</button><div class="thsw" id="thSw" role="group" aria-label="Оформление"><button type="button" data-th="light" title="Светлая тема" aria-label="Светлая тема"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.6M12 19.4V21M3 12h1.6M19.4 12H21M5.6 5.6l1.2 1.2M17.2 17.2l1.2 1.2M18.4 5.6l-1.2 1.2M6.8 17.2l-1.2 1.2"/></svg></button><button type="button" data-th="dark" title="Тёмная тема" aria-label="Тёмная тема"><svg viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2z"/></svg></button></div></div>
  </div>
  <div id="newsBar" class="nwb" hidden></div>
  <nav id="nav"></nav>
@@ -1637,8 +1646,9 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.dataset.co!=null){const c=S.companies[+t.dataset.co];c[t.dataset.k]=(t.dataset.k==="name"||t.dataset.k==="color")?t.value:num(t.value);save();return}
  if(t.id==="impJson"&&t.files[0]){t.files[0].text().then(x=>{try{const j=JSON.parse(x);if(!j.accounts)throw 0;S=j;save();toast("Загружено")}catch(err){toast("Не похоже на копию кабинета")}})}
 });
-$("#thBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");r.dataset.theme=cur==="light"?"dark":"light";LS.set("cab_theme",r.dataset.theme);render()};
-(function(){const t=LS.get("cab_theme",null);document.documentElement.dataset.theme=t||"dark"})();
+function setTh(t){document.documentElement.dataset.theme=t;document.querySelectorAll("#thSw [data-th]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.th===t)))}
+$("#thSw").onclick=e=>{const b=e.target.closest("[data-th]");if(!b||b.dataset.th===document.documentElement.dataset.theme)return;setTh(b.dataset.th);LS.set("cab_theme",b.dataset.th);render()};
+setTh(LS.get("cab_theme",null)==="light"?"light":"dark");
 addEventListener("resize",()=>{if(UI.tab==="st")drawCharts(allTrades())});
 function showLogin(){
  let el=$("#loginBox");if(!el){el=document.createElement("div");el.id="loginBox";el.className="modal";document.body.appendChild(el)}
