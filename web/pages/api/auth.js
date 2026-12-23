@@ -19,6 +19,7 @@ export default async function handler(req, res) {
       const out = { me: { tgbound: !!(u && u.tgchat), kbot: !!(u && u.kbot), uid: w.uid, owner: !!w.owner, login: u ? u.login : '', email: u ? u.email || '' : '', mail: !!process.env.RESEND_API_KEY, name: u ? u.name : '', hasPw: !!u, viaKey: !!w.key, until: u ? u.until || 0 : 0, plan: u ? u.plan || '' : '', blocked: false, pays: u ? (u.pays || []).slice(-12).reverse() : [] }, ea: u ? eaToken(w.uid) : '' };
       if (w.owner) {
         out.users = Object.entries(d.users).filter(([id]) => id !== 'owner').map(([id, x]) => pub(id, x));
+        out.trash = Object.entries(d.trash || {}).map(([id, t]) => ({ uid: id, login: t.u.login, name: t.u.name || '', email: t.u.email || '', plan: t.u.plan || '', until: t.u.until || 0, ts: t.ts })).sort((a, b) => b.ts - a.ts);
         out.paid = Object.entries(d.paid || {}).map(([k, v]) => ({ k, until: v.until, plan: v.plan, tg: v.un || '', tgid: v.tgid || '' }));
         out.codes = Object.entries(d.codes).map(([h, c]) => ({ h, note: c.note || '', created: c.created, exp: c.exp, reset: c.reset || '', used: c.used || 0, usedBy: c.usedBy || '' }));
       }
@@ -196,11 +197,23 @@ export default async function handler(req, res) {
       res.status(r.error ? 400 : 200).json(r); return;
     }
     if (b.a === 'userBlock') { const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u || b.uid === 'owner') return { error: 'нет такого' }; u.blocked = !!b.v; return { ok: true }; }, 'users: block'); res.status(r.error ? 400 : 200).json(r); return; }
-    if (b.a === 'userDel') {
+    if (b.a === 'userDel') {   // не стирает: переносит в d.trash, вернуть можно действием userRestore
       const r = await mutate((d) => {
         const id = String(b.uid); if (id === 'owner' || !d.users[id]) return { error: 'нет такого' };
-        delete d.users[id]; for (const k of Object.keys(d.logins)) if (d.logins[k] === id) delete d.logins[k]; return { ok: true };
+        const lg = Object.keys(d.logins).filter((k) => d.logins[k] === id);
+        (d.trash = d.trash || {})[id] = { u: d.users[id], logins: lg, ts: Date.now() };
+        delete d.users[id]; for (const k of lg) delete d.logins[k]; return { ok: true };
       }, 'users: del');
+      res.status(r.error ? 400 : 200).json(r); return;
+    }
+    if (b.a === 'userRestore') {
+      const r = await mutate((d) => {
+        const id = String(b.uid), t = d.trash && d.trash[id]; if (!t) return { error: 'нет в удалённых' };
+        if (d.users[id]) return { error: 'участник уже в списке' };
+        const em = t.u.email;
+        if (t.logins.some((k) => d.logins[k]) || (em && Object.values(d.users).some((x) => x.email === em))) return { error: 'логин или почта уже заняты новым кабинетом этого участника' };
+        d.users[id] = t.u; for (const k of t.logins) d.logins[k] = id; delete d.trash[id]; return { ok: true };
+      }, 'users: restore');
       res.status(r.error ? 400 : 200).json(r); return;
     }
     res.status(400).json({ error: 'неизвестное действие' });
