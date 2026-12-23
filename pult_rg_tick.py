@@ -145,7 +145,7 @@ def events(res, prev_seen, silent, gord=None):
                 ev.append((f"O:ord:{sym}:{d['day']}", N.orb_orders(sym, d)))
         p = d.get('pos') or d.get('closed')
         if p:
-            ev.append((f"O:entry:{sym}:{d['day']}", N.orb_entry(sym, p)))
+            ev.append((f"O:entry:{sym}:{d['day']}", N.orb_entry(sym, p, (d.get('sides') or {}).get('sell' if p['side'] == 'long' else 'buy', True))))
         if d.get('closed'):
             import pult_real as _PR
             ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, _PR.apply_real(sym, d['closed']))))

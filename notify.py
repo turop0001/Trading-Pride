@@ -357,10 +357,10 @@ def _sig_from_text(text):
     elif any(k in head for k in ('ЗОЛОТО · ВХОД','ЗОЛОТО · цена у уровня','GOLD (120-H3) · ВХОД','GOLD (120-H3) · цена у уровня')): sys_ = 'GOLD'
     elif 'RNG · ВХОД' in head: sys_ = 'RNG'
     elif 'ORB · ВХОД' in head: sys_ = 'ORB'
-    elif 'ORB · ордера' in head:
+    elif 'ORB · ОРДЕРА' in head or 'ORB · ордера' in head:
         # 14.12.2026: ордера ORB — личный бот тоже получает лоты по счетам (до срабатывания), расчёт по ширине диапазона
         mb = re.search(r'BUY STOP (-?[\d.]+) · стоп (-?[\d.]+)', text); ms2 = re.search(r'SELL STOP (-?[\d.]+) · стоп (-?[\d.]+)', text)
-        my2 = re.search(r'\b([A-Z]{2,7}\d{0,3}) — диапазон', text)
+        my2 = re.search(r'\b([A-Z]{2,7}\d{0,3}) — (?:Выставляем|диапазон)', text)
         if not (my2 and (mb or ms2)): return None
         e_, s_ = (mb.groups() if mb else ms2.groups())
         return {'sys': 'ORB', 'model': None, 'sym': my2.group(1), 'side': 'buy' if mb else 'sell', 'entry': float(e_), 'sl': float(s_), 'order': True}

@@ -158,12 +158,12 @@ def _orb_sides(d):
     sd = d.get('sides') or {}
     out = ''
     if sd.get('buy', True):
-        out += f"▲ BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])}\n     {E_TARGET} Тейк 4R ({_p(d['tp_buy'])})\n"
+        out += f"▲ Выставляем BUY STOP {_p(d['hi'])} · стоп {_p(d['lo'])}\n     {E_TARGET} Тейк 4R ({_p(d['tp_buy'])})\n"
     else:
         out += f"▲ BUY STOP не ставим: цена уже у верхней границы {_p(d['hi'])}\n"
     out += "\n"
     if sd.get('sell', True):
-        out += f"🔻 SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])}\n     {E_TARGET} Тейк 4R ({_p(d['tp_sell'])})\n"
+        out += f"🔻 Выставляем SELL STOP {_p(d['lo'])} · стоп {_p(d['hi'])}\n     {E_TARGET} Тейк 4R ({_p(d['tp_sell'])})\n"
     else:
         out += f"🔻 SELL STOP не ставим: цена уже у нижней границы {_p(d['lo'])}\n"
     return out
@@ -175,21 +175,28 @@ def orb_orders(sym, d):
     if not lots:
         from pult_orb import orb_lots, DEPOSITS
         lots = {str(x): orb_lots(x, d['R']) for x in DEPOSITS}
-    return (f"{E_BELL} ORB · ордера · {_dm(d['t_range_end'])} ({_tz()})\n\n"
-            f"{E_WATCH} {sym} — диапазон открытия готов\n"
-            f"Диапазон: {_p(d['lo'])} – {_p(d['hi'])} (ширина {_p(d['R'])})\n\n"
+    sd = d.get('sides') or {}
+    b, s = sd.get('buy', True), sd.get('sell', True)
+    what = 'Выставляем два ордера' if b and s else 'Выставляем один ордер' if b or s else 'Ордера не выставляем'
+    two = 'Сработал один — второй сразу удаляем. ' if b and s else ''
+    end = f"{E_NEWS} Один вход в день. {two}В {_hm(d['t_close'])} закрываем всё, что осталось." if b or s else ''
+    return (f"{E_BELL} ORB · ОРДЕРА · {_dm(d['t_range_end'])} ({_tz()})\n\n"
+            f"{E_WATCH} {sym} — {what}\n"
+            f"Диапазон открытия: {_p(d['lo'])} – {_p(d['hi'])} (ширина {_p(d['R'])})\n\n"
             f"{_orb_sides(d)}"
-            f"{lots_block(lots)}\n"
-            f"{E_NEWS} Один вход в день. Сработал один — второй ордер удалить. Ордера и позицию закрыть до {_hm(d['t_close'])}.")
+            f"{lots_block(lots) if b or s else ''}\n"
+            f"{end}").rstrip()
 
 
-def orb_entry(sym, pos):
+def orb_entry(sym, pos, second=True):
+    """second: второй ордер был выставлен, его надо удалить (его цена = стоп этой позиции)."""
     long = pos['side'] == 'long'
     return (f"{E_BELL} ORB · ВХОД · {_dm(pos['t'])} ({_tz()})\n\n"
             f"{E_ENTRY} {sym} ({DIR_LONG if long else DIR_SHORT}) — сработал {'BUY' if long else 'SELL'} STOP\n\n"
             f"Вход {_p(pos['entry'])}\n"
             f"Стоп: {_p(pos['sl'])}\n"
             f"{E_TARGET} Тейк 4R ({_p(pos['tp'])})\n"
+            f"{('Удаляем второй ордер: ' + ('SELL' if long else 'BUY') + ' STOP ' + _p(pos['sl']) + chr(10)) if second else ''}"
             f"{E_NEWS} Риск: 0,2% депозита. Без лесенки и БУ, закрыть в конце сессии.")
 
 
