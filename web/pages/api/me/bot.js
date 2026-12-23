@@ -5,7 +5,7 @@ import { loadUsers, mutate } from '../../../lib/users';
 import { tgBindCheck } from '../../../lib/mgr';
 import { notifyWork } from '../../../lib/work';
 import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
-import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts, lotAccounts, toggleAcct } from '../../../lib/me';
+import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts, lotAccounts, toggleAcct, guardLines } from '../../../lib/me';
 
 const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 const MENU = (cfg) => ({ inline_keyboard: [
@@ -24,7 +24,7 @@ const WELCOME = `${HEAD}\n\nПривет! Бот привязан к твоем�
   '🧾 <b>Итоги дня и недели</b> — картинкой и цифрами\n\nВыбери раздел в меню ниже.';
 const GUIDE = `📖 <b>Как пользоваться</b>\n\n` +
   '<b>1. Что приходит само</b>\nСигналы Пульта (A, RNG, GOLD, GOLD5, ORB), результаты закрытых сделок по твоим счетам, предупреждения защиты, отчёты дня и недели. Ничего нажимать не нужно.\n\n' +
-  '<b>2. Меню</b>\n📊 Мои счета — баланс, эквити, результат от старта\n📅 Сегодня — результат дня по каждому счёту\n🗓 Неделя — результат с понедельника\n🛡 Защита — сколько осталось до дневного лимита и общей просадки\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
+  '<b>2. Меню</b>\n📊 Мои счета — баланс, эквити, результат от старта\n📅 Сегодня — результат дня по каждому счёту\n🗓 Неделя — результат с понедельника\n🛡 Защита — сколько осталось до лимитов и какие правила системы сейчас действуют на счёте\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
   '<b>3. Команды</b>\n/menu · /status · /today · /week · /guard · /accounts · /notify · /guide\n\n' +
   '<b>4. Лоты</b>\nВ сигнале входа под текстом идёт блок «Лоты по твоим счетам»: лот = риск системы × баланс счёта / стоп в деньгах. Счета выбираются в меню 💼, а множитель риска (×0.5 … ×2) можно задать каждому счёту. Стоимость пункта берётся из твоих же закрытых сделок по символу, пока их мало — стоит пометка «оценка».\n\n<b>5. Данные счетов</b>\nБаланс и сделки берутся из кабинета: советник CabinetSync на MT5 шлёт их раз в минуту. Если счёта нет в списке, проверь, что у него в кабинете указан логин MT5.\n\n' +
   '<b>6. Важно</b>\nСообщения — это расчёт по правилам системы, не инвестиционная рекомендация. Решения по сделкам принимаешь сам.';
@@ -48,11 +48,15 @@ async function weekText() {
   return '🗓 <b>Неделя</b> (с понедельника)\n\n' + L.map((s) => `${s.week >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s.week, true)}</b> (${pct(s.week / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
 }
 async function guardText() {
-  const L = (await snap()).filter((s) => s.prop); if (!L.length) return '🛡 Нет проп-счетов с подключённым MT5.';
-  return '🛡 <b>Защита счетов</b>\n\n' + L.map((s) => {
+  const { state, ea } = await loadAll(); const L = lotAccounts(state, ea, Date.now()).filter((s) => !s.nomt5);
+  if (!L.length) return '🛡 Счетов с подключённым MT5 пока нет.';
+  const parts = L.map((s) => {
     const warn = s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢';
-    return `${warn} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}`;
-  }).join('\n\n');
+    return `${warn} <b>${esc(s.name)}</b> · ${s.kindName} · ${money(s.bal)}\n` + (s.prop ? `День (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n` : '') + '\n' + guardLines(s, ea[s.login], true);
+  });
+  let out = '🛡 <b>Защита счетов</b>', k = 0;   // лимит Telegram 4096: режем только целыми счетами, чтобы не порвать разметку
+  for (const p of parts) { if (out.length + p.length > 4000) break; out += (k ? '\n\n━━━━━━━━━━\n\n' : '\n\n') + p; k++; }
+  return k < parts.length ? out + `\n\n<i>Ещё счетов: ${parts.length - k}, смотри в кабинете</i>` : out;
 }
 const mfmt = (m) => '×' + m;
 async function acctsView(cfg) {

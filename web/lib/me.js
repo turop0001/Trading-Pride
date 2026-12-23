@@ -229,7 +229,30 @@ export function guardState(s, trades, kind) {
     if ((y === 'A' || y === 'C') && t.tc >= from) { const b = s.bal * RISK[kind][y] / 100; if (n > 0.15 * b) streak = 0; else if (n < -0.2 * b) streak++; }
     if (/^GOLD5/.test(y)) { cum += n; if (cum > pk) pk = cum; }
   }
-  return { dd: peak > 0 ? (peak - s.bal) / peak * 100 : 0, streak, pause, gdd: (pk - cum) / s.start * 100 };
+  return { dd: peak > 0 ? (peak - s.bal) / peak * 100 : 0, peak, streak, pause, gdd: (pk - cum) / s.start * 100, gneed: (pk - cum) - RULES[kind].gf[0] / 100 * s.start };
+}
+// Раздел «Защита»: какие ограничения системы действуют на счёте сейчас и когда снимутся (23.12.2026).
+// full = владелец (пороги и названия систем). Участникам только режим, без параметров системы.
+export function guardLines(s, rec, full) {
+  const kind = s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge';
+  const R = RULES[kind], g = guardState(s, (rec && rec.trades) || [], kind), low = Math.min(s.eq, s.bal), day0 = s.bal - s.today;
+  const totalAt = R.total ? s.start * (1 - R.total / 100) : 0, dayAt = R.day ? day0 * (1 - R.day / 100) : 0;
+  const stop = R.total && low < totalAt, day = R.day && low < dayAt, goal = s.target && s.bal >= s.start * (1 + s.target / 100);
+  const ddOn = g.dd >= R.dd[0], rOn = g.dd >= R.rdd[0], serOn = g.streak >= 3, gfOn = g.gdd >= R.gf[0];
+  if (!full) return stop ? '⛔️ Режим: торговля остановлена' : day ? '⛔️ Режим: пауза до завтра' : goal ? '🎯 Режим: цель этапа есть, новые входы не нужны'
+    : g.pause ? '⏸ Режим: часть сигналов на паузе, пока баланс не восстановится' : ddOn || rOn || serOn || gfOn ? '🟡 Режим: риск временно снижен защитой' : '🟢 Режим: обычный';
+  const o = [], up = (v) => `${money(v)} (ещё ${money(Math.max(0, v - s.bal), true)})`, n = (v) => v.toFixed(1) + '%', x = (v) => '×' + v;
+  if (R.pause) { const on = s.start * (1 - R.pause / 100), back = s.start * (1 - (R.pause - R.resume) / 100);
+    o.push(g.pause ? `⏸ <b>A, C, RNG выключены</b>: баланс опускался ниже ${money(on)} (−${R.pause}%)\n     Вернутся с баланса ${up(back)}` : `🟢 A, C, RNG работают. Выключатся ниже ${money(on)} (−${R.pause}%)`); }
+  o.push(ddOn ? `🟡 <b>A и C: риск ${x(R.dd[1])}</b>, просадка от пика ${n(g.dd)}\n     Обычный риск с баланса ${up(g.peak * (1 - R.dd[0] / 100))}` : `🟢 A и C: просадка от пика ${n(g.dd)} из ${R.dd[0]}%, дальше риск ${x(R.dd[1])}`);
+  o.push(rOn ? `🟡 <b>RNG: риск ${x(R.rdd[1])}</b>, просадка от пика ${n(g.dd)}\n     Обычный риск с баланса ${up(g.peak * (1 - R.rdd[0] / 100))}` : `🟢 RNG: просадка от пика ${n(g.dd)} из ${R.rdd[0]}%, дальше риск ${x(R.rdd[1])}`);
+  o.push(serOn ? `🟡 <b>${g.streak} стопа подряд (A и C): риск ещё ${x(R.ser)}</b>\n     До первой прибыльной сделки` : `🟢 Стопов подряд (A и C): ${g.streak} из 3, после третьего риск ${x(R.ser)}`);
+  o.push(gfOn ? `🟡 <b>GOLD5: риск ${x(R.gf[1])}</b>, просадка GOLD5 ${n(g.gdd)}\n     Обычный риск, когда GOLD5 отыграет ${money(g.gneed)}` : `🟢 GOLD5: просадка ${n(g.gdd)} из ${R.gf[0]}%, дальше риск ${x(R.gf[1])}`);
+  if (R.day) o.push(day ? `⛔️ <b>Дневной стоп −${R.day}%</b>: до завтра не входим` : `🟢 Дневной стоп −${R.day}%: осталось ${money(low - dayAt)}`);
+  if (R.total) o.push(stop ? `⛔️ <b>Общий стоп −${R.total}%</b>: торговля остановлена` : `${low - totalAt < s.start * 0.015 ? '🟠' : '🟢'} Общий стоп −${R.total}% (${money(totalAt)}): осталось ${money(low - totalAt)}`);
+  const orb = RISK[kind].ORB ? ', ORB' : '';
+  const now = stop || day ? 'ничего' : goal ? 'ничего, цель этапа есть' : (g.pause ? '' : 'A, C, RNG, ') + 'GOLD, GOLD5' + orb;
+  return '<b>Правила системы</b>\n' + o.join('\n') + `\n▶️ Сейчас торгуют: <b>${now}</b>`;
 }
 const srvMin = (now) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(now)).reduce((o, x) => (o[x.type] = x.value, o), {}); return { d: p.weekday, m: (+p.hour % 24) * 60 + +p.minute }; };
 

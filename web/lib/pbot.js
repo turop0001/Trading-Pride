@@ -2,7 +2,7 @@
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
 import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
-import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, MULTS, SITE } from './me';
+import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, MULTS, SITE, guardLines } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
@@ -34,10 +34,10 @@ async function text(cmd, uid) {
     const k = cmd === 'today' ? 'today' : 'week'; const tot = L.reduce((a, s) => a + s[k], 0);
     return (k === 'today' ? '📅 <b>Сегодня</b>' : '🗓 <b>Неделя</b> (с понедельника)') + '\n\n' + L.map((s) => `${s[k] >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s[k], true)}</b> (${pct(s[k] / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
   }
-  const P = L.filter((s) => s.prop); if (!P.length) return '🛡 Нет проп-счетов с подключённым MT5.';
+  const P = lotAccounts(state, ea, Date.now()).filter((s) => s.prop && !s.nomt5); if (!P.length) return '🛡 Нет проп-счетов с подключённым MT5.';
   return '🛡 <b>Защита счетов</b>\n\n' + P.map((s) => {
     const w = s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢';
-    return `${w} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}`;
+    return `${w} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n${guardLines(s, ea[s.login], false)}`;
   }).join('\n\n');
 }
 async function acctsView(u, uid) {
