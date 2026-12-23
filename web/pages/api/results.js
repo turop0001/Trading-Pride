@@ -38,7 +38,7 @@ export default async function handler(req, res) {
         for (const t of tr) { tn++; const nt = net(t); if (nt > 0) { w1++; gw += nt; } else if (nt < 0) { l1++; gl -= nt; } }
         if (a.kind === 'personal' && sb) for (const [k, from] of [['m', m0], ['q', q0], ['y', y0]]) { const s = tr.filter((t) => t.tc * 1000 >= from).reduce((z, t) => z + net(t), 0); if (tr.length) prs[k].push(s / sb * 100); }
         if (a.kind === 'challenge') { if (a.phase === 2) mp1++; if (a.status === 'failed') { if (a.phase === 2) mf2++; else mf1++; } }
-        rows.push({ certs: (a.certs || []).slice(0, 6).map((c) => ({ stage: c.stage, ts: c.ts, img: c.img })), co: a.co, kind: a.kind, size: a.size, start: (a.kind === 'funded' ? a.phaseStart : a.start) || a.start || null, mt5: !!e, phase: a.phase || 1, status: a.status, pct: sb && (e || (a.balManual != null && a.balManual !== '')) ? Math.round((((e ? +e.bal : +a.balManual) - sb) / sb) * 10000) / 100 : null, trades: tr.length, login: undefined });
+        rows.push({ certs: (a.certs || []).slice(0, 6).map((c) => ({ stage: c.stage, ts: c.ts, img: c.img })), co: a.co, kind: a.kind, size: a.size, start: (a.kind === 'funded' ? a.phaseStart : a.start) || a.start || null, mt5: !!e, seen: e && act ? e.ts || null : null, phase: a.phase || 1, status: a.status, pct: sb && (e || (a.balManual != null && a.balManual !== '')) ? Math.round((((e ? +e.bal : +a.balManual) - sb) / sb) * 10000) / 100 : null, trades: tr.length, login: undefined });
       }
       const pays = ((st && st.payouts) || []).filter((p) => p.status === 'paid');
       for (const p of pays) {
