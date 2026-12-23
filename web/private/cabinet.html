@@ -386,7 +386,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
 @media(min-width:1061px){.kpis{grid-template-columns:repeat(6,auto)}.kpi{padding:9px 13px}.kpi b{font-size:16px}.kpi small{font-size:10px;letter-spacing:.06em;overflow:visible}.hrow{gap:18px}}
 @media(min-width:1061px) and (max-width:1240px){.hrow{grid-template-columns:minmax(0,1fr) auto}.kpis{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:360px){.brand{gap:8px}.brand b{font-size:13px;letter-spacing:.04em}.brand img.lion{height:34px!important}.kpi small{letter-spacing:.02em;font-size:9.5px}.kpi{padding:8px 9px}}
-nav button .keys{display:none!important}
+nav button .keys{display:none!important}.nwm{display:none!important}
 .ctag{gap:6px}.nwb{max-width:1280px;margin-inline:auto}
 .acc .acts .mo{display:inline-flex;flex-direction:row;align-items:center;white-space:nowrap}
 .pcx{font-style:normal;display:block;font-size:13px;font-weight:600;opacity:.85;margin-top:1px}
@@ -403,6 +403,7 @@ nav button .keys{display:none!important}
 @media(max-width:1240px){.mnt td{padding-left:4px!important;padding-right:4px!important}.mnt td:first-child{font-size:11.5px}}
 @media(max-width:640px){
 header{top:var(--ht,0px)}
+.nwb{flex-wrap:wrap;overflow:visible;gap:7px;padding-bottom:10px}.nwb .nl{margin-right:0;white-space:nowrap}.nwb:has(button) .nl{flex:1 0 100%}.nwb button{max-width:100%;white-space:normal;text-align:left;line-height:1.3;border-radius:16px;padding:7px 12px}.nwb button i,.nwb button b{flex:none}.nwb:not(.all) .xh{display:none}.nwb .nwm{display:inline-flex!important;color:var(--mut);font-weight:600}.nwb .nn{white-space:nowrap}
 body:not([data-tab="ov"]) .kpis{display:none}
 .tools{flex-wrap:nowrap!important;justify-content:space-between}.tools .sync{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tools .btn{flex:none}
 .kpi{padding:8px 12px}.kpi b{font-size:15px}
@@ -912,7 +913,7 @@ function todoList(T){
  for(const c of S.companies){const st=coState(c,T);if(st.next&&!L.some(x=>x.a.co===c.id&&x.n.lvl==="gold"))L.push({a:{co:c.id,size:0,name:""},n:{t:st.next,lvl:"info"},co:true})}
  if(!L.length)return'<div class="empty">Срочных действий нет</div>';
  const ic={alarm:"!",hot:"✔",gold:"$","":"•",info:"i"};
- return '<ul class="todo">'+L.slice(0,10).map(x=>`<li class="${x.n.lvl==="alarm"?"alarm":x.n.lvl==="gold"?"gold":x.n.lvl==="info"?"info":""}"><i>${ic[x.n.lvl]}</i><div><b class="nb">${coMk(x.a.co,20)}${esc(x.co?co(x.a.co).name:accName(x.a))}</b><small>${esc(x.n.t)}</small></div></li>`).join("")+"</ul>";
+ return '<ul class="todo">'+L.slice(0,10).map(x=>`<li class="${x.n.lvl==="alarm"?"alarm":x.n.lvl==="gold"?"gold":x.n.lvl==="info"?"info":""}"><i>${ic[x.n.lvl]}</i><div><b class="nb">${coMk(x.a.co,20,x.a)}${esc(x.co?co(x.a.co).name:accName(x.a))}</b><small>${esc(x.n.t)}</small></div></li>`).join("")+"</ul>";
 }
 function vOv(T){
  const A=S.accounts;
@@ -956,7 +957,7 @@ function openCard(){
  const old=accs.filter(a=>{const e=EA.byLogin[String(a.login)];return e&&(e.ver||100)<110});
  const warn=old.length?`<div class="note" style="margin-bottom:10px;color:var(--dn)">Старая версия советника CabinetSync на: ${old.map(a=>esc(accName(a))).join(", ")}. Открытые сделки и ордера не приходят. Скачай CabinetSync_v1_10.mq5 (кнопка «Подключить MT5» вверху), положи в MQL5/Experts, нажми F7 в MetaEditor, сними старый CabinetSync с графика и повесь новый CabinetSync_v1_10 с теми же параметрами.</div>`:"";
  const ords=[];for(const a of accs){const e=EA.byLogin[String(a.login)];if(e)for(const o of (e.orders||[]))ords.push({a,o})}
- const ordT=ords.length?`<h4 style="margin:14px 0 6px">Отложенные ордера · ${ords.length}</h4><div class="tbl"><table><thead><tr><th>Счёт</th><th>Инструмент</th><th>Тип</th><th class="r">Лот</th><th class="r">Цена</th><th class="r">SL</th><th class="r">TP</th></tr></thead><tbody>${ords.map(r=>`<tr><td><span class="ctag" style="--cc:${coCol(r.a.co)}">${coMk(r.a.co,16)}${esc(accName(r.a))}</span></td><td>${esc(r.o.sym)}</td><td class="${/^buy/.test(r.o.kind)?"up":"dn"}">${esc(r.o.kind)}</td><td class="r num">${r.o.lot}</td><td class="r num">${(+r.o.price).toLocaleString("en-US",{maximumFractionDigits:5})}</td><td class="r num dim">${r.o.sl||"-"}</td><td class="r num dim">${r.o.tp||"-"}</td></tr>`).join("")}</tbody></table></div>`:"";
+ const ordT=ords.length?`<h4 style="margin:14px 0 6px">Отложенные ордера · ${ords.length}</h4><div class="tbl"><table><thead><tr><th>Счёт</th><th>Инструмент</th><th>Тип</th><th class="r">Лот</th><th class="r">Цена</th><th class="r">SL</th><th class="r">TP</th></tr></thead><tbody>${ords.map(r=>`<tr><td><span class="ctag" style="--cc:${coCol(r.a.co)}">${coMk(r.a.co,16,r.a)}${esc(accName(r.a))}</span></td><td>${esc(r.o.sym)}</td><td class="${/^buy/.test(r.o.kind)?"up":"dn"}">${esc(r.o.kind)}</td><td class="r num">${r.o.lot}</td><td class="r num">${(+r.o.price).toLocaleString("en-US",{maximumFractionDigits:5})}</td><td class="r num dim">${r.o.sl||"-"}</td><td class="r num dim">${r.o.tp||"-"}</td></tr>`).join("")}</tbody></table></div>`:"";
  const sel=UI.oa&&accs.some(a=>a.id===UI.oa)?UI.oa:"";
  const L=rows.filter(r=>!sel||r.a.id===sel).sort((x,y)=>(y.o.to||0)-(x.o.to||0));
  for(const r of L)tot+=r.net;
@@ -965,7 +966,7 @@ function openCard(){
  const head=`<h3>Открытые сделки<span class="sp"></span>${L.length?`<span class="num ${cls(tot)}">${money(tot,true)}</span>`:""}</h3>`;
  if(!have)return head+'<div class="empty">Нет данных от советника. Подключи MT5 (кнопка вверху) и обнови CabinetSync до новой версии: он начнёт присылать открытые позиции.</div>';
  const fx=v=>v?(+v).toLocaleString("en-US",{maximumFractionDigits:5}):"-";
- return head+warn+chips+(L.length?`<div class="tbl"><table class="opt"><thead><tr><th>Счёт</th><th>Инструмент</th><th></th><th class="r">Лот</th><th class="r">Плавающий</th><th class="r">Вход</th><th class="r">Сейчас</th><th class="r">SL</th><th class="r">TP</th><th>Открыта</th></tr></thead><tbody>${L.map(r=>{const o=r.o;return`<tr${r.fresh?"":' style="opacity:.55"'}><td><span class="ctag" style="--cc:${coCol(r.a.co)}">${coMk(r.a.co,16)}${esc(accName(r.a))}</span></td><td>${esc(o.sym)}</td><td class="${o.side==="buy"?"up":"dn"}">${o.side==="buy"?"▲":"▼"}</td><td class="r num" data-l="Лот">${o.lot}</td><td class="r num o-n ${cls(r.net)}">${money(r.net,true)}</td><td class="r num" data-l="Вход">${fx(o.open)}</td><td class="r num" data-l="Сейчас">${fx(o.cur)}</td><td class="r num dim" data-l="SL">${fx(o.sl)}</td><td class="r num dim" data-l="TP">${fx(o.tp)}</td><td class="num dim">${o.to?dfmt(o.to*1000,true):"-"}</td></tr>`}).join("")}</tbody></table></div><div class="note" style="margin-top:6px">Закрытые сделки - во вкладке «Журнал».</div>`:'<div class="empty">Открытых сделок нет</div>')+ordT;
+ return head+warn+chips+(L.length?`<div class="tbl"><table class="opt"><thead><tr><th>Счёт</th><th>Инструмент</th><th></th><th class="r">Лот</th><th class="r">Плавающий</th><th class="r">Вход</th><th class="r">Сейчас</th><th class="r">SL</th><th class="r">TP</th><th>Открыта</th></tr></thead><tbody>${L.map(r=>{const o=r.o;return`<tr${r.fresh?"":' style="opacity:.55"'}><td><span class="ctag" style="--cc:${coCol(r.a.co)}">${coMk(r.a.co,16,r.a)}${esc(accName(r.a))}</span></td><td>${esc(o.sym)}</td><td class="${o.side==="buy"?"up":"dn"}">${o.side==="buy"?"▲":"▼"}</td><td class="r num" data-l="Лот">${o.lot}</td><td class="r num o-n ${cls(r.net)}">${money(r.net,true)}</td><td class="r num" data-l="Вход">${fx(o.open)}</td><td class="r num" data-l="Сейчас">${fx(o.cur)}</td><td class="r num dim" data-l="SL">${fx(o.sl)}</td><td class="r num dim" data-l="TP">${fx(o.tp)}</td><td class="num dim">${o.to?dfmt(o.to*1000,true):"-"}</td></tr>`}).join("")}</tbody></table></div><div class="note" style="margin-top:6px">Закрытые сделки - во вкладке «Журнал».</div>`:'<div class="empty">Открытых сделок нет</div>')+ordT;
 }
 function goalBar(){const g=S.set.goalCount*S.companies.length;const have=S.accounts.filter(a=>a.kind==="funded"&&a.status==="active"&&+a.size>=S.set.goalSize).length;
  return `<div class="note" style="margin-top:12px">Цель: по ${S.set.goalCount} фандеда ${kfmt(S.set.goalSize)} в каждой компании - ${have} из ${g}</div><div class="slots" style="margin-top:6px">${Array.from({length:g},(_,i)=>`<i class="${i<have?"on":""}"></i>`).join("")}</div>`}
@@ -1303,7 +1304,7 @@ function recoCard(){return topCard()}
 const BRLOGO={tickmill:"tickmill",fxpro:"fxpro"};
 const brLogo=b=>BRLOGO[String(b||"").toLowerCase().replace(/[^a-z]/g,"")]||"";
 const coMk=(id,sz,a)=>id==="personal"||!id?(brLogo(a&&a.broker)?coLg(brLogo(a.broker),sz||20):`<i class="cdot" style="--cc:${coCol(id)}"></i>`):coLg(id,sz||20);
-const coLg=(id,sz)=>{const n=co(id).name||id,ext=id==="cft"?"svg":(id==="fundednext"||id==="blueguardian"||id==="equityedge")?"jpg":"png";return `<span class="lgo" style="--lc:${coCol(id)};width:${sz||30}px;height:${sz||30}px;flex-basis:${sz||30}px;position:relative;overflow:hidden">${esc(n.slice(0,2).toUpperCase())}<img src="/logos/${id}.${ext}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff" onerror="this.remove()"></span>`};
+const coLg=(id,sz)=>{const n=co(id).name||id,ext=id==="cft"?"svg":(id==="fundednext"||id==="blueguardian"||id==="equityedge")?"jpg":"png";return `<span class="lgo" style="--lc:${coCol(id)};width:${sz||30}px;height:${sz||30}px;flex-basis:${sz||30}px;position:relative;overflow:hidden;color:transparent">${esc(n.slice(0,2).toUpperCase())}<img src="/logos/${id}.${ext}" alt="" decoding="sync" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff" onerror="this.parentNode.style.color='';this.remove()"></span>`};
 function initCar(){document.querySelectorAll(".accs").forEach(c=>{if(c.children.length<2||c.nextElementSibling&&c.nextElementSibling.classList.contains("cdots"))return;const d=document.createElement("div");d.className="cdots";d.innerHTML=[...c.children].map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("");c.after(d);const up=()=>{const k=[...c.children];const mid=c.scrollLeft+c.clientWidth/2;let b=0,bd=1e9;k.forEach((x,i)=>{const dd=Math.abs(x.offsetLeft+x.offsetWidth/2-mid);if(dd<bd){bd=dd;b=i}});[...d.children].forEach((x,i)=>x.classList.toggle("on",i===b))};c.addEventListener("scroll",()=>requestAnimationFrame(up),{passive:true})})}
 function rsAnim(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;document.querySelectorAll(".rsv").forEach(e=>{const m=/^(\d+)(%?)$/.exec(e.textContent.trim());if(!m)return;const to=+m[1],sf=m[2],t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/900),v=Math.round(to*(1-Math.pow(1-k,3)));e.textContent=v+sf;if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
 function rsPick(t,id){const e=document.getElementById(id||"rsDet");if(e)e.textContent=t}
@@ -1509,10 +1510,13 @@ let NWS=null;
 function nwToday(){try{return new Intl.DateTimeFormat("sv-SE",{timeZone:TZ}).format(new Date())}catch(e){return""}}
 function nwNow(){try{return new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())}catch(e){return"00:00"}}
 function nwEsc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+let NWALL=false;
 function renderNews(){const el=$("#newsBar");if(!el)return;const N=NWS;
  if(!N||(N.err&&!(N.items||[]).length)||(N.date&&N.date!==nwToday())){el.hidden=true;return}
  const it=N.items||[],now=nwNow();el.hidden=false;
- el.innerHTML='<span class="nl">Красные новости сегодня ('+tzLbl(Date.now())+')</span>'+(it.length?it.map((x,i)=>'<button type="button" data-nw="'+i+'" class="'+(x.t<now?"past":"")+'" title="Подробнее"><i></i><b>'+nwEsc(x.t)+'</b>'+nwEsc(x.cur)+' · '+nwEsc(x.title)+'</button>').join(""):'<span class="nn">нет (USD / EUR / GBP)</span>')}
+ /* телефон: прошедшие и всё после двух ближайших прячем под «ещё» */
+ const nx=it.map((x,i)=>i).filter(i=>it[i].t>=now),vis=new Set((nx.length?nx:it.map((x,i)=>i)).slice(0,2)),hid=it.length-vis.size;el.classList.toggle("all",!!NWALL);
+ el.innerHTML='<span class="nl">Красные новости сегодня ('+tzLbl(Date.now())+')</span>'+(it.length?it.map((x,i)=>'<button type="button" data-nw="'+i+'" class="'+(x.t<now?"past":"")+(vis.has(i)?"":" xh")+'" title="Подробнее"><i></i><b>'+nwEsc(x.t)+'</b>'+nwEsc(x.cur)+' · '+nwEsc(x.title)+'</button>').join("")+(hid?'<button type="button" class="nwm" onclick="NWALL=!NWALL;renderNews()">'+(NWALL?"Свернуть":"Ещё "+hid)+'</button>':""):'<span class="nn">нет (USD / EUR / GBP)</span>')}
 function nwModal(i){const x=NWS&&NWS.items&&NWS.items[i];if(!x)return;const f=nwInfo(x.title);
  modal('<div class="nwm"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h3 style="margin:0 0 4px">'+nwEsc(f[1])+'</h3><div class="note">'+nwEsc(x.t)+' ('+tzLbl(Date.now())+') · '+nwEsc(x.cur)+' · '+nwEsc(x.title)+'</div></div><button class="btn sm" data-act="nwClose">Закрыть</button></div>'
  +'<h4>Что это</h4><div>'+nwEsc(f[2])+'</div><h4>Почему важно</h4><div>'+nwEsc(f[3])+'</div><h4>Как обычно реагирует рынок</h4><div>'+nwEsc(f[4])+'</div>'
