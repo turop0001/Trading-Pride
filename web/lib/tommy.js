@@ -2,7 +2,7 @@
 // Окружение Vercel: ANTHROPIC_API_KEY (необязательно SITE_CHAT_MODEL).
 import { TOMMY_KB } from './tommy_kb';
 
-export const LINKS = { premium: 'https://web.tribute.tg/s/1g2L', basic: 'https://web.tribute.tg/s/1g2v' };
+export const LINKS = { premium: 'https://web.tribute.tg/s/1g2L', basic: 'https://t.me/tribute/app?startapp=s1g2v' };
 
 const MARKS = `Служебные метки (ставь в самом конце ответа отдельной строкой, пользователь их не увидит, только нужные):
 [[PAY_PREMIUM]] когда человек готов оплатить Премиум или ты предлагаешь его оплатить.

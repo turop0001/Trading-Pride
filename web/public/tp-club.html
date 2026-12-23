@@ -560,6 +560,12 @@ html.rvj .rv.in{opacity:1;transform:none}
 .k svg{display:block;width:100%;height:auto}
 .phx{font-size:13px;color:var(--mute);text-align:center;margin-top:12px}
 @media(max-width:860px){.live{grid-template-columns:1fr}.phw{display:none}.lv{gap:16px}.lv .st3{opacity:1;border:1px solid var(--line2);border-radius:22px;padding:22px 20px;background:var(--panel)}.lv .st3::before{display:none}.lv .scr{display:block;margin-top:16px;padding:14px;border-radius:18px;background:#0b0c10;border:1px solid var(--line2)}.lv .scr .k:last-child{margin-bottom:0}}
+/* шаги и телефон: каждому шагу хватает прокрутки, экран меняется сразу */
+@media(min-width:861px){.lv .st3{min-height:46vh;display:flex;flex-direction:column;justify-content:center}
+.lv .st3:last-child{min-height:max(525px,min(675px,calc(100vh - 76px)))}} /* последний шаг высотой с телефон: экран стоит напротив, пока его читают */
+.phb{transition:opacity .22s,transform .3s cubic-bezier(.2,.8,.2,1)}
+.phb.on .k{animation-duration:.32s}.phb.on .k:nth-child(2){animation-delay:.05s}.phb.on .k:nth-child(3){animation-delay:.1s}.phb.on .k:nth-child(4){animation-delay:.15s}.phb.on .k:nth-child(5){animation-delay:.2s}
+.lv .st3{transition-duration:.25s}.lv .st3::before{transition-duration:.35s}
 /* месяцы */
 .mb{display:grid;grid-template-columns:repeat(60,1fr);gap:clamp(1px,.25vw,4px);height:clamp(220px,27vw,320px);position:relative}
 .mb i{position:relative;display:block;cursor:default}
@@ -632,7 +638,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   <div class="wrap nav">
     <a class="brand" href="#hero"><img src="/club/logo.webp" alt="Trading Pride"></a>
     <nav class="menu"><a href="#why">Эмоции</a><a href="#how">Как работает</a><a href="#cabinet">Кабинет</a><a href="#system">Система</a><a href="#history">Результаты</a><a href="#copy">Копитрейдинг</a><a href="#club">Сообщество</a><a href="#team">О нас</a><a href="#plans">Пакеты</a><a href="#faq">Вопросы</a></nav>
-    <a class="btn sm" href="#plans">Выбрать пакет</a>
+    <a class="btn sm" href="#plans">Пакеты и цены</a>
   </div>
 </header>
 
@@ -641,7 +647,7 @@ html.rvj .rv.in{opacity:1;transform:none}
     <span class="eyebrow rv">Закрытый клуб трейдеров</span>
     <h1 class="rv">Торгуй <span class="gold">по системе</span>, а не по настроению</h1>
     <p class="lead rv">Готовые сделки приходят в Telegram: где войти, где стоп и сколько рисковать. Тебе остаётся открыть, а не гадать.</p>
-    <div class="cta rv"><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><a class="btn ghost" href="#plans">Выбрать пакет</a></div>
+    <div class="cta rv"><a class="btn" href="https://t.me/tribute/app?startapp=s1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><a class="btn ghost" href="#plans">Пакеты и цены</a></div>
     <div class="chips rv"><span class="chip"><b>Всё</b> в одном кабинете</span><span class="chip"><b>Сделки</b> без эмоций</span><span class="chip"><b>Риск</b> под контролем</span><span class="chip"><b>Менеджер</b> на связи</span></div>
   </div>
   <div class="hv rv">
@@ -711,7 +717,7 @@ html.rvj .rv.in{opacity:1;transform:none}
   <div class="pn3"><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="jl" pathLength="1" d="M0 38L30 22L52 56L84 30L110 70L140 34L166 78L196 40L222 84L256 48L284 88L318 62L360 90"/></svg><h3>Эмоции</h3><p class="gs">Рынок дал минус, дальше решают нервы.</p><div class="pq on"><button type="button">Закрываешь сделки раньше времени?<i></i></button><div class="bd"><div><p class="a">Страшно отдать прибыль, и ты выходишь раньше плана. Потом цена идёт без тебя.</p><p class="s"><b>В клубе</b>Выход известен до входа. Придёт сообщение, когда переносить стоп и когда закрывать.</p></div></div></div><div class="pq"><button type="button">Ловишь тильт после минуса?<i></i></button><div class="bd"><div><p class="a">Один стоп, и ты уже открываешь «отыгрыш» вне правил.</p><p class="s"><b>В клубе</b>Нет условий, нет сигнала. Отыгрываться просто нечем.</p></div></div></div><div class="pq"><button type="button">Мучает FOMO?<i></i></button><div class="bd"><div><p class="a">Рынок улетел, ты запрыгиваешь на хаях и получаешь разворот.</p><p class="s"><b>В клубе</b>Вход назначен заранее. Не успел, ждёшь следующий: догонять рынок не нужно.</p></div></div></div><div class="pq"><button type="button">Не веришь своим входам?<i></i></button><div class="bd"><div><p class="a">Сомневаешься перед каждой кнопкой. Пока думаешь, цена уходит, а после стопа сомнений ещё больше.</p><p class="s"><b>В клубе</b>За каждой сделкой стоит правило, проверенное на пяти годах истории. Видно и плюсы, и минусы.</p></div></div></div></div><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="lb" x="22" y="66" width="16" height="30" rx="3" opacity="0.45" style="animation-delay:-0.00s"/><rect class="lb" x="55" y="24" width="16" height="72" rx="3" opacity="0.5" style="animation-delay:-1.37s"/><rect class="lb" x="88" y="74" width="16" height="22" rx="3" opacity="0.55" style="animation-delay:-2.74s"/><rect class="lb" x="121" y="12" width="16" height="84" rx="3" opacity="0.6000000000000001" style="animation-delay:-0.91s"/><rect class="lb" x="154" y="56" width="16" height="40" rx="3" opacity="0.65" style="animation-delay:-2.28s"/><rect class="lb" x="187" y="32" width="16" height="64" rx="3" opacity="0.7" style="animation-delay:-0.45s"/><rect class="lb" x="220" y="78" width="16" height="18" rx="3" opacity="0.45" style="animation-delay:-1.82s"/><rect class="lb" x="253" y="16" width="16" height="80" rx="3" opacity="0.5" style="animation-delay:-3.19s"/><rect class="lb" x="286" y="62" width="16" height="34" rx="3" opacity="0.55" style="animation-delay:-1.36s"/><rect class="lb" x="319" y="38" width="16" height="58" rx="3" opacity="0.6000000000000001" style="animation-delay:-2.73s"/></svg><h3>Хаос</h3><p class="gs">Каждый день новые правила и новый лот.</p><div class="pq on"><button type="button">Риск и размер лота на глаз?<i></i></button><div class="bd"><div><p class="a">То слишком много, то слишком мало, а после пары минусов завышаешь, чтобы отыграться. Счёт сгорает не от одной сделки, а от привычки.</p><p class="s"><b>В клубе</b>Риск посчитан заранее и указан в каждом сигнале. Завышать его после минуса незачем.</p></div></div></div><div class="pq"><button type="button">Постоянно меняешь стратегии?<i></i></button><div class="bd"><div><p class="a">Неделя не пошла, и ты уже ищешь новую. Ни одна не успевает сработать.</p><p class="s"><b>В клубе</b>Больше пяти систем под разные фазы рынка. Менять их самому не нужно.</p></div></div></div><div class="pq"><button type="button">Открыл не ту сделку от усталости?<i></i></button><div class="bd"><div><p class="a">Что-то не досмотрел, что-то пропустил на графике, потом удивляешься результату.</p><p class="s"><b>В клубе</b>Систему не клонит в сон: все условия проверяются одинаково каждый раз.</p></div></div></div></div><div class="pg3 rv"><svg class="art" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="180" cy="48" r="38" fill="none" stroke="var(--down)" stroke-width="2.4" opacity=".55"/><path d="M180 14v6M180 76v6M146 48h6M208 48h6" stroke="var(--down)" stroke-width="2" opacity=".6"/><path class="ch h" d="M180 48L180 30"/><path class="ch" d="M180 48L205 48"/></svg><h3>Время</h3><p class="gs">Рынок не ждёт, пока ты освободишься.</p><div class="pq on"><button type="button">Нет времени сидеть у монитора?<i></i></button><div class="bd"><div><p class="a">Работа, семья, дела. А хорошие входы проходят мимо.</p><p class="s"><b>В клубе</b>Сигнал приходит в Telegram. Открыть сделку занимает несколько минут.</p></div></div></div><div class="pq"><button type="button">Журнал некогда вести?<i></i></button><div class="bd"><div><p class="a">Скрины, фильтры, описание. Через неделю бросаешь, и разбирать нечего.</p><p class="s"><b>В клубе</b>Журнал заполняется сам: сделка, скриншоты и результат по каждому счёту.</p></div></div></div></div></div>
   <div class="answer rv">
     <p>Сигналы готовы, риск посчитан заранее. Тебе остаётся спокойно следовать плану.</p>
-    <a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a>
+    <a class="btn" href="https://t.me/tribute/app?startapp=s1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a>
   </div>
   <p class="fine rv">Система снижает число ошибок, но прибыль не гарантирует: убыточные сделки и серии минусов будут.</p>
 </div></section>
@@ -839,7 +845,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
   </div>
   <div class="answer rv" style="margin-top:22px">
     <p style="font:500 clamp(15px,1.5vw,17px)/1.65 var(--f-b);max-width:62ch"><b class="gold">Плюс готовая система масштабирования.</b> Показываем, как выстроить сеть из разных счетов и поэтапно растить аллокацию от $1 млн и выше. Управляешь всей сетью в одном месте, в TP кабинете. Это ориентир системы, а не обещание результата.</p>
-    <a class="btn" href="#plans">Выбрать пакет</a>
+    <a class="btn" href="#plans">Пакеты и цены</a>
   </div>
 </div></section>
 
@@ -907,7 +913,7 @@ fetch('/api/results?public=1').then(function(r){return r.json()}).then(function(
 @media(max-width:860px){.fit{grid-template-columns:1fr}}@media(max-width:520px){.fit li{grid-template-columns:26px 1fr;gap:12px}}
 @media (prefers-reduced-motion:reduce){.sbi .bar i,.sbh .dot{animation:none}}
 </style>
-<div class="wrap"><div class="band rv"><div><b>Всё это работает в одном кабинете</b><span>Персональные лоты, журнал и индикаторы под рукой.</span></div><a class="btn" href="#plans">Выбрать пакет</a></div></div>
+<div class="wrap"><div class="band rv"><div><b>Всё это работает в одном кабинете</b><span>Персональные лоты, журнал и индикаторы под рукой.</span></div><a class="btn" href="#plans">Пакеты и цены</a></div></div>
 
 <section id="tv"><div class="wrap">
   <div class="sechead">
@@ -1029,7 +1035,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
   <p class="fine rv">Тестер MT5, депозит 100 000, каждый год прогнан отдельно, итог года: сумма месяцев, 2026 по 19 декабря. 2025–2026 на реальных тиках, 2024 на 87% реальных, 2022–2023 на смоделированных, поэтому первые два года менее точные. Это не обещание дохода: в реальной торговле результат может быть хуже, возможны убытки.</p>
 </div></section>
 
-<div class="wrap"><div class="band rv"><div><b>Посмотри на сигналы вживую</b><span>7 дней бесплатно, чтобы увидеть всё своими глазами.</span></div><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a></div></div>
+<div class="wrap"><div class="band rv"><div><b>Посмотри на сигналы вживую</b><span>7 дней бесплатно, чтобы увидеть всё своими глазами.</span></div><a class="btn" href="https://t.me/tribute/app?startapp=s1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a></div></div>
 
 <section id="accounts"><div class="wrap">
   <div class="ehd">
@@ -1098,7 +1104,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
   <p class="fine rv">Что именно входит в каждый пакет, смотри ниже.</p>
 </div></section>
 
-<div class="wrap"><div class="band rv"><div><b>Сообщество и сигналы уже ждут тебя</b><span>Выбери пакет и начни с первого сигнала.</span></div><a class="btn" href="#plans">Выбрать пакет</a></div></div>
+<div class="wrap"><div class="band rv"><div><b>Сообщество и сигналы уже ждут тебя</b><span>Выбери пакет и начни с первого сигнала.</span></div><a class="btn" href="#plans">Пакеты и цены</a></div></div>
 
 <section id="team"><div class="wrap">
   <div class="sechead">
@@ -1171,7 +1177,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
         <li>Закрытый канал с общими сигналами</li><li>Процент риска в каждом сигнале</li><li>Разные инструменты и направления</li><li>Помощник 24/7: тариф, оплата, вопросы по сигналам</li><li>Можно доплатить и перейти на Премиум за $149 в месяц</li>
         <li class="no">Персональные лоты под счёт</li><li class="no">Кабинет и торговый журнал</li><li class="no">Автоподключение MT5</li><li class="no">Комьюнити</li>
       </ul>
-      <a class="btn ghost block" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a>
+      <a class="btn ghost block" href="https://t.me/tribute/app?startapp=s1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a>
     </div>
     <div class="plan hot rv">
       <span class="badge">Рекомендуем</span>
@@ -1274,7 +1280,7 @@ if(still){run();return}var io=new IntersectionObserver(function(e){if(e[0].isInt
     <span class="eyebrow">Trading Pride Club</span>
     <h2>Хватит торговать на эмоциях. Пора торговать по <span class="gold">системе</span></h2>
     <p class="lead">Начни с 7 бесплатных дней или спроси менеджера, что подойдёт именно тебе.</p>
-    <div class="cta"><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><a class="btn ghost" data-mgr href="#">Написать менеджеру</a></div>
+    <div class="cta"><a class="btn" href="https://t.me/tribute/app?startapp=s1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><a class="btn ghost" data-mgr href="#">Написать менеджеру</a></div>
   </div>
 </div></section>
 
@@ -1302,7 +1308,7 @@ document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<
 var ly=0;window.addEventListener('scroll',function(){var y=window.scrollY;if(ly-y>260&&y>600&&Date.now()-t0>15000&&matchMedia('(max-width:760px)').matches)open();ly=y},{passive:true});
 document.getElementById('xclose').onclick=close;p.addEventListener('click',function(e){if(e.target===p)close()});document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});})();
 </script>
-<div class="sbar" id="sbar" aria-hidden="true"><a class="btn" href="https://web.tribute.tg/s/1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><button type="button" class="chat" data-mgr aria-label="Написать менеджеру"><img src="/club/manager.jpg" alt=""></button></div>
+<div class="sbar" id="sbar" aria-hidden="true"><a class="btn" href="https://t.me/tribute/app?startapp=s1g2v" target="_blank" rel="noopener">Попробовать 7 дней бесплатно</a><button type="button" class="chat" data-mgr aria-label="Написать менеджеру"><img src="/club/manager.jpg" alt=""></button></div>
 <script>
 (function(){var b=document.getElementById('sbar'),h=document.getElementById('hero'),p=document.getElementById('plans');if(!b||!h)return;var inH=true,inP=false;function up(){var on=!inH;b.classList.toggle('on',on);b.setAttribute('aria-hidden',on?'false':'true');document.body.classList.toggle('sbar-on',on)}
 if(!('IntersectionObserver' in window))return;new IntersectionObserver(function(e){inH=e[0].isIntersecting;up()}).observe(h);if(p)new IntersectionObserver(function(e){inP=e[0].isIntersecting;up()},{threshold:.05}).observe(p)})();
@@ -1453,7 +1459,7 @@ if(!('IntersectionObserver' in window))return;new IntersectionObserver(function(
   var ph=new Image();ph.onload=function(){document.querySelectorAll('[data-av]').forEach(function(e){e.innerHTML='<img src="/club/manager.jpg" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">'})};ph.src='/club/manager.jpg';
   var L=document.getElementById('tpc-l'),P=document.getElementById('tpc'),B=document.getElementById('tpc-b'),F=document.getElementById('tpc-f'),I=document.getElementById('tpc-i'),S=document.getElementById('tpc-s'),ST=document.getElementById('tpc-st');
   var first=document.querySelector('a[data-mgr]'); var TG=(first&&first.getAttribute('href')&&first.getAttribute('href')!=='#')?first.href:'https://t.me/trading_pride';
-  var LK={premium:'https://web.tribute.tg/s/1g2L',basic:'https://web.tribute.tg/s/1g2v'};
+  var LK={premium:'https://web.tribute.tg/s/1g2L',basic:'https://t.me/tribute/app?startapp=s1g2v'};
   var hist=[],busy=false,greeted=false,unread=1;
   function sid(){try{var s=sessionStorage.getItem('tpc_s');if(!s){s=Math.random().toString(36).slice(2,10);sessionStorage.setItem('tpc_s',s)}return s}catch(e){return 'anon'}}
   function ld(){try{var j=JSON.parse(sessionStorage.getItem('tpc_h')||'[]');if(Array.isArray(j))hist=j;if(hist.length&&hist[0].role==='assistant'&&(hist[0].content.indexOf('Я Елена, помогу')>-1||hist[0].content.indexOf('подобрать пакет')>-1)){hist[0].content='Привет! Я Елена из Trading Pride.\nЧем могу помочь?';sv()}}catch(e){}}
@@ -1567,10 +1573,15 @@ all('.pq button').forEach(function(b,i){b.setAttribute('aria-expanded',b.parentN
 /* телефон: экран меняется вместе с шагом */
 var L=$('live'),P=$('phin');if(L&&P){var st=all('.st3',L),sc=st.map(function(s,i){var d=document.createElement('div');d.className='phb'+(i?'':' on');d.innerHTML=s.querySelector('.scr').innerHTML;P.appendChild(d);return d}),cur=0;
  var go=function(n){if(n===cur)return;cur=n;st.forEach(function(s,i){s.classList.toggle('on',i===n)});sc.forEach(function(s,i){s.classList.toggle('on',i===n)})};
- if('IntersectionObserver' in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting)go(st.indexOf(x.target))})},{rootMargin:'-46% 0px -46% 0px'});st.forEach(function(s){io.observe(s)})}}
+ // активен шаг напротив середины телефона: считаем по положению на каждом кадре прокрутки, поэтому шаги не пропускаются
+ var W=P.closest('.phw'),tick=0,calc=function(){tick=0;if(!W.offsetHeight)return;
+  var y=(parseFloat(getComputedStyle(W).top)||0)+W.offsetHeight/2,n=0;
+  st.forEach(function(s,i){if(s.getBoundingClientRect().top<=y+(i>cur?-14:14))n=i});go(n)},
+  ask=function(){if(!tick)tick=requestAnimationFrame(calc)};
+ addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);calc()}
 /* подбор пакета */
 var Q=$('qs');if(Q){
- var B='https://web.tribute.tg/s/1g2v',PR='https://web.tribute.tg/s/1g2L',a={};
+ var B='https://t.me/tribute/app?startapp=s1g2v',PR='https://web.tribute.tg/s/1g2L',a={};
  var S=[['acc','На чём торгуешь?',[['prop','Проп-счёт'],['own','Личный депозит'],['no','Пока ни на чём']]],
   ['time','Сколько участия готов вложить?',[['min','Несколько минут на сигнал'],['zero','Совсем не хочу торговать сам'],['one','Хочу учиться лично с наставником']]],
   ['go','Как хочешь начать?',[['try','Сначала попробовать'],['full','Сразу полный набор']]]];
