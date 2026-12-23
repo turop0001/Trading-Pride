@@ -551,7 +551,7 @@ function iChart(box,J){
  const SES=[["Азия",3,10,"#f5c518"],["Лондон",11,16.42,"#4f86d6"],["Нью-Йорк",16.5,18.5,"#9b59d0"]];
  const ses=t=>{const h=hh(t);for(const s of SES)if(h>=s[1]&&h<s[2])return s;return null};
  const side=J.side==="buy"?1:-1;
- const SY=(()=>{const q=String(J.sys||"");if(/^A\b/.test(q)||q==="A")return{k:"A",tp:4,st:[[2,"→ стоп на вход"],[4,"→ стоп (+2R)"]]};if(/^C\b/.test(q)||q==="C")return{k:"C",tp:2,st:[[1,"→ стоп на вход"],[2,"→ стоп (+1R)"]]};if(/RNG/.test(q))return{k:"RNG",tp:4,st:[[2,"→ стоп на вход"],[4,"→ стоп (+2R)"]]};if(/ORB/.test(q))return{k:"ORB",tp:4,st:[[4,"тейк"]]};if(/GOLD/.test(q))return{k:q.replace(/\s+/g,"")||"GOLD",tp:2,st:[[2,"тейк"]]};return{k:q||"",tp:0,st:[]}})();
+ const SY=(()=>{const q=String(J.sys||"");if(/^A\b/.test(q)||q==="A")return{k:"A",tp:4,st:[[2,"→ стоп на вход"],[4,"→ стоп (+2R)"]]};if(/^C\b/.test(q)||q==="C")return{k:"C",tp:2,st:[[1,"→ стоп на вход"],[2,"→ стоп (+1R)"]]};if(/RNG/.test(q))return{k:"RNG",tp:4,st:[[2,"→ стоп на вход"],[4,"→ стоп (+2R)"]]};if(/ORB/.test(q))return{k:"ORB",tp:4,st:[[4,"тейк"]]};if(q==="SMT")return{k:q,tp:4,st:[[4,"тейк"]]};if(q==="WAVE")return{k:q,tp:3,st:[[3,"тейк"]]};if(/GOLD/.test(q))return{k:q.replace(/\s+/g,"")||"GOLD",tp:2,st:[[2,"тейк"]]};return{k:q||"",tp:0,st:[]}})();
  const Rsl=J.sl&&((J.sl-J.open)*side<0)?Math.abs(J.open-J.sl):0,Rtp=J.tp&&SY.tp?Math.abs(J.tp-J.open)/SY.tp:0;
  const R0=Rsl&&(!Rtp||Math.abs(Rsl-Rtp)/Rtp<.2)?Rsl:(Rtp||Rsl||Math.abs(J.close-J.open)||1);
  const stop0=J.open-side*R0,res=(J.close-J.open)*side/R0,stMoved=J.sl&&Math.abs(J.sl-stop0)>R0*.08&&(J.sl-J.open)*side>-R0*.92;
@@ -796,7 +796,7 @@ function setSync(){/* статус только про связь с MT5; оши
  const e=$("#sync");if(!e)return;const d=e.parentNode.querySelector("i");
  const L=((S&&S.accounts)||[]).filter(a=>a.login).map(a=>EA.byLogin&&EA.byLogin[String(a.login)]).filter(Boolean);
  let t="MT5 не подключён",c="",bg="";
- if(L.length){const ts=Math.max(...L.map(x=>+x.ts||0)),fr=(Date.now()/1000-ts)<600,hm=dfmt(ts*1000,true).slice(-5)+" ("+tzLbl(ts*1000)+")";
+ if(L.length){const ts=Math.max(...L.map(x=>+x.ts||0)),fr=(Date.now()/1000-ts)<900,hm=dfmt(ts*1000,true).slice(-5)+" ("+tzLbl(ts*1000)+")";
   if(fr){t="MT5 активно · "+hm}else{t="MT5 нет связи · последняя "+hm;c="var(--red,#ef4444)";bg=c}}
  e.textContent=t;e.style.color=c;e.style.fontWeight=c?"700":"";if(d)d.style.background=bg}
 setInterval(()=>{try{setSync()}catch(_){}},30000);
@@ -1423,7 +1423,7 @@ function vSe(){const st=S.set;
 /* ============ модальные окна ============ */
 
 /* ---- подключение MT5 ---- */
-const eaFresh=e=>e&&(Date.now()/1000-e.ts)<600;
+const eaFresh=e=>e&&(Date.now()/1000-e.ts)<900;
 function mt5Modal(focusId){
  const url=location.origin+"/api/cabinet?part=ea";
  const list=S.accounts.filter(a=>a.status!=="failed"&&a.status!=="closed"&&a.mode==="ea");
@@ -1754,9 +1754,10 @@ async function boot(){
  if(!KEY||new URLSearchParams(location.search).get("reset")){showLogin();return}
  const ok=await loadMe();if(!ok){clearTok();showLogin();return}
  S=null;await pull();if(!S)return;render();clearInterval(TM);
- let lastPull=Date.now();const tick=async()=>{if(document.hidden)return;lastPull=Date.now();await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()};
- TM=setInterval(tick,300000);
- if(!window.__vis){window.__vis=1;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastPull>300000)tick()})}
+ let lastPull=Date.now();const tick=async()=>{if(Date.now()-lastPull<(document.hidden?290000:110000))return;/* в фоне раз в 5 минут, на экране раз в 2 */lastPull=Date.now();await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()};
+ window.__tick=()=>{if(Date.now()-lastPull>30000){lastPull=0;tick()}};   /* вернулся на вкладку: сразу свежие данные */
+ TM=setInterval(tick,60000);
+ if(!window.__vis){window.__vis=1;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.__tick)window.__tick()})}
 }
 boot();
 /* ---- пульт: слои фона, интерактив ---- */
