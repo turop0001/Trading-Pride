@@ -149,6 +149,27 @@ def events(res, prev_seen, silent, gord=None):
         if d.get('closed'):
             import pult_real as _PR
             ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, _PR.apply_real(sym, d['closed']))))
+    # 24.12.2026: SMT (NAS100) и WAVE (золото) — только Funded
+    sw = res.get('sw') or {}
+    _nw = int(res.get('upd') or time.time())
+    sm = sw.get('smt') or {}
+    if sm.get('ok'):
+        d = sm.get('today') or {}
+        if d.get('arm') and d.get('state') == 'armed' and _nw < d['arm']['t_end']:
+            ev.append((f"S:arm:{d['day']}", N.smt_ready(d['arm'])))
+        for d in sm.get('days') or []:
+            p = d.get('pos') or d.get('closed')
+            if p and p['t'] > _nw - 86400:
+                ev.append((f"S:entry:{d['day']}", N.sw_entry('SMT', 'NAS100', p)))
+                if d.get('closed'):
+                    ev.append((f"S:exit:{d['day']}", N.sw_exit('SMT', 'NAS100', d['closed'])))
+    wv = sw.get('wave') or {}
+    if wv.get('ok'):
+        for p in (wv.get('closed') or []) + ([wv['pos']] if wv.get('pos') else []):
+            if p['t'] > _nw - 7 * 86400:
+                ev.append((f"W:entry:{p['t']}", N.sw_entry('WAVE', 'XAUUSD', p)))
+                if p.get('res'):
+                    ev.append((f"W:exit:{p['t']}", N.sw_exit('WAVE', 'XAUUSD', p)))
     gf = res.get('gf') or {}
     _now2 = int(res.get('upd') or time.time())
     for x in gf.get('trades') or []:
@@ -214,6 +235,10 @@ def _hist(old, res):
     for sym, o in (res.get('orb') or {}).items():
         for c in (o.get('closed') or []):
             add(f"O:{sym}:{c['t']}:{c['t_exit']}", 'O', sym, c)
+    for typ, sym, m in (('S', 'NAS100', 'smt'), ('W', 'XAUUSD', 'wave')):
+        for c in (((res.get('sw') or {}).get(m) or {}).get('closed') or []):
+            if c['t'] >= 1798070400:               # с 24.12.2026: до запуска модулей сделок в журнале нет
+                add(f"{typ}:{c['t']}", typ, sym, c)
     for c in ((res.get('gf') or {}).get('trades') or []):
         if c['status'] == 'closed' and f"F:{c['id']}" not in have:
             have.add(f"F:{c['id']}")
@@ -242,7 +267,7 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
             push(st)
         print('RG: MT5 не отвечает, расчёт пропущен')
         return st
-    res = R.run(feed, now)
+    res = R.run(feed, now, (prev.get('sw') or {}).get('mem'))
     seen = list(prev.get('seen') or [])
     first = 'seen' not in prev
     gap = (not first) and (int(time.time()) - int((prev.get('mt5') or {}).get('ok_at') or prev.get('upd') or 0) > GAP_SILENT_S)
@@ -273,7 +298,7 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
             gord[_a[2]] = {'p': float(_a[3]), 'w': _a[4]}
     st['gord'] = gord
     st['hist'] = _hist(prev.get('hist'), res)
-    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), seen=[k for k in seen[:-KEEP_SEEN] if k.startswith('G:near:')][-12:] + seen[-KEEP_SEEN:],
+    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), sw=res.get('sw'), seen=[k for k in seen[:-KEEP_SEEN] if k.startswith('G:near:')][-12:] + seen[-KEEP_SEEN:],
                    mt5={'online': True, 'ok_at': int(time.time())}))
     print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")
     if do_push:

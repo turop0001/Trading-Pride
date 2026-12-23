@@ -366,7 +366,7 @@ def rng_run(feed, now_ts, funded=False):
     return res
 
 
-def run(feed, now_ts):
+def run(feed, now_ts, sw_mem=None):
     """Состояние RNG и золота для карточек Пульта и уведомлений."""
     try:
         gold = gold_run(feed, now_ts)
@@ -382,7 +382,12 @@ def run(feed, now_ts):
         gf = pult_gf.run(feed, now_ts)
     except Exception as e:
         gf = {'ok': False, 'why': 'ошибка расчёта: ' + str(e)[:80], 'trades': []}
-    return {'gold': gold, 'rng': rng_run(feed, now_ts), 'orb': orb, 'gf': gf, 'upd': now_ts}
+    try:
+        import pult_sw
+        sw = pult_sw.run(feed, now_ts, sw_mem)
+    except Exception as e:
+        sw = {'smt': {'ok': False, 'why': 'ошибка расчёта: ' + str(e)[:80]}, 'wave': {'ok': False}, 'mem': sw_mem}
+    return {'sw': sw, 'gold': gold, 'rng': rng_run(feed, now_ts), 'orb': orb, 'gf': gf, 'upd': now_ts}
 
 
 if __name__ == '__main__':

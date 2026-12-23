@@ -42,7 +42,7 @@ function buildGuard(kind, daily, max) {
   };
 }
 
-const MAGIC = { 770083: 'A', 770082: 'C', 770077: 'C', 771001: 'RNG', 26112602: 'GOLD', 26120501: 'ORB' };
+const MAGIC = { 770083: 'A', 770082: 'C', 770077: 'C', 771001: 'RNG', 26112602: 'GOLD', 26120501: 'ORB', 26122330: 'SMT', 26122320: 'WAVE' };
 const moduleOf = (magic) => MAGIC[Number(magic)] || (Number(magic) === 0 ? 'manual' : 'other');
 
 module.exports = { FIRMS, buildGuard, moduleOf };

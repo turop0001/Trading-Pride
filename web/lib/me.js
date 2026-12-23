@@ -56,8 +56,9 @@ export function sysFromMagic(mg, cm) {
   if (mg >= 26120931 && mg <= 26120935) return 'GOLD5 M' + (mg - 26120930);
   if (mg === 26112602) return 'GOLD';
   if (mg === 26120501) return 'ORB';
+  if (mg === 26122330) return 'SMT'; if (mg === 26122320) return 'WAVE';
   if (mg >= 880700 && mg <= 880799) return 'Другое';
-  if (/^PTAN?2?\b|^PTA2|^PTAN/.test(cm)) return 'A'; if (/^PTC/.test(cm)) return 'C'; if (/^ORB/i.test(cm)) return 'ORB';
+  if (/^PTAN?2?\b|^PTA2|^PTAN/.test(cm)) return 'A'; if (/^PTC/.test(cm)) return 'C'; if (/^ORB/i.test(cm)) return 'ORB'; if (/^NQ-SMT/i.test(cm)) return 'SMT'; if (/^GOLD-WAVE/i.test(cm)) return 'WAVE';
   { const q = cm.match(/^GFVG\s?([1-5])|GOLD\s?5\s?M?([1-5])/i); if (q) return 'GOLD5 M' + (q[1] || q[2]); if (/^GFVG|GOLD\s?5/i.test(cm)) return 'GOLD5'; }
   if (/^GD\b|^GD\d|^GD_/i.test(cm)) return 'GOLD'; if (/RNG/i.test(cm)) return 'RNG'; if (/GRID/i.test(cm)) return 'Другое';
   if (/GOLD|XAU/i.test(cm)) return 'GOLD'; if (/\bC\b|_C|TypeC/i.test(cm)) return 'C'; if (/\bA\b|_A|TypeA/i.test(cm)) return 'A'; return '';
@@ -149,9 +150,9 @@ export async function onEa(login, prev, rec) {
 const GF_BASE = { M1: 0.40, M2: 0.30, M3: 0.75, M4: 0.50, M5: 0.35 };
 const GF_W = { challenge: 2, funded: 1, personal: 3 };
 const RISK = {
-  challenge: { A: 1.5, C: 1.5, RNG: 0.7875, GOLD: 0.375, ORB: 0.2 },
-  funded: { A: 1.575, C: 0.7875, RNG: 0.590625, GOLD: 0.375, ORB: 0.2 },
-  personal: { A: 7.875, C: 7.875, RNG: 2.95312, GOLD: 1.875, ORB: 0 },
+  challenge: { A: 1.5, C: 1.5, RNG: 0.7875, GOLD: 0.375, ORB: 0.2, SMT: 0, WAVE: 0 },
+  funded: { A: 1.575, C: 0.7875, RNG: 0.590625, GOLD: 0.375, ORB: 0.2, SMT: 0.3, WAVE: 0.5 },   // 24.12.2026: SMT и WAVE только на Funded
+  personal: { A: 7.875, C: 7.875, RNG: 2.95312, GOLD: 1.875, ORB: 0, SMT: 0, WAVE: 0 },   // SMT и WAVE включим после тестов MT5
 };
 // dd: просадка баланса от пика % → множитель A/C; rdd: то же для RNG; ser: 3 SL подряд A+C; gf: просадка группы GOLD5 % → множитель;
 // pause/resume: пауза новых A, C, RNG ниже старта на N % и возврат; day/total: дневной и общий стоп; cushion: запас дневного бюджета; news: минуты вокруг красной новости
@@ -162,7 +163,7 @@ const RULES = {
   personal: { dd: [5, 0.6], rdd: [3, 0.6], ser: 0.5, gf: [4, 0.5], pause: 0, day: 0, total: 0, cushion: 0, friday: 0, news: 0 },
 };
 // если расчётный лот меньше 0.01: советник берёт 0.01, пока риск не больше N целей (0 = пропускает вход)
-const MINLOT = { RNG: 2, GOLD: 1.6, ORB: 1.6 };
+const MINLOT = { RNG: 2, GOLD: 1.6, ORB: 1.6, SMT: 1.6, WAVE: 1.6 };
 const LOWVOL = { A: 0.4, RNG: 0.4 };   // спокойный рынок (Reg_A_Low, Reg_RG_Low)
 
 export function riskPct(sys, kind, model, sym) {
@@ -171,6 +172,9 @@ export function riskPct(sys, kind, model, sym) {
   return (t[sys] || 0) * (sys === 'A' && sym === 'USDJPY' ? 1.5 : 1);
 }
 const ALIAS = { US100: 'NAS100', USTEC: 'NAS100', NDX100: 'NAS100', SP500: 'US500', SPX500: 'US500', DJ30: 'US30', DJI30: 'US30', WS30: 'US30', DAX40: 'GER40', DE40: 'GER40', GER30: 'GER40', DAX: 'GER40', FTSE100: 'UK100', GOLD: 'XAUUSD' };
+// 24.12.2026: сообщения SMT и WAVE идут только тем, у кого среди выбранных счетов есть Funded
+export const fundedOnly = (t) => /^[^\n]*(?:^|\s)(?:SMT|WAVE) ·/.test(String(t || ''));
+export const hasFunded = (cfg, data) => pickedAccounts(cfg || {}, lotAccounts(data.state, data.ea, Date.now())).some((s) => s.kind === 'funded');
 export const canonSym = (s) => { const x = String(s || '').toUpperCase().replace(/[.#_-].*$/, ''); return ALIAS[x] || x; };
 // Доллары за 1.0 хода цены на 1 лот: по закрытым сделкам счёта (точно для брокера), иначе оценка.
 const PV_FALLBACK = { XAUUSD: 100, NAS100: 1, US30: 1, US500: 1, GER40: 1.1, UK100: 1.3, EURUSD: 100000, AUDUSD: 100000, GBPUSD: 100000, USDJPY: 640 };
@@ -258,7 +262,7 @@ export function guardLines(s, rec, full) {
   o.push(gfOn ? `🟡 <b>GOLD5: риск ${x(R.gf[1])}</b>, просадка GOLD5 ${n(g.gdd)}\n     Обычный риск, когда GOLD5 отыграет ${money(g.gneed)}` : `🟢 GOLD5: просадка ${n(g.gdd)} из ${R.gf[0]}%, дальше риск ${x(R.gf[1])}`);
   if (R.day) o.push(day ? `⛔️ <b>Дневной стоп −${R.day}%</b>: до завтра не входим` : `🟢 Дневной стоп −${R.day}%: осталось ${money(low - dayAt)}`);
   if (R.total) o.push(stop ? `⛔️ <b>Общий стоп −${R.total}%</b>: торговля остановлена` : `${low - totalAt < s.start * 0.015 ? '🟠' : '🟢'} Общий стоп −${R.total}% (${money(totalAt)}): осталось ${money(low - totalAt)}`);
-  const orb = RISK[kind].ORB ? ', ORB' : '';
+  const orb = (RISK[kind].ORB ? ', ORB' : '') + (RISK[kind].SMT ? ', SMT, WAVE' : '');
   const now = stop || day ? 'ничего' : goal ? 'ничего, цель этапа есть' : (g.pause ? '' : 'A, C, RNG, ') + 'GOLD, GOLD5' + orb;
   return '<b>Правила системы</b>\n' + o.join('\n') + `\n▶️ Сейчас торгуют: <b>${now}</b>`;
 }
@@ -282,7 +286,7 @@ export function planLot(sig, s, rec, now, userMult) {
     if (sig.order && sig.fu_block.length > 1) return { skip: 'filter', why: 'встречный FVG H1 с обеих сторон' };
   }
   const cut = [], mul = (k, w) => { rp *= k; cut.push(`${w} ×${k}`); };
-  if (ac && g.dd >= R.dd[0]) mul(R.dd[1], `просадка от пика ${g.dd.toFixed(1)}%`);
+  if ((ac || sys === 'SMT' || sys === 'WAVE') && g.dd >= R.dd[0]) mul(R.dd[1], `просадка от пика ${g.dd.toFixed(1)}%`);
   if (ac && g.streak >= 3) mul(R.ser, `${g.streak} SL подряд`);
   if (sys === 'RNG' && g.dd >= R.rdd[0]) mul(R.rdd[1], `просадка от пика ${g.dd.toFixed(1)}%`);
   if (sys === 'GOLD5' && g.gdd >= R.gf[0]) mul(R.gf[1], `просадка GOLD5 ${g.gdd.toFixed(1)}%`);
@@ -307,12 +311,13 @@ export async function lotsBlock(sig, cfg, data, opt) {
   const { state, ea } = data || await loadAll(); const now = Date.now(), full = !!(opt && opt.full);
   const sel = pickedAccounts(cfg, lotAccounts(state, ea, now));
   if (!sel.length || !(Math.abs(sig.entry - sig.sl) > 0)) return '';
-  const rows = sel.map((s) => {
+  const rows = sel.filter((s) => !['SMT', 'WAVE'].includes(sig.sys) || s.kind === 'funded').map((s) => {
     const mult = (cfg.mult || {})[s.id] || 1, r = planLot(sig, s, s.login ? ea[s.login] : null, now, mult), n = `• <b>${esc(s.name)}</b> — `;
     if (r.skip) return n + SKIP[r.skip] + (full && r.why ? (r.skip === 'pause' ? ' ' + esc(r.why) : ` (${esc(r.why)})`) : '');
     const notes = [mult !== 1 ? `твой множитель ×${mult}` : '', r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : ''].filter(Boolean);
     return `${n}<b>${r.lot.toFixed(2)}</b> лота · ${r.rp.toFixed(2)}% = ${money(r.risk)}${r.only ? ` · только ${r.only}` : ''}${notes.length ? `\n   <i>${esc(notes.join(' · '))}</i>` : ''}`;
   });
+  if (!rows.length) return '';
   return `\n\n💼 <b>Лоты по твоим счетам</b>\n${rows.join('\n')}`;
 }
 // Текст сигнала для личного бота: без общих процентов и таблицы лотов «10k → …», они заменены лотами по счетам

@@ -526,7 +526,7 @@ function allTrades(){
  return out;
 }
 function sysLbl(s){return s==="GOLD"?"GOLD (120-H3)":s}
-const SYS_ALL=["-","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"];
+const SYS_ALL=["-","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","SMT","WAVE","Другое"];
 /* авто-скрины M5/H1 из архива Пульта (state/history.json: shots по ключу дата_символ_тип) */
 let SHOTMAP=null,shotT=0;
 let TSHOT=null;
@@ -711,9 +711,9 @@ function sysFromMagic(mg,cm){mg=+mg||0;cm=String(cm||"");
  if(mg===771001)return"RNG";
  if(mg>=26120931&&mg<=26120935)return"GOLD5 M"+(mg-26120930);
  if(mg===26112602)return"GOLD";
- if(mg===26120501)return"ORB";
+ if(mg===26120501)return"ORB";if(mg===26122330)return"SMT";if(mg===26122320)return"WAVE";
  if(mg>=880700&&mg<=880799)return"Другое";
- if(/^PTAN?2?\b|^PTA2|^PTAN/.test(cm))return"A";if(/^PTC/.test(cm))return"C";if(/^ORB/i.test(cm))return"ORB";{const q=cm.match(/^GFVG\s?([1-5])|GOLD\s?5\s?M?([1-5])/i);if(q)return"GOLD5 M"+(q[1]||q[2]);if(/^GFVG|GOLD\s?5/i.test(cm))return"GOLD5"}if(/^GD\b|^GD\d|^GD_/i.test(cm))return"GOLD";if(/RNG/i.test(cm))return"RNG";if(/GRID/i.test(cm))return"Другое";
+ if(/^PTAN?2?\b|^PTA2|^PTAN/.test(cm))return"A";if(/^PTC/.test(cm))return"C";if(/^ORB/i.test(cm))return"ORB";if(/^NQ-SMT/i.test(cm))return"SMT";if(/^GOLD-WAVE/i.test(cm))return"WAVE";{const q=cm.match(/^GFVG\s?([1-5])|GOLD\s?5\s?M?([1-5])/i);if(q)return"GOLD5 M"+(q[1]||q[2]);if(/^GFVG|GOLD\s?5/i.test(cm))return"GOLD5"}if(/^GD\b|^GD\d|^GD_/i.test(cm))return"GOLD";if(/RNG/i.test(cm))return"RNG";if(/GRID/i.test(cm))return"Другое";
  if(/GOLD|XAU/i.test(cm))return"GOLD";if(/\bC\b|_C|TypeC/i.test(cm))return"C";if(/\bA\b|_A|TypeA/i.test(cm))return"A";return""}
 
 /* ============ расчёт счёта ============ */
@@ -1574,7 +1574,7 @@ function tradeForm(t,accId){const isNew=!t;const accs=S.accounts.filter(a=>a.sta
  <label>Прибыль, $<input name="profit" type="number" step="0.01" value="${t.profit}" ${ro?"disabled":""}></label>
  <label>Комиссия + своп, $<input name="comm" type="number" step="0.01" value="${(+t.comm||0)+(+t.swap||0)}" ${ro?"disabled":""}></label>
  <label>Закрыта<input name="tc" type="datetime-local" value="${dt(t.tc)}" ${ro?"disabled":""}></label>
- <label>Система<select name="sys">${["","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","Другое"].map(s=>o(s,sysLbl(s)||"-",t.sys||"")).join("")}</select></label>
+ <label>Система<select name="sys">${["","A","C","ORB","GOLD5 M1","GOLD5 M2","GOLD5 M3","GOLD5 M4","GOLD5 M5","GOLD","RNG","SMT","WAVE","Другое"].map(s=>o(s,sysLbl(s)||"-",t.sys||"")).join("")}</select></label>
  </div><label style="margin-top:10px">Заметка<textarea name="note" rows="2">${esc(t.note||"")}</textarea></label>
  <div class="f" style="margin-top:10px"><label>Скрин M5 (ссылка TradingView)<input name="m5" type="url" placeholder="https://www.tradingview.com/x/..." value="${esc(t.m5||"")}"></label><label>Скрин H1 (ссылка TradingView)<input name="h1" type="url" placeholder="https://www.tradingview.com/x/..." value="${esc(t.h1||"")}"></label></div>
  <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" data-act="closeM">Отмена</button><span class="sp" style="flex:1"></span>${!isNew&&!ro?`<button class="btn dn" type="button" data-act="delTrade" data-id="${esc(t.key||t.id)}">Удалить</button>`:""}</div></form>`);

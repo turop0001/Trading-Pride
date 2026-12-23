@@ -209,7 +209,7 @@ _NM = {'GOLD': 'GOLD (120-H3)'}   # 17.12.2026: старое золото в о�
 
 def daily_title_models(sections):
     """Подпись к заголовку отчёта дня по фактически вошедшим моделям: «Тип A · RNG · GOLD»."""
-    return ' · '.join((_NM.get(l, l) if l in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {l}') for l, _ls, _w in sections)
+    return ' · '.join((_NM.get(l, l) if l in ('RNG', 'GOLD', 'GOLD5', 'ORB', 'SMT', 'WAVE') else f'Тип {l}') for l, _ls, _w in sections)
 
 
 def _one_line(l):
@@ -229,12 +229,12 @@ def build_daily_summary(date, sections, total_pct, extra=None):
     traded_main = False
     for label, lines, watch in sections:
         if label == 'C': continue
-        nm = _NM.get(label, label) if label in ('RNG', 'GOLD', 'GOLD5', 'ORB') else f'Тип {label}'
+        nm = _NM.get(label, label) if label in ('RNG', 'GOLD', 'GOLD5', 'ORB', 'SMT', 'WAVE') else f'Тип {label}'
         tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
         if tr:
             out.append(f"{E_HEAD} {nm}")
             out.extend(_one_line(l) for l in tr)
-            if label not in ('ORB', 'GOLD5'): traded_main = True
+            if label not in ('ORB', 'GOLD5', 'SMT', 'WAVE'): traded_main = True
         else:
             out.append(f"{E_HEAD} {nm} — сделок не было")
         if watch:
@@ -357,6 +357,8 @@ def _sig_from_text(text):
     elif any(k in head for k in ('ЗОЛОТО · ВХОД','ЗОЛОТО · цена у уровня','GOLD (120-H3) · ВХОД','GOLD (120-H3) · цена у уровня')): sys_ = 'GOLD'
     elif 'RNG · ВХОД' in head: sys_ = 'RNG'
     elif 'ORB · ВХОД' in head: sys_ = 'ORB'
+    elif 'SMT · ВХОД' in head: sys_ = 'SMT'      # 24.12.2026: только Funded
+    elif 'WAVE · ВХОД' in head: sys_ = 'WAVE'
     elif 'ORB · ОРДЕРА' in head or 'ORB · ордера' in head:
         # 14.12.2026: ордера ORB — личный бот тоже получает лоты по счетам (до срабатывания), расчёт по ширине диапазона
         mb = re.search(r'BUY STOP (-?[\d.]+) · стоп (-?[\d.]+)', text); ms2 = re.search(r'SELL STOP (-?[\d.]+) · стоп (-?[\d.]+)', text)
