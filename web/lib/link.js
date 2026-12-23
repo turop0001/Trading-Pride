@@ -4,6 +4,7 @@ import { readBig } from './gh';
 import { loadUsers, mutate } from './users';
 import { notifyWork, adminTok, tgA } from './work';
 import { summarize } from './me';
+import { notifyUser } from './mgr';
 
 export const SILENT_S = 1800, BR = 'feed', TZ = 'Europe/Riga';
 const rd = async (p) => { const r = await readBig(p, null, BR); return r && r.data; };
@@ -40,6 +41,18 @@ function text(rows, title, line, foot) {
   return title + '\n\n' + Object.entries(by).map(([w, a]) => `👤 ${w}\n` + a.map((r) => '• ' + r.name + ' · ' + line(r)).join('\n')).join('\n\n') + (foot ? '\n\n' + foot : '');
 }
 
+// Участнику в его личный бот «TP | Кабинет»: только про его счета, с тем, что проверить
+async function toUsers(rows, build) {
+  const by = {}; for (const r of rows) if (r.uid !== 'owner') (by[r.uid] = by[r.uid] || []).push(r);
+  if (!Object.keys(by).length) return 0;
+  const { d } = await loadUsers(true);
+  return (await Promise.all(Object.entries(by).map(([uid, a]) => notifyUser(d, uid, build(a)).catch(() => false)))).filter(Boolean).length;
+}
+const since = (x, now) => `с ${now - x.ts > 72000 ? day(x.ts) + ' | ' : ''}${hm(x.ts)} (${tz(x.ts)})`;
+const lostText = (now) => (a) => '⚠️ MT5 не на связи больше 30 минут\n\n' + a.map((x) => `• ${x.name} · ${since(x, now)}`).join('\n')
+  + '\n\nПока связи нет, кабинет не видит новые сделки, а советник на этом счёте может не работать.\n\nПроверь:\n1. Компьютер или VPS включён, интернет есть\n2. MT5 открыт и вошёл в нужный счёт\n3. CabinetSync стоит на графике, «Алготрейдинг» включён\n\nКогда связь вернётся, я напишу.';
+const backText = (a) => '✅ MT5 снова на связи\n\n' + a.map((x) => `• ${x.name} · не было ${dur(x.ts - x.was)}`).join('\n') + '\n\nПроверь открытые позиции и ордера: за это время советник мог пропустить входы.';
+
 export async function checkLinks() {
   const { list, sent } = await links(), now = Math.floor(Date.now() / 1000);
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(new Date()).reduce((o, x) => (o[x.type] = x.value, o), {});
@@ -59,10 +72,13 @@ export async function checkLinks() {
   }, 'users: link');
   if (r.error) return { ok: false, why: r.error };
   let n = 0;
+  let told = 0;
   if (L.length) {
-    const w = await say(text(L, '⚠️ Нет связи с MT5 больше 30 минут', (x) => `с ${now - x.ts > 72000 ? day(x.ts) + ' ' : ''}${hm(x.ts)} (${tz(x.ts)})`, 'Проверить: открыт ли MT5 и стоит ли CabinetSync на графике.'));
-    if (w.ok) n++; else await mutate((d) => { L.forEach((x) => { if (d.link) delete d.link[x.login]; }); return { ok: true }; }, 'users: link retry');   // не доставлено: повторим через 10 минут
+    const w = await say(text(L, '⚠️ Нет связи с MT5 больше 30 минут', (x) => since(x, now), 'Проверить: открыт ли MT5 и стоит ли CabinetSync на графике.'));
+    told = await toUsers(L, lostText(now));
+    if (w.ok) n++; else if (!told) await mutate((d) => { L.forEach((x) => { if (d.link) delete d.link[x.login]; }); return { ok: true }; }, 'users: link retry');   // не доставлено: повторим через 10 минут
   }
   if (B.length && (await say(text(B, '✅ Связь с MT5 восстановлена', (x) => 'не было ' + dur(x.ts - x.was)))).ok) n++;
-  return { ok: true, lost: L.length, back: B.length, sent: n };
+  if (B.length) told += await toUsers(B, backText);
+  return { ok: true, lost: L.length, back: B.length, sent: n, users: told };
 }
