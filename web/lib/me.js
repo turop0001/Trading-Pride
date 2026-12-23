@@ -241,6 +241,14 @@ export function guardLines(s, rec, full) {
   const ddOn = g.dd >= R.dd[0], rOn = g.dd >= R.rdd[0], serOn = g.streak >= 3, gfOn = g.gdd >= R.gf[0];
   if (!full) return stop ? '⛔️ Режим: торговля остановлена' : day ? '⛔️ Режим: пауза до завтра' : goal ? '🎯 Режим: цель этапа есть, новые входы не нужны'
     : g.pause ? '⏸ Режим: часть сигналов на паузе, пока баланс не восстановится' : ddOn || rOn || serOn || gfOn ? '🟡 Режим: риск временно снижен защитой' : '🟢 Режим: обычный';
+  if (full === 'short') {   // строка для списка счетов: только то, что сработало
+    if (stop) return `⛔️ Общий стоп −${R.total}%: торговля остановлена`; if (day) return `⛔️ Дневной стоп −${R.day}%: до завтра не входим`;
+    if (goal) return '🎯 Цель этапа есть, новые входы не нужны';
+    const q = []; if (g.pause) q.push('⏸ A, C, RNG выключены');
+    else { const m = (ddOn ? R.dd[1] : 1) * (serOn ? R.ser : 1); if (m < 1) q.push(`🟡 A и C: риск ×${+m.toFixed(2)}`); if (rOn) q.push(`🟡 RNG: риск ×${R.rdd[1]}`); }
+    if (gfOn) q.push(`🟡 GOLD5: риск ×${R.gf[1]}`);
+    return q.length ? q.join('\n') : '🟢 Ограничений нет, риск обычный';
+  }
   const o = [], up = (v) => `${money(v)} (ещё ${money(Math.max(0, v - s.bal), true)})`, n = (v) => v.toFixed(1) + '%', x = (v) => '×' + v;
   if (R.pause) { const on = s.start * (1 - R.pause / 100), back = s.start * (1 - (R.pause - R.resume) / 100);
     o.push(g.pause ? `⏸ <b>A, C, RNG выключены</b>: баланс опускался ниже ${money(on)} (−${R.pause}%)\n     Вернутся с баланса ${up(back)}` : `🟢 A, C, RNG работают. Выключатся ниже ${money(on)} (−${R.pause}%)`); }

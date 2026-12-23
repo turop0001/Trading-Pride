@@ -24,7 +24,7 @@ const WELCOME = `${HEAD}\n\nПривет! Бот привязан к твоем�
   '🧾 <b>Итоги дня и недели</b> — картинкой и цифрами\n\nВыбери раздел в меню ниже.';
 const GUIDE = `📖 <b>Как пользоваться</b>\n\n` +
   '<b>1. Что приходит само</b>\nСигналы Пульта (A, RNG, GOLD, GOLD5, ORB), результаты закрытых сделок по твоим счетам, предупреждения защиты, отчёты дня и недели. Ничего нажимать не нужно.\n\n' +
-  '<b>2. Меню</b>\n📊 Мои счета — баланс, эквити, результат от старта\n📅 Сегодня — результат дня по каждому счёту\n🗓 Неделя — результат с понедельника\n🛡 Защита — сколько осталось до лимитов и какие правила системы сейчас действуют на счёте\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
+  '<b>2. Меню</b>\n📊 Мои счета — баланс, эквити, результат от старта\n📅 Сегодня — результат дня по каждому счёту\n🗓 Неделя — результат с понедельника\n🛡 Защита — сколько осталось до лимитов и какие правила системы сейчас действуют, подробности по кнопке счёта\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
   '<b>3. Команды</b>\n/menu · /status · /today · /week · /guard · /accounts · /notify · /guide\n\n' +
   '<b>4. Лоты</b>\nВ сигнале входа под текстом идёт блок «Лоты по твоим счетам»: лот = риск системы × баланс счёта / стоп в деньгах. Счета выбираются в меню 💼, а множитель риска (×0.5 … ×2) можно задать каждому счёту. Стоимость пункта берётся из твоих же закрытых сделок по символу, пока их мало — стоит пометка «оценка».\n\n<b>5. Данные счетов</b>\nБаланс и сделки берутся из кабинета: советник CabinetSync на MT5 шлёт их раз в минуту. Если счёта нет в списке, проверь, что у него в кабинете указан логин MT5.\n\n' +
   '<b>6. Важно</b>\nСообщения — это расчёт по правилам системы, не инвестиционная рекомендация. Решения по сделкам принимаешь сам.';
@@ -47,16 +47,17 @@ async function weekText() {
   const tot = L.reduce((a, s) => a + s.week, 0);
   return '🗓 <b>Неделя</b> (с понедельника)\n\n' + L.map((s) => `${s.week >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s.week, true)}</b> (${pct(s.week / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
 }
-async function guardText() {
+// 🛡 Защита: список счетов коротко, по кнопке счёта подробности, «К счетам» возвращает список
+async function guardView(id) {
   const { state, ea } = await loadAll(); const L = lotAccounts(state, ea, Date.now()).filter((s) => !s.nomt5);
-  if (!L.length) return '🛡 Счетов с подключённым MT5 пока нет.';
-  const parts = L.map((s) => {
-    const warn = s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢';
-    return `${warn} <b>${esc(s.name)}</b> · ${s.kindName} · ${money(s.bal)}\n` + (s.prop ? `День (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n` : '') + '\n' + guardLines(s, ea[s.login], true);
-  });
-  let out = '🛡 <b>Защита счетов</b>', k = 0;   // лимит Telegram 4096: режем только целыми счетами, чтобы не порвать разметку
-  for (const p of parts) { if (out.length + p.length > 4000) break; out += (k ? '\n\n━━━━━━━━━━\n\n' : '\n\n') + p; k++; }
-  return k < parts.length ? out + `\n\n<i>Ещё счетов: ${parts.length - k}, смотри в кабинете</i>` : out;
+  if (!L.length) return { text: '🛡 Счетов с подключённым MT5 пока нет.', kb: BACK };
+  const dot = (s) => (s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢');
+  const head = (s) => `${dot(s)} <b>${esc(s.name)}</b> · ${s.kindName} · ${money(s.bal)}`;
+  const s = id && L.find((x) => String(x.id) === id);
+  if (s) return { text: `🛡 <b>Защита счёта</b>\n\n${head(s)}\n` + (s.prop ? `День (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n` : '') + '\n' + guardLines(s, ea[s.login], true) + `\n\n<i>данные ${ago(s.ts)}</i>`,
+    kb: { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: 'g:' + s.id }, { text: '⬅️ К счетам', callback_data: 'm:guard' }]] } };
+  return { text: '🛡 <b>Защита счетов</b>\n\n' + L.map((x) => head(x) + '\n' + guardLines(x, ea[x.login], 'short')).join('\n\n') + '\n\nНажми на счёт, чтобы открыть подробности.',
+    kb: { inline_keyboard: [...L.map((x) => [{ text: `${dot(x)} ${x.name} · подробнее`, callback_data: 'g:' + x.id }]), [{ text: '🔄 Обновить', callback_data: 'm:guard' }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] } };
 }
 const mfmt = (m) => '×' + m;
 async function acctsView(cfg) {
@@ -80,7 +81,7 @@ function notifyView(cfg) {
 
 async function body(cmd) {
   if (cmd === 'status') return statusText(); if (cmd === 'today') return todayText();
-  if (cmd === 'week') return weekText(); if (cmd === 'guard') return guardText(); return '';
+  if (cmd === 'week') return weekText(); return '';
 }
 
 
@@ -127,7 +128,8 @@ async function onMessage(msg) {
   if (cmd === 'guide' || cmd === 'help') return send(chat, GUIDE, { reply_markup: BACK });
   if (cmd === 'accounts') { const v = await acctsView(cfg); return send(chat, v.text, { reply_markup: v.kb }); }
   if (cmd === 'notify') { const v = notifyView(cfg); return send(chat, v.text, { reply_markup: v.kb }); }
-  if (['status', 'today', 'week', 'guard'].includes(cmd)) return send(chat, await body(cmd), { reply_markup: BACK });
+  if (cmd === 'guard') { const v = await guardView(); return send(chat, v.text, { reply_markup: v.kb }); }
+  if (['status', 'today', 'week'].includes(cmd)) return send(chat, await body(cmd), { reply_markup: BACK });
   return send(chat, `${HEAD}\n\nВыбери раздел:`, { reply_markup: MENU(cfg) });
 }
 
@@ -152,6 +154,10 @@ async function onCallback(cb) {
   if (d.startsWith('t:')) {
     const k = d.slice(2); if (!['signals', 'deals', 'guard', 'reports'].includes(k)) return;
     const c = await patchCfg((x) => { x[k] = !x[k]; }); const v = notifyView(c || cfg); return edit(v.text, v.kb);
+  }
+  if (d === 'm:guard' || d.startsWith('g:')) {
+    try { const v = await guardView(d.startsWith('g:') ? d.slice(2) : ''); return edit(v.text, v.kb); }
+    catch (e) { return edit('Не получилось прочитать данные кабинета. Попробуй чуть позже.', BACK); }
   }
   if (d.startsWith('m:')) {
     await edit('⏳ Считаю…', BACK);
