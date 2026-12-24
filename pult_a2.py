@@ -72,7 +72,7 @@ def scan(d, today, off, nowm, fvgs, live_open=None):
     out = dict(boxH=boxH, boxL=boxL, ck=[1], ckf=[], sd=0)
     wi = np.flatnonzero((rdate == today) & (rm >= WIN[0]) & (rm < WIN[1]))
     sd = 0; start = e = None; ext = 0.0; sig = None; sw = None; at = None; lastsw = None; latched = False
-    cor = None; maxsw = 0.0; fvg_now = False; had_fvg = False
+    cor = None; maxsw = 0.0; fvg_now = False; had_fvg = False; brk = None
     for i in wi:
         if sd == 0:
             up = H[i] > boxH; dn = L[i] < boxL
@@ -89,7 +89,7 @@ def scan(d, today, off, nowm, fvgs, live_open=None):
         lastsw = sw
         # 28.10.2026: скип окончательный — как только вынос в ATR ушёл за MAXSW (до 13:00), день пропущен, поздний возврат в коридор входа не даёт
         if sw >= MAXSW and rm[i] + 5 < WIN[1]: latched = True; break
-        maxsw = max(maxsw, sw); fvg_now = False
+        maxsw = max(maxsw, sw); fvg_now = False; brk = None
         if MINSW <= sw < MAXSW and rm[i] + 5 < WIN[1]: cor = (float(sw), int(i))   # последний момент в коридоре — на нём фиксируем вынос
         if sw < MINSW or sw >= MAXSW or rm[i] + 5 >= WIN[1]: continue
         found = False
@@ -98,7 +98,10 @@ def scan(d, today, off, nowm, fvgs, live_open=None):
         for c0 in range(e, max(e - LB, start - 2, 2) - 1, -1):
             g0 = (L[c0] - H[c0 - 2]) if sd == -1 else (L[c0 - 2] - H[c0])
             if g0 >= GAP * at and i > c0: tgt = c0; break
-        fvg_now = tgt is not None; had_fvg = had_fvg or fvg_now
+        fvg_now = tgt is not None; had_fvg = had_fvg or fvg_now; brk = None
+        if tgt is not None:   # 24.12.2026: этот FVG уже закрывали свечой раньше (до коридора ATR) — вход по нему невозможен, правило берёт только первое закрытие
+            lo_ = H[tgt - 2] if sd == -1 else L[tgt - 2]
+            brk = next((j for j in range(tgt + 1, i) if (C[j] < lo_ if sd == -1 else C[j] > lo_)), None)
         for c in ([tgt] if tgt is not None else []):
             if sd == -1: gap = L[c] - H[c - 2]; lo = H[c - 2]
             else: gap = L[c - 2] - H[c]; lo = L[c - 2]
@@ -152,6 +155,7 @@ def scan(d, today, off, nowm, fvgs, live_open=None):
                 out.update(st='skip', short=f'вынос мал ({fz(maxsw)} ATR)', why=f'вынос мал: максимум {fz(maxsw)} ATR', ckf=[3], sw=float(maxsw))
         else:
             out.update(st='prep', fvg_now=fvg_now)
+            if fvg_now and brk is not None: out['fvg_brk'] = hm(brk)
             if cor and not (lastsw is not None and MINSW <= lastsw < MAXSW): out.update(sw=cor[0])
         return out
     out.update(ck=[1, 2, 3, 4], sig=sig, sw=sw)

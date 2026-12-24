@@ -802,13 +802,13 @@ def _analyze_A_s2(sym, d, now_utc, off, prev, h1):
     if r['st'] == 'prep':
         sw_ = r.get('sw'); inb = sw_ is not None and A2.MINSW <= sw_ < A2.MAXSW
         if inb:
-            sub = 'ждём закрытие M5 за FVG' if r.get('fvg_now') else 'нет FVG M5 — ждём появления'
+            sub = f'FVG уже пробит в {r["fvg_brk"]}, ждём новый' if r.get('fvg_brk') else 'ждём закрытие M5 за FVG' if r.get('fvg_now') else 'нет FVG M5 — ждём появления'
         elif sw_ is not None and sw_ >= A2.MAXSW:
             sub = f'вынос {sw_:.2f} ATR больше {A2.MAXSW:g}'.replace('.', ',', 1) if False else f'вынос больше {A2.MAXSW:g} ATR'
         else:
             sub = 'недостаточный вынос — ждём коридор'
         # 03.12.2026: в Telegram перед входом отдельный этап «ждём инверсию FVG» (есть M5 FVG выноса в коридоре) — время подготовиться
-        _tgA = 'ВЫНОС — ждём инверсию FVG' if (inb and r.get('fvg_now')) else None
+        _tgA = 'ВЫНОС — ждём инверсию FVG' if (inb and r.get('fvg_now') and not r.get('fvg_brk')) else None
         return _out(res, 'prep', dirc, f'ВЫНОС ({"лоя" if sd == 1 else "хая"} Азии в {r["sweep_time"]}): {sub}', tg=_tgA)
     if r['st'] == 'wait_entry':
         return _out(res, 'prep', dirc, 'ВЫНОС (инверсия FVG есть, ждём свечу входа)')
