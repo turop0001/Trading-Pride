@@ -9,7 +9,7 @@ import { notifyUser } from './mgr';
 export const SILENT_S = 1800, BR = 'feed', TZ = 'Europe/Riga';
 const rd = async (p) => { const r = await readBig(p, null, BR); return r && r.data; };
 // группа ещё не привязана командой /bind system → сообщение приходит владельцу лично от админ-бота
-async function say(t) {
+export async function say(t) {
   const w = await notifyWork('system', t); if (w.ok) return w;
   if (!adminTok() || !process.env.CP_OWNER_ID) return w;
   try { const r = await tgA('sendMessage', { chat_id: process.env.CP_OWNER_ID, text: t }); return { ok: !!r.ok }; } catch (e) { return { ok: false }; }
@@ -17,6 +17,7 @@ async function say(t) {
 const hm = (ts) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(ts * 1000);
 const day = (ts) => new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, day: '2-digit', month: '2-digit' }).format(ts * 1000);
 const tz = (ts) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(ts * 1000).find((x) => x.type === 'timeZoneName').value.replace('GMT', 'UTC');
+export const clock = (ts) => `${day(ts)} | ${hm(ts)} (${tz(ts)})`;
 export const dur = (s) => { const m = Math.max(0, Math.round(s / 60)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} дн. ${h % 24} ч` : h ? `${h} ч ${m % 60} мин` : `${m} мин`; };
 
 // Все активные счета с логином MT5, от которых хоть раз приходили данные: [{uid, who, login, name, ts}]

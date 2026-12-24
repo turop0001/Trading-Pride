@@ -4,6 +4,7 @@
 //  1) публикует одобренные посты (status=scheduled), чьё время `at` наступило; перед отправкой «занимает» пост (status=publishing с sha) — двойной публикации нет;
 //  2) если сегодня (после 06:30 МСК) нет утреннего или вечернего черновика — запускает channel_posts.yml именно для недостающего, при повторе пишет владельцу.
 import { readJson, writeJson } from './gh';
+import { notifyWork } from './work';
 
 const CP = () => process.env.CP_BOT_TOKEN || '';
 const CHANNEL = () => process.env.CP_CHANNEL || '@trading_pride';
@@ -81,6 +82,7 @@ async function ensureDrafts(data, now) {
   const only = miss.length === (pollDay(now) ? 3 : 2) ? '' : miss[0];   // не хватает всего: полный запуск; иначе по одной рубрике за раз
   const d = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/channel_posts.yml/dispatches`, { method: 'POST', headers: { ...ghh(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: only ? { dry: '0', cat: only } : { dry: '0' } }) });
   if (d.status !== 204) return 'dispatch' + d.status;
+  if (runs.length === 4) await notifyWork('system', '⚠️ Черновики для канала не готовы после ' + runs.length + ' запусков\n\n• не хватает: ' + miss.map((x) => (x === 'news' ? 'утренняя новость' : x === 'poll' ? 'опрос' : 'вечерний пост')).join(', ') + '\n• запустил ещё раз');
   if (runs.length === 1 || runs.length === 4) await alertOwner(data, '⚠️ К 07:30 МСК черновики на сегодня не готовы' + (only ? ' (не хватает: ' + (only === 'news' ? 'утренней новости' : 'вечернего поста') + ')' : '') + '. Запустил подготовку повторно, пришлю через 1–3 минуты.');
   return 'dispatched' + (only ? ':' + only : '');
 }

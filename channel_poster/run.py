@@ -6,7 +6,7 @@
 Чужие тексты не копируются и не переписываются: источники нужны только как список тем и фактов.
 Секреты (GitHub): ANTHROPIC_API_KEY, CP_BOT_TOKEN (или TG_BOT_TOKEN), CP_OWNER_ID (или TG_CHAT_ID).
 CP_DRY=1 — ничего не отправлять, только показать черновики."""
-import os, re, json, html, random, datetime as dt, urllib.request, urllib.error, base64
+import os, re, json, html, random, time, datetime as dt, urllib.request, urllib.error, base64
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CH = json.load(open(os.path.join(HERE, 'sources.json'), encoding='utf-8'))['channels']
@@ -139,6 +139,20 @@ def lessons():
     return out
 
 
+def llm_call(body):
+    """24.12.2026: запрос к модели с повторами: перегрузка (429/5xx), обрыв связи, битый ответ сервера. Остальные ошибки (баланс, нет модели) наружу сразу."""
+    for i, pause in enumerate((5, 20, 45, 0)):
+        try:
+            return json.loads(http('https://api.anthropic.com/v1/messages', json.dumps(body).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120))
+        except urllib.error.HTTPError as e:
+            if not pause or not (e.code == 429 or e.code >= 500): raise
+            print('  модель временно недоступна (%d), повтор через %d с' % (e.code, pause))
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            if not pause: raise
+            print('  нет ответа модели (%s), повтор через %d с' % (repr(e)[:80], pause))
+        time.sleep(pause)
+
+
 def ask_llm(cats, rows, today, extra_add=''):
     extra = lessons() + extra_add
     wd = today.weekday()
@@ -189,7 +203,7 @@ def ask_llm(cats, rows, today, extra_add=''):
     resp = None
     for mdl in [MODEL] + [m for m in FALLBACK_MODELS if m != MODEL]:
         try:
-            resp = json.loads(http('https://api.anthropic.com/v1/messages', json.dumps({'model': mdl, 'max_tokens': 3000, 'messages': [{'role': 'user', 'content': prompt}]}).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120))
+            resp = llm_call({'model': mdl, 'max_tokens': 6000, 'messages': [{'role': 'user', 'content': prompt}]})
             if mdl != MODEL: print('Модель %s не найдена, написал через %s' % (MODEL, mdl))
             break
         except urllib.error.HTTPError as e:
@@ -197,8 +211,12 @@ def ask_llm(cats, rows, today, extra_add=''):
             print('404 для модели', mdl)
     if resp is None: raise urllib.error.HTTPError('https://api.anthropic.com/v1/messages', 404, 'no model', {}, None)
     txt = ''.join(b.get('text', '') for b in resp.get('content', []))
-    j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
-    return j.get('posts', [])
+    try:
+        j = json.loads(txt[txt.find('{'):txt.rfind('}') + 1], strict=False)
+        return [p for p in j.get('posts', []) if isinstance(p, dict)]
+    except (ValueError, AttributeError, TypeError) as e:   # 24.12.2026: ответ без JSON или обрезан: это неудачная попытка, а не падение; gen_posts попробует ещё раз
+        print('  ответ модели не разобран:', repr(e)[:80], '· stop:', resp.get('stop_reason'), '· блоки:', [b.get('type') for b in resp.get('content', [])], '· начало:', repr(txt[:120]))
+        return []
 
 
 BAD = re.compile(r'https?://|t\.me|@\w|гарантир|100\s*%\s*прибыл|купи(те)?\b|продавай|[—–]|не\s+просто|важно отметить|ключев|давайте|друзья|коллеги|в современном|играет важную|обратить внимание|не\s+[^.!?\n]{1,40},\s*а\s|[Ээ]то\s+не\s+[^.!?\n]{1,50}[.!]\s*(Это|Это\s+—)|не\s+[^.!?\n]{1,50}[.!]\s*[А-ЯЁ][а-яё]+\s+(это|просто|единственн)', re.I)
@@ -565,7 +583,7 @@ def llm_text(prompt, max_tokens=900):
     resp = None
     for mdl in [MODEL] + [m for m in FALLBACK_MODELS if m != MODEL]:
         try:
-            resp = json.loads(http('https://api.anthropic.com/v1/messages', json.dumps({'model': mdl, 'max_tokens': max_tokens, 'messages': [{'role': 'user', 'content': prompt}]}).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120)); break
+            resp = llm_call({'model': mdl, 'max_tokens': max_tokens, 'messages': [{'role': 'user', 'content': prompt}]}); break
         except urllib.error.HTTPError as e:
             if e.code != 404: raise
     if resp is None: raise RuntimeError('нет модели')
@@ -742,7 +760,9 @@ def gen_posts(cats, pools, today):
             add += CLUB_FACTS + ('\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ТРЕБОВАНИЯ К ДЛИНЕ ВЫШЕ): 450–800 символов. Первая строка крючок с эмодзи. Дальше короткие строки, на каждую своё эмодзи по смыслу. В конце приглашение.' if c == 'club' else '\nФОРМАТ ЭТОГО ПОСТА (ПЕРЕБИВАЕТ ТРЕБОВАНИЯ К ДЛИНЕ ВЫШЕ): 150–380 символов. 2–3 коротких вопроса про реальную боль трейдеров, потом одна фраза ответа, что у нас это решено. Без списков. Живо, как в личке.')
         got = None; soft = None; why = []
         for att in range(4):
-            r = [p for p in ask_llm([c], rows, today, add)]
+            try: r = ask_llm([c], rows, today, add)
+            except urllib.error.HTTPError: raise
+            except Exception as e: print('  сбой запроса:', repr(e)[:120]); r = []
             if not r: why.append('модель вернула пустой ответ'); print('  попытка %d для %s: пустой ответ' % (att + 1, c)); continue
             cand0 = dict(r[0]); cand0['cat'] = c   # рубрику задаёт план, а не ответ модели (для story модель отвечала smart/motiv и пост терялся)
             if valid_ctx(cand0, recent_all, recent_nn): got = cand0; break
@@ -1160,22 +1180,42 @@ def send_photo(chat, path, caption, kb):
 def gh(method, path, data=None):
     h = {'Authorization': 'Bearer ' + GH, 'Accept': 'application/vnd.github+json'}
     if data is not None: h['Content-Type'] = 'application/json'
-    return json.loads(http('https://api.github.com/repos/%s/%s' % (REPO, path), json.dumps(data).encode() if data is not None else None, h, method))
+    for pause in (3, 10, 25, 0):   # сбои самого GitHub (5xx, обрыв): повторяем
+        try: return json.loads(http('https://api.github.com/repos/%s/%s' % (REPO, path), json.dumps(data).encode() if data is not None else None, h, method))
+        except urllib.error.HTTPError as e:
+            if not pause or e.code < 500: raise
+        except (urllib.error.URLError, OSError, ValueError):
+            if not pause: raise
+        time.sleep(pause)
+
+
+_BASE = {}   # sha -> черновики, какими мы их прочитали (чтобы при конфликте записи перенести только свои изменения)
 
 
 def load_drafts():
     try:
         r = gh('GET', 'contents/%s?ref=%s' % (DRAFTS, BRANCH))
-        return json.loads(base64.b64decode(r['content']).decode()), r['sha']
-    except urllib.error.HTTPError:
+        t = base64.b64decode(r['content']).decode(); _BASE[r['sha']] = t
+        return json.loads(t), r['sha']
+    except urllib.error.HTTPError as e:
+        if e.code != 404: raise   # раньше любой сбой чтения выглядел как «черновиков нет»
         return {}, None
 
 
 def save_drafts(d, sha):
-    keep = dict(sorted(d.items())[-60:])
-    body = {'message': 'channel: черновики', 'branch': BRANCH, 'content': base64.b64encode(json.dumps(keep, ensure_ascii=False, indent=1).encode()).decode()}
-    if sha: body['sha'] = sha
-    gh('PUT', 'contents/' + DRAFTS, body)
+    base = json.loads(_BASE.get(sha) or '{}')
+    for i in range(6):
+        keep = dict(sorted(d.items())[-60:])
+        body = {'message': 'channel: черновики', 'branch': BRANCH, 'content': base64.b64encode(json.dumps(keep, ensure_ascii=False, indent=1).encode()).decode()}
+        if sha: body['sha'] = sha
+        try: gh('PUT', 'contents/' + DRAFTS, body); return
+        except urllib.error.HTTPError as e:
+            if e.code not in (409, 422) or i == 5: raise
+        print('  черновики изменились, пока мы работали: накладываю свои правки на свежую версию')   # 22.12.2026: падало с 409 Conflict
+        time.sleep(1 + 2 * i); new, sha = load_drafts()
+        for k, v in d.items():
+            if v != base.get(k): new[k] = v
+        d = new
 
 
 def tg(method, payload):
@@ -1265,7 +1305,7 @@ def make_shot():
     resp = None
     for mdl in [MODEL] + [m for m in FALLBACK_MODELS if m != MODEL]:
         body['model'] = mdl
-        try: resp = json.loads(http('https://api.anthropic.com/v1/messages', json.dumps(body).encode(), {'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}, 'POST', 120)); break
+        try: resp = llm_call(body); break
         except urllib.error.HTTPError as e:
             if e.code != 404: raise
     if resp is None: raise RuntimeError('нет модели')
