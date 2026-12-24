@@ -150,7 +150,7 @@ export async function onEa(login, prev, rec) {
 const GF_BASE = { M1: 0.40, M2: 0.30, M3: 0.75, M4: 0.50, M5: 0.35 };
 const GF_W = { challenge: 2, funded: 1, personal: 3 };
 const RISK = {
-  challenge: { A: 1.5, C: 1.5, RNG: 0.7875, GOLD: 0.375, ORB: 0.2, SMT: 0, WAVE: 0 },
+  challenge: { A: 1.5, C: 0.75, RNG: 0.7875, GOLD: 0.375, ORB: 0.2, SMT: 0, WAVE: 0 },   // 24.12.2026: C 1,5 → 0,75 (10 окон MT5)
   funded: { A: 1.575, C: 0.7875, RNG: 0.590625, GOLD: 0.375, ORB: 0.2, SMT: 0.3, WAVE: 0.5 },   // 24.12.2026: SMT и WAVE только на Funded
   personal: { A: 7.875, C: 7.875, RNG: 2.95312, GOLD: 1.875, ORB: 0, SMT: 0, WAVE: 0 },   // SMT и WAVE включим после тестов MT5
 };
