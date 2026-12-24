@@ -1127,7 +1127,7 @@ function vSt(T){const L=filtered(T);const s=calcStats(L);const WD=["Вс","Пн"
  <div class="card" data-k="st"><h3>Показатели <span class="note">${L.length} сделок</span></h3>${statBlocks(s)}</div>
  <div class="grid2"><div class="card" data-k="st"><h3>Кривая результата</h3><div id="chEq"></div></div><div class="card" data-k="st"><h3>По месяцам</h3><div id="chMo"></div></div></div>
  ${calCard(L)}
- <div class="grid2"><div class="card" data-k="st"><h3>По счетам</h3>${groupTbl(L,t=>{const a=accById(t.acc);return a?accName(a):"?"},"Счёт")}</div><div class="card" data-k="st"><h3>По инструментам</h3>${groupTbl(L,t=>t.sym,"Инструмент")}</div></div>
+ <div class="grid2"><div class="card" data-k="st"><h3>По счетам</h3>${groupTbl(L,t=>{const a=accById(t.acc);return a?accName(a):"?"},"Счёт")}</div><div class="card" data-k="st"><h3>По инструментам</h3>${groupTbl(L,t=>symG(t.sym),"Инструмент")}</div></div>
  <div class="grid2"><div class="card" data-k="st"><h3>По системам</h3>${groupTbl(L,t=>sysLbl(t.sys||"-"),"Система")}</div><div class="card" data-k="st"><h3>По дням недели</h3>${groupTbl(L,wd,"День")}</div></div>`}
 const MN=["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
 function ctip(h,x,y){let t=document.getElementById("ctip");if(!t){t=document.createElement("div");t.id="ctip";document.body.appendChild(t)}
