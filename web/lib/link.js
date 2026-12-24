@@ -31,10 +31,10 @@ export async function links() {
     const act = new Set(st.accounts.filter((a) => a.login && a.status === 'active').map((a) => String(a.login)));
     for (const s of summarize(st, ea, now)) {
       const r = ea[s.login]; if (!act.has(s.login) || !r || !r.ts || (uid === 'owner' ? r.by : r.by !== uid)) continue;
-      out.push({ uid, who: u.login + (u.name ? ' · ' + u.name : ''), login: s.login, name: s.name, ts: r.ts });
+      out.push({ uid, who: u.login + (u.name ? ' · ' + u.name : ''), login: s.login, name: s.name, kind: s.kind, ts: r.ts });
     }
   }
-  return { list: out, sent: d.link || {} };
+  return { list: out, sent: d.link || {}, ea };
 }
 
 function text(rows, title, line, foot) {
