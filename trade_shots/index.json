@@ -1663,5 +1663,14 @@
 "m5": "trade_shots/540345427_195130655_m5.png",
 "h1": "trade_shots/540345427_195130655_h1.png",
 "json": "trade_shots/540345427_195130655.json"
+},
+"14467392_306464768": {
+"sym": "XAUUSD",
+"sys": "GOLD5 M1",
+"tc": 1798118374,
+"v": 2,
+"m5": "trade_shots/14467392_306464768_m5.png",
+"h1": "trade_shots/14467392_306464768_h1.png",
+"json": "trade_shots/14467392_306464768.json"
 }
 }
