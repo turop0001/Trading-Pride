@@ -1356,6 +1356,7 @@ def main():
         try: CUSTOM = json.load(open(CF, encoding='utf-8'))
         except Exception: CUSTOM = {}
     if CUSTOM and (any(v.get('cid') == CUSTOM.get('id') for v in load_drafts()[0].values()) or (ONLY and MODE != 'urgent')): CUSTOM = {}   # уже отправляли / точечный запуск категории
+    if CUSTOM and re.match(r'20\d{6}-', str(CUSTOM.get('id'))) and CUSTOM['id'][:8] < (today - dt.timedelta(days=2)).strftime('%Y%m%d'): CUSTOM = {}   # 25.12.2026: старый пост не возвращается, когда его черновик уже вытеснен из списка (хранятся 60 последних)
     global REV
     REV = find_revision()
     if REV and REV['cat'] == 'holiday': cats = ['holiday']   # своя причина отклонения: переписываем поздравление с правкой
