@@ -56,6 +56,7 @@ async function publishDue(data, sha, now) {
 // Цель (11.11.2026): каждое утро к 07:00 МСК оба черновика у владельца. Окно проверки с 06:30 МСК (03:30 UTC); не хватает одного из двух — дозаказываем именно его.
 const WEEK = ['diary', 'trade', 'clubq', 'club', 'review', 'humor', 'clubq'];   // пн..вс, как в channel_poster/run.py
 const eveningCat = (now) => WEEK[(now.getUTCDay() + 6) % 7];
+const HOLIDAY = { '2026-12-25': false, '2026-12-31': true };   // дни поздравлений (channel_poster/holiday_posts.json); true = вместо вечерней рубрики
 const pollDay = (now) => [0, 2, 4, 6].includes((now.getUTCDay() + 6) % 7);   // опрос в слоте 14:00 МСК: пн, ср, пт, вс
 async function alertOwner(data, text) {
   const chat = process.env.CP_OWNER_ID || (Object.values(data).find((x) => x.owner_chat) || {}).owner_chat;
@@ -68,9 +69,10 @@ async function ensureDrafts(data, now) {
   const today = now.toISOString().slice(0, 10);
   const mine = Object.values(data).filter((x) => !x.urgent && String(x.ts || '').slice(0, 10) === today);
   const needNews = !mine.some((x) => x.cat === 'news');
-  const needEve = !mine.some((x) => x.cat !== 'news' && x.cat !== 'poll');
+  const needHol = today in HOLIDAY && !mine.some((x) => x.cat === 'holiday');
+  const needEve = !HOLIDAY[today] && !mine.some((x) => x.cat !== 'news' && x.cat !== 'poll' && x.cat !== 'holiday');
   const needPoll = pollDay(now) && !mine.some((x) => x.cat === 'poll');
-  if (!needNews && !needEve && !needPoll) return 'have';
+  if (!needNews && !needEve && !needPoll && !needHol) return 'have';
   const r = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/channel_posts.yml/runs?created=%3E%3D${today}&per_page=20`, { headers: ghh(), cache: 'no-store' });
   if (!r.ok) return 'api' + r.status;
   const runs = (await r.json()).workflow_runs || [];
@@ -78,12 +80,12 @@ async function ensureDrafts(data, now) {
   const last = runs.reduce((m, x) => Math.max(m, new Date(x.updated_at).getTime()), 0);
   if (last && now.getTime() - last < 8 * 60e3) return 'wait';                                          // дать данным подтянуться после завершённого запуска
   if (runs.length >= 8) return 'limit';                                                                // не больше 6 запусков в сутки
-  const miss = [needNews && 'news', needPoll && 'poll', needEve && eveningCat(now)].filter(Boolean);
-  const only = miss.length === (pollDay(now) ? 3 : 2) ? '' : miss[0];   // не хватает всего: полный запуск; иначе по одной рубрике за раз
+  const miss = [needNews && 'news', needPoll && 'poll', needEve && eveningCat(now), needHol && 'holiday'].filter(Boolean);
+  const only = miss.length === 1 + (pollDay(now) ? 1 : 0) + (HOLIDAY[today] ? 0 : 1) + (today in HOLIDAY ? 1 : 0) ? '' : miss[0];   // не хватает всего: полный запуск; иначе по одной рубрике за раз
   const d = await fetch(`https://api.github.com/repos/${repo()}/actions/workflows/channel_posts.yml/dispatches`, { method: 'POST', headers: { ...ghh(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: only ? { dry: '0', cat: only } : { dry: '0' } }) });
   if (d.status !== 204) return 'dispatch' + d.status;
-  if (runs.length === 4) await notifyWork('system', '⚠️ Черновики для канала не готовы после ' + runs.length + ' запусков\n\n• не хватает: ' + miss.map((x) => (x === 'news' ? 'утренняя новость' : x === 'poll' ? 'опрос' : 'вечерний пост')).join(', ') + '\n• запустил ещё раз');
-  if (runs.length === 1 || runs.length === 4) await alertOwner(data, '⚠️ К 07:30 МСК черновики на сегодня не готовы' + (only ? ' (не хватает: ' + (only === 'news' ? 'утренней новости' : 'вечернего поста') + ')' : '') + '. Запустил подготовку повторно, пришлю через 1–3 минуты.');
+  if (runs.length === 4) await notifyWork('system', '⚠️ Черновики для канала не готовы после ' + runs.length + ' запусков\n\n• не хватает: ' + miss.map((x) => (x === 'news' ? 'утренняя новость' : x === 'poll' ? 'опрос' : x === 'holiday' ? 'поздравление' : 'вечерний пост')).join(', ') + '\n• запустил ещё раз');
+  if (runs.length === 1 || runs.length === 4) await alertOwner(data, '⚠️ К 07:30 МСК черновики на сегодня не готовы' + (only ? ' (не хватает: ' + (only === 'news' ? 'утренней новости' : only === 'holiday' ? 'поздравления' : 'вечернего поста') + ')' : '') + '. Запустил подготовку повторно, пришлю через 1–3 минуты.');
   return 'dispatched' + (only ? ':' + only : '');
 }
 

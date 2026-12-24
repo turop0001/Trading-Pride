@@ -48,7 +48,11 @@ const MK = { photo: ['sendPhoto', 'photo'], video: ['sendVideo', 'video'], anima
 const REASONS = { none: 'Без причины', ai: 'Звучит как ИИ', facts: 'Неточные факты', topic: 'Не по теме', long: 'Слишком длинно', pic: '🖼 Другая картинка' };   // pic не отклоняет пост: меняется только медиа (см. swapPic)
 // Слоты публикации по МСК: 10:00 и 19:00 (UTC 07:00 и 16:00). Берём ближайший свободный.
 const SLOTS_UTC = [7, 16];
-function nextSlot(data, cat) {
+function nextSlot(data, cat, d) {
+  if (cat === 'holiday') {   // 25.12.2026: поздравление выходит только в свой день: в назначенный час, а если он прошёл, сразу
+    const t = new Date(); t.setUTCHours((d && d.slot_h) || 16, 0, 0, 0);
+    return new Date(Math.max(t.getTime(), Date.now() + 60000)).toISOString();
+  }
   const hours = cat === 'news' ? [7] : (cat === 'poll' || cat === 'review') ? [11] : cat === 'bigtrade' ? [12] : [16];   // новости — утренний слот 10:00 МСК, остальное — вечерний 19:00 МСК
   const taken = new Set(Object.values(data || {}).filter((x) => x.status === 'scheduled' && x.at).map((x) => x.at));
   const now = Date.now() + 10 * 60000;
@@ -64,8 +68,8 @@ function slotLabel(iso) {
   const day = f(iso, {}) === f(Date.now(), {}) ? 'сегодня' : f(iso, {}) === f(Date.now() + 864e5, {}) ? 'завтра' : f(iso, { day: 'numeric', month: 'long' });
   return day + ' в ' + new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' }) + ' МСК';
 }
-const slotTag = (cat) => (cat === 'news' ? ' · утро 10:00' : (cat === 'poll' || cat === 'review') ? ' · день 14:00' : cat === 'bigtrade' ? ' · день 15:00' : (cat === 'humor' && new Date(Date.now() + 3 * 36e5).getUTCDay() === 6) ? ' · вечер 18:00' : ' · вечер 19:00');
-const draftKb = (id, d) => ({ inline_keyboard: [[{ text: '✅ Опубликовать' + slotTag(d && d.cat), callback_data: 'ap:' + id }], (d && d.poll ? [] : [{ text: '🖼 Другая картинка', callback_data: 'pc:' + id }]).concat([{ text: '❌ Отклонить', callback_data: 'rj:' + id }])] });
+const slotTag = (cat, d) => (cat === 'holiday' ? ` · ${((d && d.slot_h) || 16) + 3}:00` : cat === 'news' ? ' · утро 10:00' : (cat === 'poll' || cat === 'review') ? ' · день 14:00' : cat === 'bigtrade' ? ' · день 15:00' : (cat === 'humor' && new Date(Date.now() + 3 * 36e5).getUTCDay() === 6) ? ' · вечер 18:00' : ' · вечер 19:00');
+const draftKb = (id, d) => ({ inline_keyboard: [[{ text: '✅ Опубликовать' + slotTag(d && d.cat, d), callback_data: 'ap:' + id }], (d && d.poll ? [] : [{ text: '🖼 Другая картинка', callback_data: 'pc:' + id }]).concat([{ text: '❌ Отклонить', callback_data: 'rj:' + id }])] });
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const htmlText = (t) => { const i = t.indexOf('\n'); return i < 0 ? '<b>' + esc(t) + '</b>' : '<b>' + esc(t.slice(0, i)) + '</b>' + esc(t.slice(i)); };
 async function send(chat, text, kb, mid) {   // mid: правим то же сообщение (разделы меню сворачиваются, а не копятся); если не вышло (например, это фото), шлём новое
@@ -221,7 +225,7 @@ export default async function handler(req, res) {
       await toast('↩️ Снял с очереди'); return res.status(200).send('ok');
     }
     if (act === 'ap') {
-      const at = nextSlot(data, d.cat);
+      const at = nextSlot(data, d.cat, d);
       d.status = 'scheduled'; d.at = at; d.owner_chat = cb.message.chat.id; d.owner_mid = cb.message.message_id;
       await edit('🕒 Выйдет ' + slotLabel(at), [{ text: '▶️ Сейчас', callback_data: 'pn:' + id }, { text: '↩️ Снять', callback_data: 'us:' + id }]);
       await writeJson('channel/drafts.json', data, sha, 'channel: ' + id + ' запланирован', 'channel', true).catch(() => {});

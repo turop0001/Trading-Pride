@@ -31,6 +31,7 @@ CATS = {'news': 'ХАЙПОВАЯ НОВОСТЬ про рынки/трейди�
         'story': 'ИСТОРИЯ или РАЗБОР: короткий жизненный случай из трейдинга/рынка (типичная ошибка новичка, как сработал или не сработал приём, момент из истории рынка), в конце вопрос к читателям',
         'trade': 'РАЗБОР СДЕЛКИ: почему был вход (тезисы без цифр), по данным блока ДАННЫЕ СДЕЛКИ',
         'poll': 'ОПРОС',
+        'holiday': 'ПОЗДРАВЛЕНИЕ С ПРАЗДНИКОМ',
         'stats': 'СТАТИСТИКА КЛУБА: короткий пост про реальные цифры участников клуба по блоку ДАННЫЕ КЛУБА (только они, ничего не выдумывай)',
         'club': 'КЛУБ TRADING PRIDE: большой пост про наш закрытый клуб по данным блока ФАКТЫ ПРО КЛУБ',
         'clubq': 'КЛУБ, КОРОТКО: вброс с вопросами про частые проблемы трейдеров и ответом, что у нас это решено, по блоку ФАКТЫ ПРО КЛУБ'}
@@ -110,6 +111,13 @@ def club_stats():
 def club_stats_ok():
     r = club_stats()
     return bool(r) and int(r.get('participants') or 0) >= STATS_MIN
+
+
+def holiday_post(today):
+    """25.12.2026: готовое поздравление на сегодня из holiday_posts.json (текст и картинка написаны заранее, без ИИ) или None."""
+    try: h = json.load(open(os.path.join(HERE, 'holiday_posts.json'), encoding='utf-8')).get(today.isoformat())
+    except Exception as e: print('! holiday_posts.json:', str(e)[:100]); return None
+    return h and {'cat': 'holiday', 'text': h['text'], 'card': {'title': h.get('title', ''), 'sub': ''}, 'media': {'type': 'photo', 'query': 'new year fireworks city' if today.day == 31 else 'christmas tree lights'}, 'png': h['png'], 'slot_h': h['slot_h'], 'replace_evening': bool(h.get('replace_evening'))}
 
 
 def plan(today):
@@ -423,6 +431,8 @@ POLL_DAYS = (0, 2, 4, 6)    # пн, ср, пт, вс: опрос в дневно
 
 
 def slot_tag(c):
+    if c == 'holiday':
+        h = holiday_post(dt.datetime.now(dt.timezone.utc).date()); return ' · %d:00' % (h['slot_h'] + 3) if h else ''
     if c == 'humor' and (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).weekday() == 5: return ' · вечер 18:00'   # суббота: юмор в 18:00 МСК
     return ' · утро 10:00' if c == 'news' else (' · день 14:00' if c in ('poll', 'review') else (' · день 15:00' if c == 'bigtrade' else ' · вечер 19:00'))
 
@@ -1335,7 +1345,10 @@ def main():
         dd, _ = load_drafts()   # запоздавший запуск по расписанию (или после будильника /api/chtick): сегодняшние черновики уже есть — не дублировать
         if any(not v.get('urgent') and v.get('ts', '')[:10] == today.isoformat() for v in dd.values()): print('Черновики за сегодня уже есть'); return
     print('Читаю каналы:'); pools = collect()
-    cats = plan(today); print('План:', cats, '· сырья по рубрикам:', {k: len(v) for k, v in pools.items()})
+    cats = plan(today); HP = None if MODE == 'urgent' or (ONLY and ONLY != 'holiday') else holiday_post(today)
+    if HP: cats = [c for c in cats if c != 'holiday' and (not HP['replace_evening'] or c in ('news', 'poll'))]   # поздравление занимает вечерний слот вместо рубрики дня
+    elif ONLY == 'holiday': print('Поздравления на сегодня нет'); return
+    print('План:', cats, '· сырья по рубрикам:', {k: len(v) for k, v in pools.items()})
     posts = []; ask_ok = True
     CF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom_post.json')
     CUSTOM = {}
@@ -1345,8 +1358,9 @@ def main():
     if CUSTOM and (any(v.get('cid') == CUSTOM.get('id') for v in load_drafts()[0].values()) or (ONLY and MODE != 'urgent')): CUSTOM = {}   # уже отправляли / точечный запуск категории
     global REV
     REV = find_revision()
+    if REV and REV['cat'] == 'holiday': cats = ['holiday']   # своя причина отклонения: переписываем поздравление с правкой
     if REV: print('Правка отклонённого черновика', REV['id'], '·', REV['reason'])
-    if API_KEY and not CUSTOM:
+    if API_KEY and not CUSTOM and cats:
         try:
             posts = gen_posts(cats, pools, today)
         except urllib.error.HTTPError as e:
@@ -1367,6 +1381,10 @@ def main():
         print('НЕТ ANTHROPIC_API_KEY — черновики не сгенерированы')
     if CUSTOM:
         posts = [{'cat': CUSTOM.get('cat', 'news'), 'text': CUSTOM['text'], 'card': {'title': CUSTOM.get('title', 'Срочно'), 'sub': ''}, 'media': {'type': 'photo', 'query': CUSTOM.get('query', 'stock market crash red')}, 'png': CUSTOM.get('png', '')}]   # png: готовая карточка рядом с run.py (19.12.2026)
+    if HP and not any(v.get('cat') == 'holiday' and v.get('ts', '')[:10] == today.isoformat() and (v.get('status') != 'rejected' or not v.get('replaced')) for v in load_drafts()[0].values()):
+        rv = next((p for p in posts if p['cat'] == 'holiday'), None)
+        if rv: rv.update(png=HP['png'], slot_h=HP['slot_h'])
+        else: posts.append(HP)
     if not CUSTOM and not ONLY and MODE != 'urgent' and API_KEY:
         try:
             bt = big_trades(load_drafts()[0])
@@ -1389,9 +1407,10 @@ def main():
     if MODE == 'urgent' and not CUSTOM and any(v.get('urgent') and v.get('ts', '')[:10] == today.isoformat() for v in drafts.values()): print('Срочная за сегодня уже была'); return
     used = used_media(drafts)
     for i, p in enumerate(posts):
-        did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '3' if p['cat'] == 'poll' else '2'))
+        did = '%s-%s' % (today.strftime('%Y%m%d'), (CUSTOM['id'].split('-')[-1] if CUSTOM else 'u%d' % (i + 1)) if MODE == 'urgent' else ('1' if p['cat'] == 'news' else '3' if p['cat'] == 'poll' else '4' if p['cat'] == 'holiday' else '2'))
         if did in drafts: did += 'r' + dt.datetime.now(dt.timezone.utc).strftime('%H%M')   # повторный запуск за день: новый id, чтобы кнопки старых сообщений не подхватили чужой текст
         drafts[did] = {'cat': p['cat'], 'text': p['text'], 'status': 'pending', 'urgent': MODE == 'urgent', 'ts': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
+        if 'slot_h' in p: drafts[did]['slot_h'] = p['slot_h']
         if CUSTOM and CUSTOM.get('id'): drafts[did]['cid'] = CUSTOM['id']
         if p.get('rev_of') in drafts: drafts[p['rev_of']]['revised'] = True
         kb = {'inline_keyboard': [[{'text': '✅ Опубликовать' + slot_tag(p['cat']), 'callback_data': 'ap:' + did}], [{'text': '🖼 Другая картинка', 'callback_data': 'pc:' + did}, {'text': '❌ Отклонить', 'callback_data': 'rj:' + did}]]}
