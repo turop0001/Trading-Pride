@@ -22,10 +22,10 @@ export async function sendCode(chatId, code) {
 }
 
 // Личное сообщение участнику, если он привязал Telegram в кабинете.
-export async function notifyUser(d, uid, text) {
+export async function notifyUser(d, uid, text, extra) {
   const u = d.users && d.users[uid]; if (!u || !u.tgchat) return false;
   try {
-    if (u.kbot) { const k = await tgK('sendMessage', { chat_id: u.tgchat, text, disable_web_page_preview: true }); if (k.ok) return true; }
-    const r = await tgM('sendMessage', { chat_id: u.tgchat, text, disable_web_page_preview: true }); return !!r.ok;
+    if (u.kbot) { const k = await tgK('sendMessage', { chat_id: u.tgchat, text, disable_web_page_preview: true, ...(extra || {}) }); if (k.ok) return true; }
+    const r = await tgM('sendMessage', { chat_id: u.tgchat, text, disable_web_page_preview: true, ...(extra || {}) }); return !!r.ok;
   } catch (e) { return false; }
 }

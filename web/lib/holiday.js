@@ -2,15 +2,15 @@
 // Зачем: советник закрывает сделки в 22:55, а в короткий день рынок закрывается раньше, и сделка висит до следующего торгового дня.
 // Вызывается из /api/linkwatch (Vercel Cron, раз в 10 минут). Время в таблице серверное (Нью-Йорк + 7 ч). Память: users.json, d.hol = { ключ: когда отправлено }.
 import { loadUsers, mutate } from './users';
-import { loadCfg, send, esc, money, sysFromMagic } from './me';
+import { loadCfg, send, esc, sysFromMagic } from './me';
 import { links, clock, say } from './link';
 import { notifyUser } from './mgr';
 
 const G = {
-  us: { n: 'NAS100, US500, US30', re: /^(US100|USTEC|NAS|NDX|US500|SPX|SP500|US30|DJ|WS30|US2000)/ },
-  au: { n: 'Золото', re: /^(XAU|XAG|GOLD|SILVER)/ },
-  uk: { n: 'UK100', re: /^(UK100|FTSE)/ },
-  de: { n: 'GER40', re: /^(GER|DE40|DE30|DAX)/ },
+  us: { i: '🇺🇸', n: 'NAS100 · US500 · US30', re: /^(US100|USTEC|NAS|NDX|US500|SPX|SP500|US30|DJ|WS30|US2000)/ },
+  au: { i: '🥇', n: 'Золото', re: /^(XAU|XAG|GOLD|SILVER)/ },
+  uk: { i: '🇬🇧', n: 'UK100', re: /^(UK100|FTSE)/ },
+  de: { i: '🇩🇪', n: 'GER40', re: /^(GER|DE40|DE30|DAX)/ },
 };
 const ALL = 'all';   // рынок закрыт полностью
 // early: раннее закрытие; closed: инструмент закрыт весь день; ftmo: время взято из расписания FTMO, иначе по прошлым годам (≈)
@@ -55,22 +55,25 @@ export function closes(day) {
   for (const x of out) { x.act = x.t - 5 * M; x.from = Math.floor((x.act - 10 * M) / (10 * M)) * 10 * M; }
   return out.sort((a, b) => a.t - b.t);
 }
-const names = (g) => g.map((k) => G[k].n).join(', ');
 
+const lab = (g) => g.map((k) => G[k].i + ' ' + G[k].n).join('\n');
+const usd = (v) => (v < 0 ? '−' : '+') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Тексты в HTML (жирный шрифт), короткие и со значками (24.12.2026)
 export function dayText(day) {
-  const h = DAYS[day], c = closes(day), nx = nextOpen(day), tomorrow = add(day, 1), L = [];
-  if (!c.length && !(h && Array.isArray(h.closed))) return '';
-  const ea = c.filter((x) => !x.hold), z = zone(c.length ? c[0].t : at(day, '12:00')), q = h && h.ftmo ? '' : '≈ ';
-  L.push(`🗓 ${ea.length ? 'Короткий торговый день' : c.length ? 'Завтра рынок закрыт' : 'Праздничный день'} · ${dm(day)}`);
-  if (ea.length || (h && Array.isArray(h.closed))) L.push('');
-  if (ea.length) L.push(`Сегодня рынок закрывается раньше (${z}):`);
-  for (const x of ea) L.push(`• ${names(x.g)}: ${q}${tm(x.t)}`);
-  if (h && Array.isArray(h.closed)) L.push(`• ${names(h.closed)}: закрыт весь день`);
-  if (!wknd(tomorrow) && shut(tomorrow)) L.push('', `Завтра, ${dm(tomorrow)}, торгов нет. Рынок откроется ${dm(nx)}.`);
-  if (ea.length) L.push('', 'Советник может не успеть закрыть сделки. Если сделка ещё открыта, закрой её вручную, отложенные ордера удали:', ...ea.map((x) => `• ${names(x.g)}: до ${tm(x.act)}`), '', 'Перед закрытием напомню, если у тебя останутся сделки или ордера.');
-  else if (c.length) L.push('', `Не оставляй сделки и ордера на праздник: проверь счета до ${tm(c[0].act)}. Перед этим напомню.`);
-  if (ea.length) L.push('', h.ftmo ? 'Время указано для FTMO. У других брокеров оно может отличаться, проверь в MT5.' : 'Время примерное, по прошлым годам. Точное проверь у своего брокера.');
-  return L.join('\n');
+  const h = DAYS[day], c = closes(day), nx = nextOpen(day), tomorrow = add(day, 1), off = h && Array.isArray(h.closed) ? h.closed : [], L = [];
+  if (!c.length && !off.length) return '';
+  const ea = c.filter((x) => !x.hold), q = h && h.ftmo ? '' : '≈ ', gone = !wknd(tomorrow) && shut(tomorrow) ? `📅 ${dm(tomorrow)} торгов нет, откроемся ${dm(nx)}` : '';
+  L.push(`🎄 <b>${ea.length ? 'Короткий день' : c.length ? 'Завтра праздник' : 'Праздничный день'} · ${dm(day)}</b>`, '');
+  if (ea.length) L.push(`⏰ <b>Закрой сделки и ордера до (${zone(ea[0].t)}):</b>`, ...ea.flatMap((x) => x.g.map((k) => `${G[k].i} ${G[k].n} — <b>${q}${tm(x.act)}</b>`)), '');
+  for (const k of off) L.push(`⛔️ ${G[k].n} сегодня закрыт`);
+  if (gone) L.push(gone);
+  if (!c.length) L.push('✅ Остальные рынки работают');
+  else {
+    if (!ea.length) L.push(`⏰ Проверь сделки и ордера до <b>${tm(c[0].act)}</b> (${zone(c[0].t)})`);
+    L.push('', '🔔 Перед закрытием напомню');
+    if (ea.length) L.push(h.ftmo ? 'ℹ️ Время FTMO, у других брокеров проверь в MT5' : 'ℹ️ Время примерное, точное проверь у брокера');
+  }
+  return L.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
 // Что осталось на счёте к этому закрытию
@@ -80,17 +83,19 @@ export function left(rec, x, kind) {
   const skip = (t) => (x.hold && /^(ORB|GOLD5|SMT)/.test(y(t))) || (kind === 'personal' && /^(GOLD|WAVE)$/.test(y(t)));   // закроются сами в 22:55 / на личном держим
   return { open: (rec.open || []).filter((t) => hit(t) && !skip(t)), orders: (rec.orders || []).filter((t) => hit(t) && !skip(t)) };
 }
+const mins = (n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'минута' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'минуты' : 'минут');
 export function remText(rows, x, day, now) {
-  const min = Math.max(1, Math.round((x.act - now) / M)), L = [`⏰ ${x.hold ? 'Завтра рынок закрыт' : 'Рынок скоро закроется'}: осталось ${min} мин`, ''];
-  if (!x.hold) L.push(`${names(x.g)}: закрытие в ${tm(x.t)} (${zone(x.t)})`, '');
+  const min = Math.max(1, Math.round((x.act - now) / M)), L = [`⏰ <b>${min % 10 === 1 && min % 100 !== 11 ? 'Осталась' : 'Осталось'} ${mins(min)}!</b>`];
+  L.push(...(x.hold ? ['🎄 Завтра рынок закрыт'] : [lab(x.g), `🔒 Закрытие в ${tm(x.t)} (${zone(x.t)})`]), '');
   for (const r of rows) {
-    L.push(`👤 ${r.name}`);
-    for (const t of r.open) L.push(`• ${t.sym} ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота · ${money(t.profit + t.swap + t.comm, true)}`);
-    for (const t of r.orders) L.push(`• ордер ${t.sym} · ${t.lot} лота по ${t.price}`);
-    if (r.stale) L.push(`• нет свежих данных из MT5, проверь счёт сам`);
+    L.push(`💼 <b>${esc(r.name)}</b>`);
+    for (const t of r.open) { const p = t.profit + t.swap + t.comm; L.push(`${p < 0 ? '🔴' : '🟢'} ${esc(t.sym)} ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} · <b>${usd(p)}</b>`); }
+    for (const t of r.orders) L.push(`⏳ Ордер ${esc(t.sym)} · ${t.lot} · ${t.price}`);
+    if (r.stale) L.push('⚠️ Нет связи с MT5, проверь счёт сам');
     L.push('');
   }
-  L.push(`Закрой сделки и удали ордера до ${tm(x.act)}, иначе они останутся до ${dm(nextOpen(day))}.`);
+  const o = rows.some((r) => r.open.length), w = rows.some((r) => r.orders.length);
+  L.push(o || w ? `❗️ ${o && w ? 'Закрой сделки и удали ордера' : o ? 'Закрой' : 'Удали'} до <b>${tm(x.act)}</b>, иначе ${rows.reduce((n, r) => n + r.open.length + r.orders.length, 0) > 1 ? 'останутся' : 'останется'} до ${dm(nextOpen(day))}` : `❗️ Проверь до <b>${tm(x.act)}</b>`);
   return L.join('\n');
 }
 
@@ -99,7 +104,7 @@ export async function checkHoliday(now = Date.now()) {
   if (day > LAST) jobs.push({ k: 'table', table: true });
   if (!shut(day)) {
     const end = cl.length ? cl[cl.length - 1].act : at(day, '18:00');
-    if ((h || cl.length) && hour >= 8 && now < end) jobs.push({ k: day + ':day', text: dayText(day) });
+    if ((h || cl.length) && hour >= 8 && now < end) { const text = dayText(day); jobs.push({ k: day + ':own', text, own: true }, { k: day + ':day', text }); }   // владелец и участники отмечаются отдельно
     for (const x of cl) if (now >= x.from && now < x.t) jobs.push({ k: day + ':' + x.g.join('+') + (x.hold ? ':h' : ''), x });
   }
   if (!jobs.length) return { ok: true, sent: 0 };
@@ -112,13 +117,13 @@ export async function checkHoliday(now = Date.now()) {
     todo.forEach((j) => { u.hol[j.k] = now; }); return { ok: true };
   }, 'users: holiday');
   if (r.error) return { ok: false, why: r.error };
-  const { cfg } = await loadCfg(), own = async (t) => { if (!cfg.chat) return false; try { return !!(await send(cfg.chat, esc(t))).ok; } catch (e) { return false; } };
+  const { cfg } = await loadCfg(), own = async (t) => { if (!cfg.chat) return false; try { return !!(await send(cfg.chat, t)).ok; } catch (e) { return false; } };
   const ids = Object.entries(d.users || {}).filter(([id, u]) => id !== 'owner' && !u.blocked && u.tgchat).map(([id]) => id);
   let sent = 0; const fail = [];
   for (const j of todo) {
     if (j.table) { await say('🗓 Календарь праздников заканчивается. Нужно добавить даты на следующий год, иначе напоминания о коротких днях не придут.'); continue; }
     let to;
-    if (j.text) to = [['owner', j.text], ...ids.map((id) => [id, j.text])];
+    if (j.text) to = j.own ? [['owner', j.text]] : ids.map((id) => [id, j.text]);
     else {
       const by = {};
       for (const a of acc.list) {
@@ -127,7 +132,7 @@ export async function checkHoliday(now = Date.now()) {
       }
       to = Object.entries(by).map(([uid, rows]) => [uid, remText(rows, j.x, day, now)]);
     }
-    const ok = await Promise.all(to.map(([uid, t]) => (uid === 'owner' ? own(t) : notifyUser(d, uid, t).catch(() => false))));
+    const ok = await Promise.all(to.map(([uid, t]) => (uid === 'owner' ? own(t) : notifyUser(d, uid, t, { parse_mode: 'HTML' }).catch(() => false))));
     sent += ok.filter(Boolean).length;
     if (to.length && !ok.some(Boolean)) fail.push(j.k);
   }
