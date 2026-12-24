@@ -249,6 +249,28 @@ def _hist(old, res):
     return h
 
 
+_HOL = {}   # отправлено этим запуском: защита от повтора, если состояние не записалось
+
+
+def _holiday(old, send):
+    """24.12.2026: праздники и короткие дни → группа и канал «Сигналы». Что и когда слать, решает сайт (/api/holiday), здесь отправка и память."""
+    done = dict(old or {}); done.update(_HOL)
+    now = int(time.time())
+    try:
+        import urllib.request
+        site = os.environ.get('PULT_SITE', 'https://trading-pride-three.vercel.app')
+        items = json.load(urllib.request.urlopen(site + '/api/holiday', timeout=10)).get('items') or []
+        for it in items:
+            if it['k'] in done or not send:
+                continue
+            from notify import send_groups_html
+            if send_groups_html(it['text']):
+                done[it['k']] = _HOL[it['k']] = now
+    except Exception as e:
+        print('праздники: пропуск:', str(e)[:100])
+    return {k: v for k, v in done.items() if v > now - 30 * 86400}
+
+
 def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     if feed is None:
         import live_check as lc
@@ -261,6 +283,8 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     prev = prev if prev is not None else pull()
     st = dict(prev or {})
     st['checked'] = int(time.time())
+    if do_push:
+        st['hol'] = _holiday(prev.get('hol'), send)
     if not feed or not online:
         st['mt5'] = {'online': False, 'since': (prev.get('mt5') or {}).get('since') or int(time.time())}
         if do_push:

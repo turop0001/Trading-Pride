@@ -469,6 +469,28 @@ def _bold(params, key='text'):
     return params
 
 
+def send_groups_html(text: str) -> bool:
+    """24.12.2026: сообщение с разметкой только в группу и канал «Сигналы», без личной копии (праздники: в личный бот их шлёт сайт)."""
+    tok, chat, th = os.environ.get('TG_BOT_TOKEN', ''), os.environ.get('TG_CHAT_ID', ''), os.environ.get('TG_THREAD_ID') or None
+    if not tok or not chat:
+        return False
+    basic = os.environ.get('TG_BASIC_CHAT_ID', '').strip() or BASIC_CHAT
+    ok = False
+    for i, (c, t) in enumerate([(chat, th), (basic, None)]):
+        if not c or c == '0':
+            continue
+        p = {'chat_id': c, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'}
+        if t:
+            p['message_thread_id'] = t
+        try:
+            r = json.load(urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', urllib.parse.urlencode(p).encode(), timeout=20)).get('ok', False)
+            print('праздники:', 'группа' if i == 0 else 'канал', r)
+            ok = ok or r
+        except Exception as e:
+            print('праздники: не отправлено:', str(e).replace(tok, '***')[:120])
+    return ok
+
+
 def send_telegram(text: str) -> bool:
     _mirror_bg(text)
     tok = os.environ.get('TG_BOT_TOKEN', '')

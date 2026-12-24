@@ -94,9 +94,19 @@ export function remText(rows, x, day, now) {
     if (r.stale) L.push('⚠️ Нет связи с MT5, проверь счёт сам');
     L.push('');
   }
+  if (!rows.length) { L.push(`❗️ Закрой сделки и удали ордера до <b>${tm(x.act)}</b>, иначе останутся до ${dm(nextOpen(day))}`); return L.join('\n').replace(/\n{3,}/g, '\n\n'); }   // для групп: без счетов
   const o = rows.some((r) => r.open.length), w = rows.some((r) => r.orders.length);
   L.push(o || w ? `❗️ ${o && w ? 'Закрой сделки и удали ордера' : o ? 'Закрой' : 'Удали'} до <b>${tm(x.act)}</b>, иначе ${rows.reduce((n, r) => n + r.open.length + r.orders.length, 0) > 1 ? 'останутся' : 'останется'} до ${dm(nextOpen(day))}` : `❗️ Проверь до <b>${tm(x.act)}</b>`);
   return L.join('\n');
+}
+
+// Для групп: утреннее расписание и общее напоминание перед закрытием. «Утро» — с 8:00 до последнего закрытия дня.
+export function groupItems(now) {
+  const day = srvDay(now), cl = closes(day), out = [];
+  if (shut(day)) return out;
+  if ((DAYS[day] || cl.length) && +tm(now).slice(0, 2) >= 8 && now < (cl.length ? cl[cl.length - 1].act : at(day, '18:00'))) out.push({ k: day + ':day', text: dayText(day) });
+  for (const x of cl) if (now >= x.act - 10 * M && now < x.act) out.push({ k: day + ':' + x.g.join('+') + (x.hold ? ':h' : ''), text: remText([], x, day, now) });
+  return out.filter((x) => x.text);
 }
 
 export async function checkHoliday(now = Date.now()) {
