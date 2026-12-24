@@ -146,7 +146,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line2);border-bottom:0}
 .filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 #ctip{position:fixed;z-index:80;display:none;pointer-events:none;background:var(--card);color:var(--fg);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:12px;min-width:170px;backdrop-filter:blur(6px)}
-#ctip .ct{font-weight:600;margin-bottom:6px;letter-spacing:.02em}#ctip .r{display:flex;justify-content:space-between;gap:16px;padding:2px 0}#ctip .r span{color:var(--mut)}#ctip .r b{font-weight:600;font-variant-numeric:tabular-nums}
+#chEq,#chEq svg{touch-action:pan-y}#ctip .ct{font-weight:600;margin-bottom:6px;letter-spacing:.02em}#ctip .r{display:flex;justify-content:space-between;gap:16px;padding:2px 0}#ctip .r span{color:var(--mut)}#ctip .r b{font-weight:600;font-variant-numeric:tabular-nums}
 .mb .mbar{transition:opacity .12s}.mb{cursor:pointer}.mb.on .mbar{opacity:.78}
 .stats::after{content:"";grid-column:auto/-1;background:var(--card)}
 .stat{padding:12px 16px;background:var(--card);display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}
@@ -410,7 +410,7 @@ body:not([data-pg="ov"]) .kpis{display:none}
 .sumc{grid-template-columns:1fr 1fr}.sm{padding:12px 14px}.sm:nth-child(3){border-left:0}.sm:nth-child(n+3){border-top:1px solid var(--line)}.sm b{font-size:19px}
 .stats:not(.x),.stats:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr;gap:8px}.stat{padding:11px 13px}.stat b{font-size:18px}
 .ftg{display:inline-flex}.fcard:not(.fo) .filters,.fcard:not(.fo) .filters+.row{display:none}.fcard:not(.fo)>h3{margin-bottom:0}
-.cal{gap:3px}.cd{min-height:50px;padding:4px 5px;border-radius:6px}.cd b{font-size:11.5px;letter-spacing:-.02em}.cd span{display:none}.cd small{font-size:10px}
+.cal{gap:3px}.cd.on{outline:2px solid var(--acc);outline-offset:-1px}.cd{min-height:50px;padding:4px 5px;border-radius:6px}.cd b{font-size:11.5px;letter-spacing:-.02em}.cd span{display:none}.cd small{font-size:10px}
 .jrt thead,.jrt .j-h{display:none}.jrt,.jrt tbody,.jrt tfoot{display:block}.jrt tbody tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"s d d n e" "a a a p e" "t t y c e";column-gap:9px;row-gap:3px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}.jrt tbody td{padding:0!important;border:0!important;white-space:nowrap;min-width:0}
 .j-s{grid-area:s;font-weight:600}.j-d{grid-area:d}.j-n{grid-area:n;text-align:right;font-weight:600;font-size:15px}.j-a{grid-area:a;overflow:hidden;text-overflow:ellipsis}.j-p{grid-area:p;text-align:right}.j-t{grid-area:t;font-size:12px;color:var(--mut)}.j-y{grid-area:y;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}.j-c{grid-area:c;text-align:right}.j-e{grid-area:e}.jrt tfoot tr{display:flex;justify-content:space-between;padding-top:12px}.jrt tfoot td{border:0!important;padding:0!important}.jrt tfoot td:last-child{display:none}
 .tbl table:not(.jrt):not(.opt) th,.tbl table:not(.jrt):not(.opt) td{padding-left:6px;padding-right:6px}
@@ -848,7 +848,7 @@ function render(){
  const T=allTrades();if(UI.tab==="dn")UI.tab="ch";if(UI.tab==="pl"&&!(ME&&ME.me&&ME.me.owner))UI.tab="ov";const f={ov:vOv,ch:()=>vSec("challenge",T),fu:()=>vSec("funded",T),pe:()=>vSec("personal",T),jr:()=>vJr(T),st:()=>vSt(T),pl:vPl,pr:()=>recoCard(),rs:vRs,se:vSe,ad:vAd}[UI.tab]||vOv;
  if(!window.__fr){window.__fr=1;$("#main").classList.add("in");setTimeout(function(){$("#main").classList.remove("in")},450)}
  $("#main").innerHTML=subBanner()+onboardCard()+f(T);LS.set("cab_ui",UI);
- if(UI.tab==="st")drawCharts(T);
+ if(UI.tab==="st")drawCharts(T);else{tipClose();ctipHide()}
  if(UI.tab==="rs")rsAnim();
  initCar();
 }
@@ -954,7 +954,7 @@ function calCard(L){const m=new Map();for(const t of L){const k=dayKey(t.tc);let
  let sum=0,n=0,mx=1,g=0,r=0;for(const[k,o]of m)if(k.slice(0,7)===c){sum+=o.net;n+=o.n;mx=Math.max(mx,Math.abs(o.net));if(o.net>0)g++;else if(o.net<0)r++}
  const sv=v=>{const a=Math.abs(v);return(v<0?"−":"+")+(a>=10000?Math.round(a/1000)+"k":a>=1000?(a/1000).toFixed(1).replace(".",",")+"k":Math.round(a))};
  let h="";for(let i=0;i<off;i++)h+='<i class="cd no"></i>';
- for(let d=1;d<=nd;d++){const k=c+"-"+String(d).padStart(2,"0"),o=m.get(k);h+=`<div class="cd ${o?(o.net>0?"g":o.net<0?"r":""):""}${k===dayKey(Date.now())?" td":""}"${o?` style="--k:${Math.round(12+26*Math.abs(o.net)/mx)}%" title="${money(o.net,true)} · сделок ${o.n} · в плюс ${o.w}"`:""}><small>${d}</small>${o?`<b class="num">${sv(o.net)}</b><span>${o.n} сд.</span>`:""}</div>`}
+ for(let d=1;d<=nd;d++){const k=c+"-"+String(d).padStart(2,"0"),o=m.get(k);h+=`<div class="cd ${o?(o.net>0?"g":o.net<0?"r":""):""}${k===dayKey(Date.now())?" td":""}"${o?` style="--k:${Math.round(12+26*Math.abs(o.net)/mx)}%" data-dt="${k}" data-r="${o.net}" data-n="${o.n}" data-w="${o.w}"`:""}><small>${d}</small>${o?`<b class="num">${sv(o.net)}</b><span>${o.n} сд.</span>`:""}</div>`}
  return `<div class="card" data-k="st"><h3>Календарь<b class="num ${cls(sum)}" style="font-size:14px;letter-spacing:0">${n?money(sum,true):"$0"}</b><span class="sp"></span><span class="calh"><button class="btn sm" data-act="calM" data-v="${sh(-1)}" ${c<=lo?"disabled":""} aria-label="Прошлый месяц">‹</button><b>${MN[mm-1]} ${y}</b><button class="btn sm" data-act="calM" data-v="${sh(1)}" ${c>=hi?"disabled":""} aria-label="Следующий месяц">›</button></span></h3><div class="cal">${["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(x=>`<em>${x}</em>`).join("")}${h}</div><div class="note" style="margin-top:10px">Дней в плюс ${g}, в минус ${r}, сделок ${n}. По дате закрытия, с учётом фильтров.</div></div>`}
 function openCard(){
  const accs=S.accounts.filter(a=>a.login&&a.status!=="planned"&&a.status!=="closed"&&a.status!=="failed");
@@ -1133,7 +1133,20 @@ const MN=["янв","фев","мар","апр","май","июн","июл","авг
 function ctip(h,x,y){let t=document.getElementById("ctip");if(!t){t=document.createElement("div");t.id="ctip";document.body.appendChild(t)}
  t.innerHTML=h;t.style.display="block";const r=t.getBoundingClientRect();let L=x+16,T=y-r.height-14;if(L+r.width>innerWidth-8)L=x-r.width-16;if(T<8)T=y+18;t.style.left=Math.max(8,L)+"px";t.style.top=T+"px"}
 function ctipHide(){const t=document.getElementById("ctip");if(t)t.style.display="none"}
-function drawCharts(T){const L=filtered(T).sort((a,b)=>a.tc-b.tc);const css=getComputedStyle(document.documentElement);const C=v=>css.getPropertyValue(v).trim();
+/* подсказка графика: мышь — пока наведено; палец — остаётся после касания, закрывается касанием мимо, повторным касанием или прокруткой */
+let tipPin=null;
+function tipClose(){if(tipPin){const p=tipPin;tipPin=null;p.off()}}
+function tipBind(el,show,off0){const off=()=>{off0();ctipHide()};let had=false;
+ el.addEventListener("pointerdown",e=>{had=!!tipPin&&tipPin.el===el;if(tipPin&&!had)tipClose();if(e.pointerType!=="mouse")tipPin={el,off};show(e)});
+ el.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||(tipPin&&tipPin.el===el))show(e)});
+ el.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"&&had&&el.dataset.tog)tipClose()});
+ el.addEventListener("pointercancel",()=>{if(tipPin&&tipPin.el===el)tipClose()});
+ el.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")off()})}
+document.addEventListener("pointerdown",e=>{if(tipPin&&!tipPin.el.contains(e.target))tipClose()},true);
+addEventListener("scroll",tipClose,{passive:true,capture:true});
+function calTips(){document.querySelectorAll(".cd[data-dt]").forEach(c=>{const q=c.dataset,v=+q.r,[y,m,d]=q.dt.split("-");q.tog="1";
+ tipBind(c,e=>{c.classList.add("on");ctip(`<div class="ct">${d}.${m}.${y}</div><div class="r"><span>За день</span><b class="${cls(v)}">${money(v,true)}</b></div><div class="r"><span>Сделок</span><b>${q.n} · в плюс ${q.w}</b></div>`,e.clientX,e.clientY)},()=>c.classList.remove("on"))})}
+function drawCharts(T){tipClose();ctipHide();calTips();const L=filtered(T).sort((a,b)=>a.tc-b.tc);const css=getComputedStyle(document.documentElement);const C=v=>css.getPropertyValue(v).trim();
  const eqE=$("#chEq"),moE=$("#chMo");if(!eqE)return;
  if(!L.length){eqE.innerHTML=moE.innerHTML='<div class="empty">Нет данных</div>';return}
  /* кривая результата по торговым дням: наведи - день, результат за день, сделки, итог с начала */
@@ -1157,15 +1170,15 @@ function drawCharts(T){const L=filtered(T).sort((a,b)=>a.tc-b.tc);const css=getC
    ln.setAttribute("x1",X(i));ln.setAttribute("x2",X(i));dot.setAttribute("cx",X(i));dot.setAttribute("cy",Y(pts[i]));ln.style.display=dot.style.display="";
    const dd=i?days[i-1]:null;
    ctip(dd?`<div class="ct">${dfmt(dd.ms)}</div><div class="r"><span>За день</span><b class="${cls(dd.net)}">${money(dd.net,true)}</b></div><div class="r"><span>Сделок</span><b>${dd.n} · в плюс ${dd.w}</b></div><div class="r"><span>Всего с начала</span><b class="${cls(pts[i])}">${money(pts[i],true)}</b></div>`:`<div class="ct">Старт</div><div class="r"><span>Результат</span><b>$0</b></div>`,ev.clientX,ev.clientY)};
-  hit.addEventListener("pointermove",mv);hit.addEventListener("pointerdown",mv);hit.addEventListener("pointerleave",()=>{ln.style.display=dot.style.display="none";ctipHide()})}
+  tipBind(hit,mv,()=>{ln.style.display=dot.style.display="none"})}
  /* по месяцам: наведи - месяц, результат, сделки, винрейт, PF, торговых дней */
  const ms=new Map();for(const t of L){const k=dayKey(t.tc).slice(0,7);let o=ms.get(k);if(!o){o={net:0,n:0,w:0,gp:0,gl:0,d:new Set()};ms.set(k,o)}o.net+=t.net;o.n++;if(t.net>0){o.w++;o.gp+=t.net}else o.gl-=t.net;o.d.add(dayKey(t.tc))}
  const ks=[...ms.keys()].slice(-12);const vs=ks.map(k=>ms.get(k).net);
- const W2=Math.max(280,moE.clientWidth),mxv=Math.max(1,...vs.map(Math.abs));const bw=(W2-16)/ks.length;const z=H/2;
- moE.innerHTML=`<svg width="100%" viewBox="0 0 ${W2} ${H}" style="display:block"><line x1="8" x2="${W2-8}" y1="${z}" y2="${z}" stroke="${C("--line")}"/>${ks.map((k,i)=>{const v=vs[i],h=Math.abs(v)/mxv*(z-26);const x=8+i*bw+bw*.18,w=bw*.64;return`<g class="mb" data-i="${i}"><rect x="${8+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect class="mbar" x="${x}" y="${v>=0?z-h:z}" width="${w}" height="${Math.max(1,h)}" rx="4" fill="${v>=0?C("--up"):C("--dn")}"/><text x="${x+w/2}" y="${v>=0?z-h-5:z+h+13}" text-anchor="middle" font-size="10.5" fill="${C("--fg")}">${Math.round(v)}</text><text x="${x+w/2}" y="${H-5}" text-anchor="middle" font-size="10" fill="${C("--mut")}">${MN[+k.slice(5)-1]} ${k.slice(2,4)}</text></g>`}).join("")}</svg>`;
+ const W2=Math.max(280,moE.clientWidth),mxv=Math.max(1,...vs.map(Math.abs));const bw=(W2-16)/ks.length;const z=(H-22)/2;
+ moE.innerHTML=`<svg width="100%" viewBox="0 0 ${W2} ${H}" style="display:block"><line x1="8" x2="${W2-8}" y1="${z}" y2="${z}" stroke="${C("--line")}"/>${ks.map((k,i)=>{const v=vs[i],h=Math.abs(v)/mxv*(z-20);const x=8+i*bw+bw*.18,w=bw*.64;return`<g class="mb" data-i="${i}"><rect x="${8+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect class="mbar" x="${x}" y="${v>=0?z-h:z}" width="${w}" height="${Math.max(1,h)}" rx="4" fill="${v>=0?C("--up"):C("--dn")}"/><text x="${x+w/2}" y="${v>=0?z-h-5:z+h+13}" text-anchor="middle" font-size="10.5" fill="${C("--fg")}">${Math.round(v)}</text><text x="${x+w/2}" y="${H-5}" text-anchor="middle" font-size="10" fill="${C("--mut")}">${MN[+k.slice(5)-1]} ${k.slice(2,4)}</text></g>`}).join("")}</svg>`;
  moE.querySelectorAll(".mb").forEach(g=>{const i=+g.dataset.i,k=ks[i],o=ms.get(k);
   const show=ev=>{g.classList.add("on");ctip(`<div class="ct">${MN[+k.slice(5)-1]} ${k.slice(0,4)}</div><div class="r"><span>Результат</span><b class="${cls(o.net)}">${money(o.net,true)}</b></div><div class="r"><span>Сделок</span><b>${o.n} · в плюс ${o.w} (${(o.w/o.n*100).toFixed(0)}%)</b></div><div class="r"><span>Профит-фактор</span><b>${o.gl?(o.gp/o.gl).toFixed(2).replace(".",","):(o.gp?"∞":"0.00")}</b></div><div class="r"><span>Торговых дней</span><b>${o.d.size}</b></div>`,ev.clientX,ev.clientY)};
-  g.addEventListener("pointermove",show);g.addEventListener("pointerdown",show);g.addEventListener("pointerleave",()=>{g.classList.remove("on");ctipHide()})})
+  g.dataset.tog="1";tipBind(g,show,()=>g.classList.remove("on"))})
 }
 
 /* ---- настройки ---- */
