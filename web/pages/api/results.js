@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     let w1 = 0, l1 = 0, tn = 0, gw = 0, gl = 0; const prs = { m: [], q: [], y: [] }, personalPeople = new Set(), members = [];
     for (const { uid, u, st } of people) {
       R.participants++;
+      const hid = new Set((d.certHide && d.certHide[uid]) || []);   // скрины, убранные владельцем из Админа
       if (u.created) { const dj = new Date(+u.created), kj = dj.getUTCFullYear() + '-' + String(dj.getUTCMonth() + 1).padStart(2, '0'); R.series.join[kj] = (R.series.join[kj] || 0) + 1; }
       const A = ((st && st.accounts) || []).filter((a) => a.status !== 'planned');
       if (A.length) R.withAccounts++;
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
         for (const t of tr) { tn++; const nt = net(t); if (nt > 0) { w1++; gw += nt; } else if (nt < 0) { l1++; gl -= nt; } }
         if (a.kind === 'personal' && sb) for (const [k, from] of [['m', m0], ['q', q0], ['y', y0]]) { const s = tr.filter((t) => t.tc * 1000 >= from).reduce((z, t) => z + net(t), 0); if (tr.length) prs[k].push(s / sb * 100); }
         if (a.kind === 'challenge') { if (a.phase === 2) mp1++; if (a.status === 'failed') { if (a.phase === 2) mf2++; else mf1++; } }
-        rows.push({ certs: (a.certs || []).slice(-6).map((c) => ({ stage: c.stage, ts: c.ts, img: c.img, ok: c.ok === true })), co: a.co, kind: a.kind, size: a.size, start: (a.kind === 'funded' ? a.phaseStart : a.start) || a.start || null, mt5: !!e, seen: e && act ? e.ts || null : null, phase: a.phase || 1, status: a.status, pct: sb && (e || (a.balManual != null && a.balManual !== '')) ? Math.round((((e ? +e.bal : +a.balManual) - sb) / sb) * 10000) / 100 : null, trades: tr.length, login: undefined });
+        rows.push({ certs: (a.certs || []).filter((c) => !hid.has(c.id)).slice(-6).map((c) => ({ id: c.id, stage: c.stage, ts: c.ts, img: c.img, ok: c.ok === true })), co: a.co, kind: a.kind, size: a.size, start: (a.kind === 'funded' ? a.phaseStart : a.start) || a.start || null, mt5: !!e, seen: e && act ? e.ts || null : null, phase: a.phase || 1, status: a.status, pct: sb && (e || (a.balManual != null && a.balManual !== '')) ? Math.round((((e ? +e.bal : +a.balManual) - sb) / sb) * 10000) / 100 : null, trades: tr.length, login: undefined });
       }
       const pays = ((st && st.payouts) || []).filter((p) => p.status === 'paid');
       for (const p of pays) {
@@ -46,9 +47,9 @@ export default async function handler(req, res) {
         if (t) { const dp = new Date(t), kp = dp.getUTCFullYear() + '-' + String(dp.getUTCMonth() + 1).padStart(2, '0'); R.series.pay[kp] = (R.series.pay[kp] || 0) + amt; }
         if (t >= y0) R.paid.year += amt; if (t >= m0) R.paid.month += amt;
         const a = A.find((x) => x.id === p.acc); if (a && R.cos[a.co]) R.cos[a.co].pay += amt;
-        if (p.proof && p.proofOk !== false) R.proofs.push({ co: a ? a.co : '', amount: Math.round(amt), ts: t, img: p.proof });
+        if (p.proof && p.proofOk !== false && !hid.has(p.id)) R.proofs.push({ co: a ? a.co : '', amount: Math.round(amt), ts: t, img: p.proof });
       }
-      if (w && w.owner) members.push({ uid, login: u.login || uid, name: u.name || '', created: u.created || null, last: u.last || null, plan: u.plan || '', accounts: rows, proofs: pays.filter((p) => p.proof).slice(-6).map((p) => ({ co: (A.find((x) => x.id === p.acc) || {}).co || '', amount: Math.round(+p.amount || 0), ts: +p.paidAt || +p.ts || 0, img: p.proof, ok: p.proofOk === true })), done: doneN, doneL: ((st && st.done) || []).map((d) => { const a = A.find((x) => x.id === d.acc), pre = !!d.pre || !!(a && a.kind === 'funded' && !a.p2At); return { pre, at: pre ? (a && a.phaseStart) || d.p2At || null : null, co: d.co, size: d.size, days: pre ? null : d.days || null, d1: d.p1At && d.start ? Math.max(1, Math.round((d.p1At - d.start) / 86400000)) : null }; }), p1: mp1, fail1: mf1, fail2: mf2, paid: Math.round(pays.reduce((z, p) => z + (+p.amount || 0), 0)) });
+      if (w && w.owner) members.push({ uid, login: u.login || uid, name: u.name || '', created: u.created || null, last: u.last || null, plan: u.plan || '', accounts: rows, proofs: pays.filter((p) => p.proof && !hid.has(p.id)).slice(-6).map((p) => ({ id: p.id, co: (A.find((x) => x.id === p.acc) || {}).co || '', amount: Math.round(+p.amount || 0), ts: +p.paidAt || +p.ts || 0, img: p.proof, ok: p.proofOk === true })), done: doneN, doneL: ((st && st.done) || []).map((d) => { const a = A.find((x) => x.id === d.acc), pre = !!d.pre || !!(a && a.kind === 'funded' && !a.p2At); return { pre, at: pre ? (a && a.phaseStart) || d.p2At || null : null, co: d.co, size: d.size, days: pre ? null : d.days || null, d1: d.p1At && d.start ? Math.max(1, Math.round((d.p1At - d.start) / 86400000)) : null }; }), p1: mp1, fail1: mf1, fail2: mf2, paid: Math.round(pays.reduce((z, p) => z + (+p.amount || 0), 0)) });
     }
     R.wr = tn ? Math.round(w1 / tn * 100) : null; R.trades = tn;
     R.pf = gl > 0 && gw > 0 ? Math.round(gw / gl * 100) / 100 : null;   // профит-фактор: сумма прибыльных / сумма убыточных сделок участников (число без денег)

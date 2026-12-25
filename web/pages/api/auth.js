@@ -196,6 +196,17 @@ export default async function handler(req, res) {
       const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u) return { error: 'нет такого' }; u.tg = tg; const pk = tg && d.paid && d.paid['u:' + tg]; if (pk) { u.until = Math.max(u.until || 0, pk.until); u.plan = pk.plan; u.pays = [...(u.pays || []), ...(pk.pays || [])]; delete d.paid['u:' + tg]; } return { ok: true }; }, 'users: tg');
       res.status(r.error ? 400 : 200).json(r); return;
     }
+    if (b.a === 'certHide') {   // убрать скрин из Админа и результатов; у участника в «Мои скрины» он остаётся. v:false возвращает
+      const uid = String(b.uid || ''), cid = String(b.cid || '').slice(0, 40);
+      const r = await mutate((d) => {
+        if (!cid || !d.users[uid]) return { error: 'нет такого' };
+        const h = d.certHide = d.certHide || {}, l = (h[uid] || []).filter((x) => x !== cid);
+        if (b.v !== false) l.push(cid);
+        if (l.length) h[uid] = l.slice(-200); else delete h[uid];
+        return { ok: true };
+      }, 'users: certHide');
+      res.status(r.error ? 400 : 200).json(r); return;
+    }
     if (b.a === 'userBlock') { const r = await mutate((d) => { const u = d.users[String(b.uid)]; if (!u || b.uid === 'owner') return { error: 'нет такого' }; u.blocked = !!b.v; return { ok: true }; }, 'users: block'); res.status(r.error ? 400 : 200).json(r); return; }
     if (b.a === 'userDel') {   // не стирает: переносит в d.trash, вернуть можно действием userRestore
       const r = await mutate((d) => {
