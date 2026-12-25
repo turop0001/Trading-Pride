@@ -707,7 +707,7 @@ def _day_report(state, yday, tg, did):
                     if (_rr or {}).get('pos'): _ls.append(f'\U0001F7E1 {_sy} \u2014 \u0432 \u0441\u0434\u0435\u043b\u043a\u0435')
             sections.append((_nm, _ls, []))
         # 24.12.2026: SMT и WAVE (только Funded): строка в отчёте только в дни, когда сделка закрылась
-        for _typ, _nm in (('S', 'SMT'), ('W', 'WAVE')):
+        for _typ, _nm in (('S', 'SMT'), ('W', 'WAVE'), ('J', 'JPY')):
             _ls = []
             for _x in _rg.get('hist') or []:
                 if _x.get('type') == _typ and _x.get('date_exit') == ystr:
@@ -724,7 +724,7 @@ def _day_report(state, yday, tg, did):
     _xt = []
     _sgn = lambda v: '+' if v > 0 else ('\u2212' if v < 0 else '')
     if 'ORB' in _ext: _xt.append("ORB: " + _sgn(_ext['ORB']) + format(abs(_ext['ORB']), '.2f') + "R (" + _sgn(_ext['ORB']) + format(abs(_ext['ORB']) * 0.2, '.2f') + "% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)")
-    for _nm, _rk in (('SMT', 0.3), ('WAVE', 0.5)):
+    for _nm, _rk in (('SMT', 0.3), ('WAVE', 0.5), ('JPY', 0.2)):
         if _nm in _ext: _xt.append(f"{_nm} (Funded): {_sgn(_ext[_nm])}{abs(_ext[_nm]):.2f}R ({_sgn(_ext[_nm])}{abs(_ext[_nm]) * _rk:.2f}% депозита)")
     if 'GOLD5' in _ext: _xt.append("GOLD5: " + _sgn(_ext['GOLD5']) + format(abs(_ext['GOLD5']), '.1f') + "R")
     tg(build_daily_summary(ydstr, sections, total, _xt))

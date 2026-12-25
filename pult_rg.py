@@ -387,7 +387,12 @@ def run(feed, now_ts, sw_mem=None):
         sw = pult_sw.run(feed, now_ts, sw_mem)
     except Exception as e:
         sw = {'smt': {'ok': False, 'why': 'ошибка расчёта: ' + str(e)[:80]}, 'wave': {'ok': False}, 'mem': sw_mem}
-    return {'sw': sw, 'gold': gold, 'rng': rng_run(feed, now_ts), 'orb': orb, 'gf': gf, 'upd': now_ts}
+    try:
+        import pult_jd
+        jd = pult_jd.run(feed, now_ts)          # 25.12.2026: USDJPY, только Funded
+    except Exception as e:
+        jd = {'ok': False, 'why': 'ошибка расчёта: ' + str(e)[:80]}
+    return {'jd': jd, 'sw': sw, 'gold': gold, 'rng': rng_run(feed, now_ts), 'orb': orb, 'gf': gf, 'upd': now_ts}
 
 
 if __name__ == '__main__':

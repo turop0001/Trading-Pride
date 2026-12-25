@@ -45,7 +45,7 @@ export async function checkErrors() {
   if (!fresh.length && !stale && !back) return out;
   const msgs = [];
   for (const g of fresh) msgs.push([String(g.wf), wfText(await detail(g))]);
-  if (stale) msgs.push(['sig', `⚠️ Расчёт сигналов остановился\n\n• последнее обновление: ${clock(chk / 1000)}\n• золото, RNG, SMT и WAVE: новые сигналы в Telegram не приходят\n\nСоветники в MT5 работают отдельно, их это не касается.`]);
+  if (stale) msgs.push(['sig', `⚠️ Расчёт сигналов остановился\n\n• последнее обновление: ${clock(chk / 1000)}\n• золото, RNG, SMT, WAVE и JPY: новые сигналы в Telegram не приходят\n\nСоветники в MT5 работают отдельно, их это не касается.`]);
   const put = (fn) => mutate((d) => { d.errs = d.errs || {}; fn(d.errs); return { ok: true }; }, 'users: errs');
   const was = JSON.parse(JSON.stringify(seen));
   const r = await put((e) => { fresh.forEach((g) => { e[g.wf] = { id: g.last.id, ts: now }; }); if (stale) e.sig = { ts: chk }; if (back) delete e.sig; });   // отметка до отправки: без двойных сообщений

@@ -170,6 +170,18 @@ def events(res, prev_seen, silent, gord=None):
                 ev.append((f"W:entry:{p['t']}", N.sw_entry('WAVE', 'XAUUSD', p)))
                 if p.get('res'):
                     ev.append((f"W:exit:{p['t']}", N.sw_exit('WAVE', 'XAUUSD', p)))
+    # 25.12.2026: JPY (USDJPY) — только Funded; ордера шлём, пока цена внутри вчерашнего дня
+    jd = (res.get('jd') or {}).get('today') or {}
+    if (res.get('jd') or {}).get('ok') and jd.get('hi') is not None:
+        dk = jd['day']; p = jd.get('pos') or jd.get('closed')
+        if jd['state'] == 'orders':
+            ev.append((f"J:ord:{dk}", N.jpy_orders(jd)))
+        if jd['state'] == 'expired' and _nw < jd['t_to'] + 3600 and f"J:ord:{dk}" in prev_seen:
+            ev.append((f"J:off:{dk}", N.jpy_cancel(jd)))
+        if p:
+            ev.append((f"J:entry:{dk}", N.jpy_entry(p, f"J:ord:{dk}" in prev_seen)))
+        if jd.get('closed'):
+            ev.append((f"J:exit:{dk}", N.jpy_exit(jd['closed'])))
     gf = res.get('gf') or {}
     _now2 = int(res.get('upd') or time.time())
     for x in gf.get('trades') or []:
@@ -239,6 +251,9 @@ def _hist(old, res):
         for c in (((res.get('sw') or {}).get(m) or {}).get('closed') or []):
             if c['t'] >= 1798070400:               # с 24.12.2026: до запуска модулей сделок в журнале нет
                 add(f"{typ}:{c['t']}", typ, sym, c)
+    for c in ((res.get('jd') or {}).get('closed') or []):
+        if c['t'] >= 1798416000:                   # с 28.12.2026
+            add(f"J:{c['t']}", 'J', 'USDJPY', c)
     for c in ((res.get('gf') or {}).get('trades') or []):
         if c['status'] == 'closed' and f"F:{c['id']}" not in have:
             have.add(f"F:{c['id']}")
@@ -322,7 +337,7 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
             gord[_a[2]] = {'p': float(_a[3]), 'w': _a[4]}
     st['gord'] = gord
     st['hist'] = _hist(prev.get('hist'), res)
-    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), sw=res.get('sw'), seen=[k for k in seen[:-KEEP_SEEN] if k.startswith('G:near:')][-12:] + seen[-KEEP_SEEN:],
+    st.update(dict(upd=now, gold=res['gold'], rng=res['rng'], orb=res.get('orb'), gf=res.get('gf'), sw=res.get('sw'), jd=res.get('jd'), seen=[k for k in seen[:-KEEP_SEEN] if k.startswith('G:near:')][-12:] + seen[-KEEP_SEEN:],
                    mt5={'online': True, 'ok_at': int(time.time())}))
     print(f"RG: upd={now} events={len(evs)} sent={sent} silent={silent}")
     if do_push:

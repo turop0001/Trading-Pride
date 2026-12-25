@@ -253,6 +253,62 @@ def sw_exit(nm, sym, c):
             f"❗️ {FUNDED_ONLY}")
 
 
+# ------------------------------------------------------------------ JPY (25.12.2026): USDJPY, только Funded
+_JR = 0.2
+
+
+def _j(x):
+    return f'{float(x):.3f}'
+
+
+def _jl(lots):
+    return lots_block(lots).replace('→ 0.00', '→ не входим, счёт мал')
+
+
+def jpy_orders(d):
+    """План на день: два отложенных ордера. Формат строк BUY STOP / SELL STOP читает личный бот (notify._sig_from_text)."""
+    return (f"{E_BELL} JPY · ОРДЕРА · {_dm(d['t_start'])} ({_tz()})\n\n"
+            f"{E_WATCH} USDJPY — Выставляем два ордера\n"
+            f"❗️ {FUNDED_ONLY}\n\n"
+            f"▲ BUY STOP {_j(d['hi'])} · стоп {_j(d['sl_buy'])}\n"
+            f"🔻 SELL STOP {_j(d['lo'])} · стоп {_j(d['sl_sell'])}\n"
+            f"{_jl(d.get('lots'))}\n"
+            f"Один вход в день. Сработал один — второй сразу удаляем.\n"
+            f"Не сработали до {_hm(d['t_to'])} — удаляем оба.\n"
+            f"Без тейка. В {_hm(d['t_close'])} закрываем, если не вышли по стопу.\n"
+            f"{E_NEWS} Риск: {str(_JR).replace('.', ',')}% депозита")
+
+
+def jpy_cancel(d):
+    return (f"{E_BELL} JPY · ОТМЕНА · {_dm(d['t_to'])} ({_tz()})\n\n"
+            f"{E_WATCH} USDJPY — входа не было, удаляем оба ордера\n"
+            f"❗️ {FUNDED_ONLY}")
+
+
+def jpy_entry(p, had_orders=True):
+    """had_orders: участник уже выставил ордера; иначе (открытие за уровнем, перерыв связи) пишем вход по рынку."""
+    long = p['side'] == 'long'
+    act = f"сработал {'BUY' if long else 'SELL'} STOP" if had_orders else f"{'покупаем' if long else 'продаём'} по рынку"
+    return (f"{E_BELL} JPY · ВХОД · {_dm(p['t'])} ({_tz()})\n\n"
+            f"{E_ENTRY} USDJPY ({DIR_LONG if long else DIR_SHORT}) — {act}\n"
+            f"❗️ {FUNDED_ONLY}\n\n"
+            f"Вход {_j(p['entry'])}\n"
+            f"Стоп: {_j(p['sl'])}\n"
+            f"{_jl(p.get('lots'))}\n"
+            f"{('Удаляем второй ордер: ' + ('SELL' if long else 'BUY') + ' STOP.' + chr(10)) if had_orders else ''}"
+            f"Без тейка и переноса стопа. В {_hm(p['t_end'])} закрываем, если не вышли по стопу.\n"
+            f"{E_NEWS} Риск: {str(_JR).replace('.', ',')}% депозита")
+
+
+def jpy_exit(c):
+    r = c.get('r', 0); sl = c.get('res') == 'SL'
+    emo = '🟢' if r > 0.05 else ('🔴' if r < -0.05 else '🟤')
+    return (f"{E_BELL} JPY · {'СТОП' if sl else 'ИТОГ'} · {_dm(c['t_exit'])} ({_tz()})\n\n"
+            f"{emo} USDJPY ({DIR_LONG if c['side'] == 'long' else DIR_SHORT}) — {'SL по ' if sl else 'закрыто по времени по '}{_j(c['exit'])}\n"
+            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * _JR, 2)}% депозита)\n"
+            f"❗️ {FUNDED_ONLY}")
+
+
 # ------------------------------------------------------------------ GOLD5 (модели M1..M5)
 _GF_WHY = {1: 'H4 FVG · касание · лимитка', 2: 'H4 FVG · слом структуры M5', 3: 'H4 FVG · только шорт · слом M5',
            4: 'H1 FVG · инверсия M15 · Нью-Йорк', 5: 'H4 FVG · инверсия M5'}
