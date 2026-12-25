@@ -47,7 +47,7 @@ export default async function handler(req, res) {
       const { d } = await loadUsers(true); res.status(200).json(Object.assign(adminView(d, tu), { sentTg: tgOk })); return;
     }
     if (req.method === 'GET') {
-      const { d } = await loadUsers(true); const c = (d.chats && d.chats[k]) || { h: [] };
+      const { d } = await loadUsers(req.query.bg !== '1'); const c = (d.chats && d.chats[k]) || { h: [] };   // bg=1: фоновая проверка новых сообщений, хватает общего кэша 15 с
       res.status(200).json(Object.assign({ ok: true }, pub(c))); return;
     }
     if (req.method !== 'POST') { res.status(405).end(); return; }

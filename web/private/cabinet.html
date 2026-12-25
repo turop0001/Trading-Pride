@@ -332,8 +332,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
 .kpis{border-color:var(--line2);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fg) 7%,transparent),0 8px 20px -12px rgba(0,0,0,.4)}
 /* чат с менеджером в кабинете */
 #cc-b{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:30;display:none;align-items:center;gap:8px;background:var(--acc);color:#14120a;border:0;border-radius:999px;padding:12px 18px;font:600 14px/1 inherit;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-#cc-b .dot{display:none;width:9px;height:9px;border-radius:50%;background:var(--dn)}
-#cc-b.new .dot{display:inline-block}
+#cc-b .ccn{position:absolute;top:-7px;right:-5px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#e5272d;color:#fff;font:700 13px/24px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums}#cc-b .ccn[hidden]{display:none}
+#cc-b.new .ccn{animation:ccpop .3s ease-out}@keyframes ccpop{from{transform:scale(.4)}60%{transform:scale(1.15)}to{transform:none}}
+#cc-v{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 62px);z-index:30;width:min(320px,calc(100vw - 32px));display:flex;align-items:flex-start;background:var(--card);color:var(--fg);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.35);animation:ccin .22s ease-out}#cc-v[hidden]{display:none}@keyframes ccin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#cc-v button{background:none;border:0;color:inherit;cursor:pointer;font:inherit}.ccvo{flex:1;min-width:0;text-align:left;padding:12px 4px 12px 14px}.ccvo b{display:block;font-size:14px;margin-bottom:3px}.ccvo span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4;word-break:break-word}#cc-v .ccvx{flex:none;width:40px;height:40px;font-size:20px;line-height:1;color:var(--mut)}
+#cc-p .hd #cc-s{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--acc)}#cc-p .hd #cc-s.off{color:var(--mut)}#cc-p .hd #cc-s:hover{background:var(--line)}#cc-p .hd #cc-x{width:40px;height:40px}
+@media(prefers-reduced-motion:reduce){#cc-v,#cc-b.new .ccn{animation:none}}
 #cc-p{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:31;width:min(380px,calc(100vw - 32px));height:min(540px,calc(100dvh - 32px));display:none;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.5)}
 #cc-p.on{display:flex}
 #cc-p .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
@@ -347,7 +351,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut)}
 #cc-m .s{align-self:center;color:var(--mut);font-size:12px}
 #cc-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--bg2)}
 #cc-f{align-items:flex-end}#cc-f textarea{flex:1;min-width:0;resize:none;min-height:44px;height:44px;max-height:120px;line-height:1.4;background:var(--card);color:var(--fg);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font:inherit}
-#cc-f button{background:var(--acc);color:#14120a;border:0;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
+#cc-f button{background:var(--acc);color:var(--ink);border:0;border-radius:10px;padding:0 14px;min-height:44px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}#cc-f .mic{color:var(--ink)}
 
 /* админка: чат с участником */
 #ac-o{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
@@ -418,7 +422,7 @@ body:not([data-pg="ov"]) .kpis{display:none}
 .j-s{grid-area:s;font-weight:600}.j-d{grid-area:d}.j-n{grid-area:n;text-align:right;font-weight:600;font-size:15px}.j-a{grid-area:a;overflow:hidden;text-overflow:ellipsis}.j-p{grid-area:p;text-align:right}.j-t{grid-area:t;font-size:12px;color:var(--mut)}.j-y{grid-area:y;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}.j-c{grid-area:c;text-align:right}.j-e{grid-area:e}.jrt tfoot tr{display:flex;justify-content:space-between;padding-top:12px}.jrt tfoot td{border:0!important;padding:0!important}.jrt tfoot td:last-child{display:none}
 .tbl table:not(.jrt):not(.opt) th,.tbl table:not(.jrt):not(.opt) td{padding-left:6px;padding-right:6px}
 .opt,.opt tbody{display:block}.opt thead{display:none}.opt tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;padding:11px 0;border-bottom:1px solid var(--line)}.opt tbody td{padding:0!important;border:0!important}.opt td:nth-child(1){order:1;flex:1 1 60%;min-width:0;overflow:hidden;text-overflow:ellipsis}.opt .o-n{order:2;font-weight:600;font-size:15px;margin-left:auto}.opt td:nth-child(2){order:3;font-weight:600}.opt td:nth-child(3){order:4;flex:1 0 auto}.opt td:nth-child(4){order:5}.opt td:nth-child(n+6){order:6}.opt td:nth-child(10){order:7;font-size:11.5px}.opt td[data-l]::before{content:attr(data-l) " ";color:var(--mut);font-family:inherit;font-size:11px}.opt td[data-l]{font-size:12px}
-#cc-b{padding:0;width:50px;height:50px;justify-content:center}#cc-b .tx{display:none}#cc-b .dot{position:absolute;top:4px;right:4px}
+#cc-b{padding:0;width:50px;height:50px;justify-content:center}#cc-b .tx{display:none}#cc-b .ccn{top:-5px;right:-5px}
 main{padding-bottom:84px}
 }
 </style></head>
@@ -1872,8 +1876,9 @@ boot();
 })();
 </script>
 
-<button id="cc-b" type="button" aria-label="Чат с менеджером"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-4.5 4V16H4z"/></svg><span class="tx">Чат с менеджером</span><span class="dot"></span></button>
-<div id="cc-p"><div class="hd"><b>Чат с менеджером<small>Отвечает ассистент, при необходимости подключится человек</small></b><button type="button" id="cc-x" aria-label="Закрыть">×</button></div><div id="cc-m"></div><form id="cc-f"><textarea id="cc-t" rows="1" placeholder="Напиши вопрос…" maxlength="800"></textarea><button type="submit">Отправить</button></form></div>
+<button id="cc-b" type="button" aria-label="Чат с менеджером"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-4.5 4V16H4z"/></svg><span class="tx">Чат с менеджером</span><span class="ccn" id="cc-n" hidden></span></button>
+<div id="cc-v" role="status" hidden><button type="button" class="ccvo"><b></b><span></span></button><button type="button" class="ccvx" aria-label="Скрыть">×</button></div>
+<div id="cc-p"><div class="hd"><b>Чат с менеджером<small>Отвечает ассистент, при необходимости подключится человек</small></b><button type="button" id="cc-s"></button><button type="button" id="cc-x" aria-label="Закрыть">×</button></div><div id="cc-m"></div><form id="cc-f"><textarea id="cc-t" rows="1" placeholder="Напиши вопрос…" maxlength="800"></textarea><button type="submit">Отправить</button></form></div>
 <script>
 window.tpGrow=function(t,min,max){return function(){t.style.height="0";var h=t.scrollHeight+2;t.style.height=Math.min(Math.max(h,min),max)+"px";t.style.overflowY=h>max?"auto":"hidden";if(h<=max)t.scrollTop=0}};
 window.tpMic=function(form,ta,grow){
@@ -1898,23 +1903,46 @@ window.tpMic=function(form,ta,grow){
 <script>
 (function(){
  var b=document.getElementById("cc-b"),p=document.getElementById("cc-p"),m=document.getElementById("cc-m"),t=document.getElementById("cc-t"),f=document.getElementById("cc-f");
- var seen=0,open=false,busy=false,timer=null;
+ var open=false,busy=false,timer=null;
  function hd(){return {"x-pult-key":KEY,"content-type":"application/json"}}
  function line(h){var c=h.r==="user"?"u":h.r==="manager"?"g":"a";var d=document.createElement("div");d.className="m "+c;d.textContent=h.t;return d}
  function draw(j){m.innerHTML="";var H=j.h||[];if(!H.length){var e=document.createElement("div");e.className="s";e.textContent="Задай вопрос про кабинет, подключение MT5, сигналы или клуб.";m.appendChild(e)}
   H.forEach(function(x){m.appendChild(line(x))});
   if(j.esc){var s=document.createElement("div");s.className="s";s.textContent="Диалог у менеджера, ответ придёт сюда и в Telegram";m.appendChild(s)}
   m.scrollTop=m.scrollHeight;return H.length}
- function load(first){fetch("/api/cabchat",{headers:hd(),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)return;var n=(j.h||[]).length;
-  if(open){draw(j);seen=n}else{if(first){seen=n}else if(n>seen){b.classList.add("new")}}}).catch(function(){})}
- function toggle(v){open=v;p.classList.toggle("on",v);b.style.display=v?"none":"flex";if(v){b.classList.remove("new");load(false);setTimeout(function(){t.focus()},50);clearInterval(timer);timer=setInterval(function(){load(false)},8000)}else{clearInterval(timer);timer=setInterval(function(){load(false)},60000)}}
+ /* непрочитанные: ответы новее последнего просмотра (запоминается в браузере); если чат здесь ещё не открывали, новее последнего своего сообщения */
+ var nb=document.getElementById("cc-n"),v=document.getElementById("cc-v"),sb=document.getElementById("cc-s"),vt=null,told=0,ttl=document.title,ac=null;
+ function ls(k,x){try{if(x===undefined)return localStorage.getItem(k);localStorage.setItem(k,x)}catch(e){return null}}
+ function rk(){return "cc_read_"+((ME&&ME.me&&ME.me.uid)||"")}
+ function badge(n){nb.hidden=!n;nb.textContent=n>99?"99+":n;b.classList.toggle("new",n>0);b.setAttribute("aria-label",n?"Чат с менеджером, непрочитанных: "+n:"Чат с менеджером");document.title=(n?"("+n+") ":"")+ttl}
+ function read(H){var a=0;H.forEach(function(x){if((x.at||0)>a)a=x.at});if(a>(+ls(rk())||0))ls(rk(),String(a));told=Math.max(told,a);badge(0);hideV()}
+ function hideV(){v.hidden=true;clearTimeout(vt)}
+ /* звук: два коротких тона. Браузер разрешает его только после первого нажатия на странице */
+ function mute(){return ls("cc_mute")==="1"}
+ function unlock(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=ac||new C();if(ac.state==="suspended")ac.resume()}catch(e){}}
+ ["pointerdown","keydown"].forEach(function(e){document.addEventListener(e,unlock,{passive:true})});
+ function ding(){if(!ac||ac.state!=="running")return;[[880,0],[1318.5,.13]].forEach(function(n){var o=ac.createOscillator(),g=ac.createGain(),z=ac.currentTime+n[1];o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(.0001,z);g.gain.exponentialRampToValueAtTime(.22,z+.015);g.gain.exponentialRampToValueAtTime(.0001,z+.5);o.connect(g);g.connect(ac.destination);o.start(z);o.stop(z+.55)});window.__ding=(window.__ding||0)+1}
+ function drawS(){var q=mute();sb.className=q?"off":"";sb.title=q?"Звук выключен. Нажми, чтобы включить":"Звук включён. Нажми, чтобы выключить";sb.setAttribute("aria-label",sb.title);
+  sb.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2.2 2.2 0 0 0 4 0"/>'+(q?'<path d="M4 3l16 18"/>':"")+"</svg>"}
+ sb.onclick=function(){ls("cc_mute",mute()?"0":"1");drawS();if(mute())toast("Звук сообщений выключен");else{unlock();setTimeout(ding,60);toast("Звук сообщений включён")}};drawS();
+ function news(H,first){var rd=ls(rk());if(rd===null){rd=0;H.forEach(function(x){if(x.r==="user")rd=Math.max(rd,x.at||0)})}rd=+rd||0;
+  var N=H.filter(function(x){return x.r!=="user"&&(x.at||0)>rd});badge(N.length);if(!N.length)return hideV();
+  var l=N[N.length-1];if((l.at||0)<=told)return;told=l.at;
+  v.querySelector("b").textContent=(l.r==="manager"?"Менеджер":"Ассистент")+(N.length>1?" · новых: "+N.length:"");v.querySelector("span").textContent=l.t;v.hidden=false;clearTimeout(vt);vt=setTimeout(hideV,12000);
+  if(!first&&!mute())ding()}
+ v.querySelector(".ccvo").onclick=function(){toggle(true)};v.querySelector(".ccvx").onclick=hideV;
+ function load(first){fetch("/api/cabchat"+(open?"":"?bg=1"),{headers:hd(),cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)return;var H=j.h||[];
+  if(open){var a=0;H.forEach(function(x){if(x.r!=="user")a=Math.max(a,x.at||0)});if(told&&a>told&&!mute())ding();if(!busy)draw(j);read(H)}else news(H,first)}).catch(function(){})}
+ function every(ms){clearInterval(timer);timer=setInterval(function(){load(false)},ms)}
+ function toggle(x){open=x;p.classList.toggle("on",x);b.style.display=x?"none":"flex";if(x){hideV();load(false);setTimeout(function(){t.focus()},50);every(8000)}else every(document.hidden?60000:30000)}
+ document.addEventListener("visibilitychange",function(){if(!timer||open)return;every(document.hidden?60000:30000);if(!document.hidden)load(false)});
  b.onclick=function(){toggle(true)};document.getElementById("cc-x").onclick=function(){toggle(false)};
  var gr=tpGrow(t,44,120),mic=tpMic(f,t,gr);t.addEventListener("input",gr);
  t.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
  f.onsubmit=function(e){e.preventDefault();mic.stop();var x=t.value.trim();if(!x||busy)return;busy=true;t.value="";gr();
   var u=document.createElement("div");u.className="m u";u.textContent=x;m.appendChild(u);var w=document.createElement("div");w.className="s";w.textContent="Печатает…";m.appendChild(w);m.scrollTop=m.scrollHeight;
-  fetch("/api/cabchat",{method:"POST",headers:hd(),body:JSON.stringify({text:x})}).then(function(r){return r.json()}).then(function(j){busy=false;if(j&&j.ok){seen=draw(j)}else{w.textContent=j&&j.error==="rate"?"Слишком часто, подожди минуту":"Не отправилось, попробуй ещё раз"}}).catch(function(){busy=false;w.textContent="Нет связи, попробуй ещё раз"})};
- var tries=0,iv=setInterval(function(){tries++;if(typeof ME!=="undefined"&&ME&&ME.me){clearInterval(iv);if(!ME.me.owner){b.style.display="flex";load(true);timer=setInterval(function(){load(false)},60000)}}else if(tries>60)clearInterval(iv)},500);
+  fetch("/api/cabchat",{method:"POST",headers:hd(),body:JSON.stringify({text:x})}).then(function(r){return r.json()}).then(function(j){busy=false;if(j&&j.ok){draw(j);read(j.h||[])}else{w.textContent=j&&j.error==="rate"?"Слишком часто, подожди минуту":"Не отправилось, попробуй ещё раз"}}).catch(function(){busy=false;w.textContent="Нет связи, попробуй ещё раз"})};
+ var tries=0,iv=setInterval(function(){tries++;if(typeof ME!=="undefined"&&ME&&ME.me){clearInterval(iv);if(!ME.me.owner){b.style.display="flex";load(true);every(30000)}}else if(tries>60)clearInterval(iv)},500);
 })();
 </script>
 
