@@ -1634,7 +1634,7 @@
  "20261226-2r0457": {
   "cat": "humor",
   "text": "💬 Голосовой журнал сделок: ожидание и реальность\n\n📊 Ожидание: на входе спокойно надиктовываю логику, зону и сценарий. В конце месяца слушаю и расту над собой.\n\n👀 Реальность: включаю запись, а там я шепчу: «Так, снял ликвидность... нет, подожди... пробой, беру! Ой, лот не тот». Дальше две минуты дыхания и двадцать раз «ну давай, давай».\n\n🔥 Самое ценное: за один день я пять раз сказал «это последняя сделка на сегодня». Теперь у меня есть доказательства.",
-  "status": "scheduled",
+  "status": "published",
   "urgent": false,
   "ts": "2026-12-26T04:57:55+00:00",
   "mq": "talking into microphone panic",
@@ -1648,8 +1648,9 @@
   "photo": "CgACAgQAAxkDAAIB42svSVTSB7kcBQGQBVRGPs84c87lAAJADQAC6Tt8UT2yTMM5Y8Z5PQQ",
   "kind": "animation",
   "murl": "https://media3.giphy.com/media/v1.Y2lkPTBlY2MyOGI1NXZ0a2ZxYnZrZ21qYXgxbGdkYmd4aW9pcWdvZ3RjODF0NW1qaTJyaSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/KbU4bFiybd5kXf1jCi/giphy-downsized-large.gif",
-  "at": "2026-12-26T15:00:00.000Z",
   "owner_chat": 394642946,
-  "owner_mid": 483
+  "owner_mid": 483,
+  "pub": "2026-12-26T20:02:19+00:00",
+  "msg_id": 460
  }
 }
