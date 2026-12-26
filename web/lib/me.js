@@ -199,7 +199,6 @@ export function pointValue(sym0, trades, co, px) {   // px: цена входа,
   for (const s of IDX) { const p = learnedPv(s, trades); if (p) { const r = p / PV_FALLBACK[s]; k = r > 4 ? 10 : r < 0.25 ? 0.1 : 1; break; } }
   return { pv: f * k, learned: false };
 }
-export const MULTS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 // Все счета для лотов: с MT5 по данным советника, без MT5 по балансу из кабинета (ручной или стартовый)
 export function lotAccounts(state, ea, now) {
@@ -270,7 +269,7 @@ export function guardLines(s, rec, full) {
 const srvMin = (now) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(now)).reduce((o, x) => (o[x.type] = x.value, o), {}); return { d: p.weekday, m: (+p.hour % 24) * 60 + +p.minute }; };
 
 // Решение по одному счёту: {skip, why} или {lot, rp, risk, cut, est}. why/cut — подробности для владельца; участникам текст общий.
-export function planLot(sig, s, rec, now, userMult) {
+export function planLot(sig, s, rec, now) {
   const kind = s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge';
   const R = RULES[kind], sys = sig.sys, trades = (rec && rec.trades) || [];
   let rp = riskPct(sys, kind, sig.model, canonSym(sig.sym));
@@ -292,7 +291,6 @@ export function planLot(sig, s, rec, now, userMult) {
   if (sys === 'RNG' && g.dd >= R.rdd[0]) mul(R.rdd[1], `просадка от пика ${g.dd.toFixed(1)}%`);
   if (sys === 'GOLD5' && g.gdd >= R.gf[0]) mul(R.gf[1], `просадка GOLD5 ${g.gdd.toFixed(1)}%`);
   if (sig.reg === -1 && LOWVOL[sys]) mul(LOWVOL[sys], 'спокойный рынок');
-  rp *= userMult || 1;
   const pv = pointValue(sig.sym, trades, s.co, sig.entry); if (!pv) return { skip: 'nodata' };
   const per = Math.abs(sig.entry - sig.sl) * pv.pv;
   const goal = (sys === 'RNG' ? s.start : s.bal) * rp / 100;   // RNG считается от стартового депозита, остальные от текущего баланса
@@ -313,9 +311,9 @@ export async function lotsBlock(sig, cfg, data, opt) {
   const sel = pickedAccounts(cfg, lotAccounts(state, ea, now));
   if (!sel.length || !(Math.abs(sig.entry - sig.sl) > 0)) return '';
   const rows = sel.filter((s) => !['SMT', 'WAVE', 'JPY'].includes(sig.sys) || s.kind === 'funded').map((s) => {
-    const mult = (cfg.mult || {})[s.id] || 1, r = planLot(sig, s, s.login ? ea[s.login] : null, now, mult), n = `• <b>${esc(s.name)}</b> — `;
+    const r = planLot(sig, s, s.login ? ea[s.login] : null, now), n = `• <b>${esc(s.name)}</b> — `;
     if (r.skip) return n + SKIP[r.skip] + (full && r.why ? (r.skip === 'pause' ? ' ' + esc(r.why) : ` (${esc(r.why)})`) : '');
-    const notes = [mult !== 1 ? `твой множитель ×${mult}` : '', r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : ''].filter(Boolean);
+    const notes = [r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : ''].filter(Boolean);
     return `${n}<b>${r.lot.toFixed(2)}</b> лота · ${r.rp.toFixed(2)}% = ${money(r.risk)}${r.only ? ` · только ${r.only}` : ''}${notes.length ? `\n   <i>${esc(notes.join(' · '))}</i>` : ''}`;
   });
   if (!rows.length) return '';

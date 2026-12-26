@@ -5,7 +5,7 @@ import { loadUsers, mutate } from '../../../lib/users';
 import { tgBindCheck } from '../../../lib/mgr';
 import { notifyWork } from '../../../lib/work';
 import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
-import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, MULTS, pickedAccounts, lotAccounts, toggleAcct, guardLines } from '../../../lib/me';
+import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, pickedAccounts, lotAccounts, toggleAcct, guardLines } from '../../../lib/me';
 
 const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 const MENU = (cfg) => ({ inline_keyboard: [
@@ -26,7 +26,7 @@ const GUIDE = `📖 <b>Как пользоваться</b>\n\n` +
   '<b>1. Что приходит само</b>\nСигналы Пульта (A, RNG, GOLD, GOLD5, ORB; SMT, WAVE и JPY только для Funded), результаты закрытых сделок по твоим счетам, предупреждения защиты, отчёты дня и недели. Ничего нажимать не нужно.\n\n' +
   '<b>2. Меню</b>\n📊 Мои счета — баланс, эквити, результат от старта\n📅 Сегодня — результат дня по каждому счёту\n🗓 Неделя — результат с понедельника\n🛡 Защита — сколько осталось до лимитов и какие правила системы сейчас действуют, подробности по кнопке счёта\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
   '<b>3. Команды</b>\n/menu · /status · /today · /week · /guard · /accounts · /notify · /guide\n\n' +
-  '<b>4. Лоты</b>\nВ сигнале входа под текстом идёт блок «Лоты по твоим счетам»: лот = риск системы × баланс счёта / стоп в деньгах. Счета выбираются в меню «💼 Мои лоты», а множитель риска (×0.5 … ×2) можно задать каждому счёту. Стоимость пункта берётся из твоих же закрытых сделок по символу, пока их мало — стоит пометка «оценка».\n\n<b>5. Данные счетов</b>\nБаланс и сделки берутся из кабинета: советник CabinetSync на MT5 шлёт их раз в минуту. Если счёта нет в списке, проверь, что у него в кабинете указан логин MT5.\n\n' +
+  '<b>4. Лоты</b>\nВ сигнале входа под текстом идёт блок «Лоты по твоим счетам»: лот = риск системы × баланс счёта / стоп в деньгах. Счета выбираются в меню «💼 Мои лоты». Стоимость пункта берётся из твоих же закрытых сделок по символу, пока их мало — стоит пометка «оценка».\n\n<b>5. Данные счетов</b>\nБаланс и сделки берутся из кабинета: советник CabinetSync на MT5 шлёт их раз в минуту. Если счёта нет в списке, проверь, что у него в кабинете указан логин MT5.\n\n' +
   '<b>6. Важно</b>\nСообщения — это расчёт по правилам системы, не инвестиционная рекомендация. Решения по сделкам принимаешь сам.';
 
 const cur = (s) => s.pnl >= 0 ? '🟢' : '🔴';
@@ -59,15 +59,13 @@ async function guardView(id) {
   return { text: '🛡 <b>Защита счетов</b>\n\n' + L.map((x) => head(x) + '\n' + guardLines(x, ea[x.login], 'short')).join('\n\n') + '\n\nНажми на счёт, чтобы открыть подробности.',
     kb: { inline_keyboard: [...L.map((x) => [{ text: `${dot(x)} ${x.name} · подробнее`, callback_data: 'g:' + x.id }]), [{ text: '🔄 Обновить', callback_data: 'm:guard' }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] } };
 }
-const mfmt = (m) => '×' + m;
 async function acctsView(cfg) {
   const { state, ea } = await loadAll(); const list = lotAccounts(state, ea, Date.now());
   if (!list.length) return { text: '💼 Счетов пока нет.', kb: BACK };
   const sel = pickedAccounts(cfg, list).map((s) => s.id);
-  const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `a:${i}` },
-    { text: `⚙️ риск ${mfmt((cfg.mult || {})[s.id] || 1)}`, callback_data: `x:${i}` }]);
+  const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `a:${i}` }]);
   rows.push([{ text: '⬅️ Меню', callback_data: 'm:menu' }]);
-  return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. «Риск ×» умножает риск системы для этого счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
+  return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. Нажми на счёт, чтобы включить или выключить.\n\nРиск считается по системе: от типа счёта, баланса и защиты.', kb: { inline_keyboard: rows }, list };
 }
 function notifyView(cfg) {
   const on = (k) => (cfg[k] ? '✅' : '⬜️');
@@ -144,10 +142,7 @@ async function onCallback(cb) {
   if (d === 'm:accts') { const v = await acctsView(cfg); return edit(v.text, v.kb); }
   if (d.startsWith('a:') || d.startsWith('x:')) {
     const v0 = await acctsView(cfg); const s = v0.list && v0.list[+d.slice(2)]; if (!s) return;
-    const c = await patchCfg((x) => {
-      if (d[0] === 'a') toggleAcct(x, s.id);
-      else { x.mult = x.mult || {}; const i = MULTS.indexOf(x.mult[s.id] || 1); x.mult[s.id] = MULTS[(i + 1) % MULTS.length]; }
-    });
+    const c = d[0] === 'a' ? await patchCfg((x) => { toggleAcct(x, s.id); }) : null;   // x: кнопка множителя из старых сообщений, ничего не меняет
     const v = await acctsView(c || cfg); return edit(v.text, v.kb);
   }
   if (d === 'm:notify') { const v = notifyView(cfg); return edit(v.text, v.kb); }
