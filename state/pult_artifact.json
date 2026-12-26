@@ -1,0 +1,162 @@
+[
+ {
+  "collection": "pult",
+  "doc_id": "AUDUSD_A",
+  "data": {
+   "date": "2026-12-26",
+   "sym": "AUDUSD",
+   "window": "A",
+   "status": "skip",
+   "direction": "—",
+   "note": "СКИП (нет данных у источника)",
+   "reasons": [],
+   "price": null,
+   "boxH": null,
+   "boxL": null,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "нет данных"
+   },
+   "trendD1": {
+    "tr": "боковик",
+    "ratio": -1.38,
+    "pct": -1.13
+   },
+   "checked": null
+  }
+ },
+ {
+  "collection": "pult",
+  "doc_id": "UK100_A",
+  "data": {
+   "date": "2026-12-26",
+   "sym": "UK100",
+   "window": "A",
+   "status": "skip",
+   "direction": "—",
+   "note": "СКИП (нет данных у источника)",
+   "reasons": [],
+   "price": null,
+   "boxH": null,
+   "boxL": null,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "нет данных"
+   },
+   "trendD1": {
+    "tr": "боковик",
+    "ratio": -0.45,
+    "pct": -0.54
+   },
+   "checked": null
+  }
+ },
+ {
+  "collection": "pult",
+  "doc_id": "NAS100_A",
+  "data": {
+   "date": "2026-12-26",
+   "sym": "NAS100",
+   "window": "A",
+   "status": "skip",
+   "direction": "—",
+   "note": "СКИП (нет данных у источника)",
+   "reasons": [],
+   "price": null,
+   "boxH": null,
+   "boxL": null,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "нет данных"
+   },
+   "trendD1": {
+    "tr": "боковик",
+    "ratio": 1.28,
+    "pct": 3.55
+   },
+   "checked": null
+  }
+ },
+ {
+  "collection": "pult",
+  "doc_id": "US30_A",
+  "data": {
+   "date": "2026-12-26",
+   "sym": "US30",
+   "window": "A",
+   "status": "skip",
+   "direction": "—",
+   "note": "СКИП (нет данных у источника)",
+   "reasons": [],
+   "price": null,
+   "boxH": null,
+   "boxL": null,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "нет данных"
+   },
+   "trendD1": {
+    "tr": "боковик",
+    "ratio": -0.33,
+    "pct": -0.56
+   },
+   "checked": null
+  }
+ },
+ {
+  "collection": "pult",
+  "doc_id": "USDJPY_A",
+  "data": {
+   "date": "2026-12-26",
+   "sym": "USDJPY",
+   "window": "A",
+   "status": "skip",
+   "direction": "—",
+   "note": "СКИП (нет данных у источника)",
+   "reasons": [],
+   "price": null,
+   "boxH": null,
+   "boxL": null,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "нет данных"
+   },
+   "trendD1": {
+    "tr": "боковик",
+    "ratio": 1.34,
+    "pct": 0.57
+   },
+   "checked": null
+  }
+ },
+ {
+  "collection": "pult_meta",
+  "doc_id": "last",
+  "data": {
+   "date": "2026-12-26",
+   "window": "A",
+   "time": "01:17",
+   "text": "отчёт дня отправлен",
+   "changed": [],
+   "log": [
+    {
+     "date": "2026-12-26",
+     "time": "01:17",
+     "window": "—",
+     "text": "отчёт дня отправлен",
+     "lines": []
+    }
+   ]
+  }
+ }
+]
