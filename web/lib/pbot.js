@@ -17,7 +17,7 @@ export const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 export const MENU = () => ({ inline_keyboard: [
   [{ text: '📊 Мои счета', callback_data: 'p:status' }, { text: '📅 Сегодня', callback_data: 'p:today' }],
   [{ text: '🗓 Неделя', callback_data: 'p:week' }, { text: '🛡 Защита', callback_data: 'p:guard' }],
-  [{ text: '💼 Счета для лотов', callback_data: 'p:accts' }, { text: '🔔 Уведомления', callback_data: 'p:notify' }],
+  [{ text: '💼 Мои лоты', callback_data: 'p:accts' }, { text: '🔔 Уведомления', callback_data: 'p:notify' }],
   [{ text: '💬 Написать менеджеру', url: 'https://t.me/' + MGR_USER() }],
   [{ text: '🌐 Открыть кабинет', url: SITE() + '/cabinet' }],
 ] });
@@ -46,7 +46,7 @@ async function acctsView(u, uid) {
   const sel = pickedAccounts(c, list).map((s) => s.id);
   const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `pa:${i}` }, { text: `⚙️ риск ×${(c.mult || {})[s.id] || 1}`, callback_data: `px:${i}` }]);
   rows.push([{ text: '⬅️ Меню', callback_data: 'p:menu' }]);
-  return { text: '💼 <b>Счета для лотов</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. «Риск ×» умножает риск системы для счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
+  return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. «Риск ×» умножает риск системы для счёта (×1 = как в Пульте).', kb: { inline_keyboard: rows }, list };
 }
 function notifyView(u) {
   const c = u.pbot || {}; const on = c.signals !== false;
