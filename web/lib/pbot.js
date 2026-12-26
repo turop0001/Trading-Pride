@@ -2,7 +2,7 @@
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
 import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
-import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, fundedOnly, hasFunded, boldFunded } from './me';
+import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, fundedOnly, hasFunded, boldFunded } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
@@ -49,8 +49,8 @@ async function acctsView(u, uid) {
   return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. Нажми на счёт, чтобы включить или выключить.\n\nРиск считается по системе: от типа счёта, баланса и защиты.', kb: { inline_keyboard: rows }, list };
 }
 function notifyView(u) {
-  const c = u.pbot || {}; const on = c.signals !== false;
-  return { text: '🔔 <b>Уведомления</b>\n\nНажми, чтобы включить или выключить:', kb: { inline_keyboard: [[{ text: `${on ? '✅' : '⬜️'} Сигналы с лотами`, callback_data: 'pt:signals' }], [{ text: '⬅️ Меню', callback_data: 'p:menu' }]] } };
+  const c = u.pbot || {}; const on = (k) => (c[k] !== false ? '✅' : '⬜️');
+  return { text: '🔔 <b>Уведомления</b>\n\nНажми, чтобы включить или выключить.\n\n🛡 Защита счетов: предупреждение, когда дневной или общий лимит компании выбран на 50, 80 и 100%.', kb: { inline_keyboard: [[{ text: `${on('signals')} Сигналы с лотами`, callback_data: 'pt:signals' }], [{ text: `${on('guard')} Защита счетов`, callback_data: 'pt:guard' }], [{ text: '⬅️ Меню', callback_data: 'p:menu' }]] } };
 }
 const NOPLAN = 'Личное меню доступно с активным тарифом Премиум. Оформить или продлить можно в кабинете или у меня здесь.';
 
@@ -73,7 +73,7 @@ export async function onCallback(cb, api = tgM) {
       return { ok: true }; }, 'users: pbot cfg');
     const { d: d2 } = await loadUsers(true); const v = await acctsView(d2.users[uid], uid); return edit(v.text, v.kb), true;
   }
-  if (dta === 'pt:signals') { await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; q.pbot.signals = q.pbot.signals === false; return { ok: true }; }, 'users: pbot cfg'); const { d: d2 } = await loadUsers(true); const v = notifyView(d2.users[uid]); return edit(v.text, v.kb), true; }
+  if (dta === 'pt:signals' || dta === 'pt:guard') { const k = dta.slice(3); await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; q.pbot[k] = q.pbot[k] === false; return { ok: true }; }, 'users: pbot cfg'); const { d: d2 } = await loadUsers(true); const v = notifyView(d2.users[uid]); return edit(v.text, v.kb), true; }
   const k = dta.slice(2);
   if (['status', 'today', 'week', 'guard'].includes(k)) {
     await edit('⏳ Считаю…', BACK);
@@ -92,6 +92,20 @@ export async function onText(m, d, api = tgM) {
   if (cmd === 'menu') { await api('sendMessage', { chat_id: m.chat.id, text: `${HEAD}\n\nВыбери раздел:`, parse_mode: 'HTML', reply_markup: MENU() }); return true; }
   if (cmd === 'accounts') { const v = await acctsView(u, uid); await api('sendMessage', { chat_id: m.chat.id, text: v.text, parse_mode: 'HTML', reply_markup: v.kb }); return true; }
   await api('sendMessage', { chat_id: m.chat.id, text: await text(cmd, uid), parse_mode: 'HTML', reply_markup: BACK }); return true;
+}
+
+// Данные MT5 участника: предупреждение, когда лимит компании выбран на 50 / 80 / 100%
+export async function onEaMember(uid, login, prev, rec) {
+  if (!prev || !(Number(rec.eq) < Number(rec.bal) * 0.998 || Number(rec.bal) < Number(prev.bal) - 0.01)) return;
+  const now = Date.now(), { d } = await loadUsers(), u = d.users[uid];
+  if (!u || !u.tgchat || !isPremium(u, now) || (u.pbot || {}).guard === false) return;
+  const s = await readBig(`feed/u/${uid}.json`, null, 'feed');
+  const acc = summarize(s.data && s.data.state, { [login]: rec }, now).find((x) => x.login === String(login)); if (!acc || !acc.prop) return;
+  if (!guardMsgs(acc, Object.assign({}, (u.pbot || {}).sent), now).dirty) return;
+  let msgs = [];
+  const r = await mutate((x) => { const q = x.users[uid]; if (!q) return { error: 'нет' }; q.pbot = q.pbot || {}; const g = guardMsgs(acc, q.pbot.sent || (q.pbot.sent = {}), now); msgs = g.msgs; return g.dirty ? { ok: true } : { error: 'без изменений' }; }, 'users: guard');
+  if (r.error) return;
+  for (const text of msgs) for (const api of (u.kbot ? [tgK, tgM] : [tgM])) { const k = await api('sendMessage', { chat_id: u.tgchat, text, parse_mode: 'HTML', disable_web_page_preview: true }); if (k.ok) break; }
 }
 
 // Рассылка сигнала Премиум-участникам с лотами по их счетам

@@ -112,6 +112,22 @@ export function summarize(state, ea, now) {
 }
 export const bar = (f) => { const n = Math.round(f * 10); return '▰'.repeat(n) + '▱'.repeat(10 - n); };
 
+// Предупреждения «лимит выбран на 50 / 80 / 100%» (владелец и участники). S — уже отправленные пороги: дневной раз в день, общий снова после восстановления.
+export function guardMsgs(acc, S, now) {
+  const msgs = []; let dirty = false;
+  const tk = dayKey(now), left = (v) => (v > 0 ? `До лимита осталось ${money(v)}` : `Лимит превышен на ${money(-v)}`);
+  for (const k of Object.keys(S)) if (/^d:/.test(k) && !k.includes(tk)) { delete S[k]; dirty = true; }
+  const lv = (f) => (f >= 1 ? 100 : f >= 0.8 ? 80 : f >= 0.5 ? 50 : 0);
+  const dl = lv(acc.dayUsed), ml = lv(acc.maxUsed);
+  for (const L of [50, 80, 100]) {
+    const kd = `d:${acc.id}:${tk}:${L}`, km = `m:${acc.id}:${L}`;
+    if (dl >= L && !S[kd]) { S[kd] = 1; dirty = true; if (dl === L) msgs.push(`${L >= 100 ? '⛔️' : L >= 80 ? '🔴' : '🟡'} <b>Защита · ${esc(acc.name)}</b>\nДневной лимит использован на <b>${L}%</b> ${bar(acc.dayUsed)}\n${left(acc.roomDay)}${L >= 80 ? '\nЛучше остановить торговлю на сегодня.' : ''}`); }
+    if (ml >= L && !S[km]) { S[km] = 1; dirty = true; if (ml === L) msgs.push(`${L >= 100 ? '⛔️' : L >= 80 ? '🔴' : '🟡'} <b>Защита · ${esc(acc.name)}</b>\nОбщая просадка использована на <b>${L}%</b> ${bar(acc.maxUsed)}\n${left(acc.roomMax)}${L >= 80 ? '\nСнизь риск или сделай паузу.' : ''}`); }
+  }
+  for (const L of [50, 80, 100]) if (acc.maxUsed < (L === 50 ? 0.4 : L === 80 ? 0.7 : 0.9) && S[`m:${acc.id}:${L}`]) { delete S[`m:${acc.id}:${L}`]; dirty = true; }
+  return { msgs, dirty };
+}
+
 // Хук приёма данных советника (cabinet.js, раз в минуту): закрытые сделки и предупреждения защиты.
 export async function onEa(login, prev, rec) {
   const { cfg, sha } = await loadCfg(); if (!cfg.chat || !prev) return;
@@ -130,16 +146,7 @@ export async function onEa(login, prev, rec) {
     msgs.push(`🛎️ ${esc([sysLabel(sysFromMagic(t.magic, t.comment)), dtLabel(t.tc * 1000)].filter(Boolean).join(' · '))}\n\n${net > 0.005 ? '🟢' : net < -0.005 ? '🔴' : '🟤'} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net, true)}</b> (${pct(net / (acc.bal - acc.pnl) * 100)})\n<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>`);
   }
   if (cfg.guard && acc.prop) {
-    const tk = dayKey(now); const S = cfg.sent || (cfg.sent = {});
-    for (const k of Object.keys(S)) if (/^d:/.test(k) && !k.includes(tk)) { delete S[k]; dirty = true; }
-    const lv = (f) => (f >= 1 ? 100 : f >= 0.8 ? 80 : f >= 0.5 ? 50 : 0);
-    const dl = lv(acc.dayUsed), ml = lv(acc.maxUsed);
-    for (const L of [50, 80, 100]) {
-      const kd = `d:${acc.id}:${tk}:${L}`, km = `m:${acc.id}:${L}`;
-      if (dl >= L && !S[kd]) { S[kd] = 1; dirty = true; if (dl === L) msgs.push(`${L >= 100 ? '⛔️' : L >= 80 ? '🔴' : '🟡'} <b>Защита · ${esc(acc.name)}</b>\nДневной лимит использован на <b>${L}%</b> ${bar(acc.dayUsed)}\nДо лимита осталось ${money(acc.roomDay)}${L >= 80 ? '\nЛучше остановить торговлю на сегодня.' : ''}`); }
-      if (ml >= L && !S[km]) { S[km] = 1; dirty = true; if (ml === L) msgs.push(`${L >= 100 ? '⛔️' : L >= 80 ? '🔴' : '🟡'} <b>Защита · ${esc(acc.name)}</b>\nОбщая просадка использована на <b>${L}%</b> ${bar(acc.maxUsed)}\nДо лимита осталось ${money(acc.roomMax)}${L >= 80 ? '\nСнизь риск или сделай паузу.' : ''}`); }
-    }
-    for (const L of [50, 80, 100]) if (acc.maxUsed < (L === 50 ? 0.4 : L === 80 ? 0.7 : 0.9) && S[`m:${acc.id}:${L}`]) { delete S[`m:${acc.id}:${L}`]; dirty = true; }
+    const g = guardMsgs(acc, cfg.sent || (cfg.sent = {}), now); msgs.push(...g.msgs); dirty = g.dirty;
   }
   if (dirty) await saveCfg(cfg, sha);
   for (const m of msgs) await send(cfg.chat, m);
@@ -162,6 +169,12 @@ const RULES = {
   funded: Object.assign({}, PROP, { total: 8, news: 6, orbFvg: true }),
   personal: { dd: [5, 0.6], rdd: [3, 0.6], ser: 0.5, gf: [4, 0.5], pause: 0, day: 0, total: 0, cushion: 0, friday: 0, news: 0 },
 };
+// 26.12.2026: остановка привязана к лимиту компании: общий стоп не глубже 85% её общего лимита (10% → 8,5%, 8% → 6,8%), дневной не глубже 75% дневного
+export function rulesFor(s) {
+  const R = RULES[s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge'], r1 = (v) => Math.round(v * 100) / 100;
+  if (s.kind === 'personal') return R;
+  return Object.assign({}, R, { total: s.maxLim > 0 ? Math.min(R.total, r1(s.maxLim * 0.85)) : R.total, day: s.dayLim > 0 ? Math.min(R.day, r1(s.dayLim * 0.75)) : R.day });
+}
 // если расчётный лот меньше 0.01: советник берёт 0.01, пока риск не больше N целей (0 = пропускает вход)
 const MINLOT = { RNG: 2, GOLD: 1.6, ORB: 1.6, SMT: 1.6, WAVE: 1.6, JPY: 1.6 };
 const LOWVOL = { A: 0.4, RNG: 0.4 };   // спокойный рынок (Reg_A_Low, Reg_RG_Low)
@@ -212,7 +225,7 @@ export function lotAccounts(state, ea, now) {
     const s = L.find((x) => x.id === a.id);
     if (s) { out.push(Object.assign({}, s, base)); continue; }
     const bal = a.balManual != null && a.balManual !== '' ? +a.balManual : sb;
-    out.push(Object.assign({ id: a.id, login: '', name: `${a.co === 'personal' ? a.broker || 'Личный' : c.name} ${sb >= 1000 ? sb / 1000 + 'k' : sb}${a.name ? ' · ' + a.name : ''}`, kind: a.kind, prop: a.kind !== 'personal', bal, eq: bal, pnl: bal - sb, today: 0, nomt5: true }, base));
+    out.push(Object.assign({ id: a.id, login: '', name: `${a.co === 'personal' ? a.broker || 'Личный' : c.name} ${sb >= 1000 ? sb / 1000 + 'k' : sb}${a.name ? ' · ' + a.name : ''}`, kind: a.kind, prop: a.kind !== 'personal', dayLim: +c.daily || 0, maxLim: +c.max || 0, bal, eq: bal, pnl: bal - sb, today: 0, nomt5: true }, base));
   }
   return out;
 }
@@ -239,10 +252,11 @@ export function guardState(s, trades, kind) {
 // full = владелец (пороги и названия систем). Участникам только режим, без параметров системы.
 export function guardLines(s, rec, full) {
   const kind = s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge';
-  const R = RULES[kind], g = guardState(s, (rec && rec.trades) || [], kind), low = Math.min(s.eq, s.bal), day0 = s.bal - s.today;
+  const R = rulesFor(s), g = guardState(s, (rec && rec.trades) || [], kind), low = Math.min(s.eq, s.bal), day0 = s.bal - s.today;
   const totalAt = R.total ? s.start * (1 - R.total / 100) : 0, dayAt = R.day ? day0 * (1 - R.day / 100) : 0;
   const stop = R.total && low < totalAt, day = R.day && low < dayAt, goal = s.target && s.bal >= s.start * (1 + s.target / 100);
   const ddOn = g.dd >= R.dd[0], rOn = g.dd >= R.rdd[0], serOn = g.streak >= 3, gfOn = g.gdd >= R.gf[0];
+  if (s.prop && s.maxLim > 0 && s.maxLim < 5) return '⚪️ Лоты для этой компании не считаем: слишком маленький лимит';
   if (!full) return stop ? '⛔️ Режим: торговля остановлена' : day ? '⛔️ Режим: пауза до завтра' : goal ? '🎯 Режим: цель этапа есть, новые входы не нужны'
     : g.pause ? '⏸ Режим: часть сигналов на паузе, пока баланс не восстановится' : ddOn || rOn || serOn || gfOn ? '🟡 Режим: риск временно снижен защитой' : '🟢 Режим: обычный';
   if (full === 'short') {   // строка для списка счетов: только то, что сработало
@@ -271,9 +285,10 @@ const srvMin = (now) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone:
 // Решение по одному счёту: {skip, why} или {lot, rp, risk, cut, est}. why/cut — подробности для владельца; участникам текст общий.
 export function planLot(sig, s, rec, now) {
   const kind = s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge';
-  const R = RULES[kind], sys = sig.sys, trades = (rec && rec.trades) || [];
+  const R = rulesFor(s), sys = sig.sys, trades = (rec && rec.trades) || [];
   let rp = riskPct(sys, kind, sig.model, canonSym(sig.sym));
   if (!rp) return { skip: 'none' };
+  if (kind !== 'personal' && s.maxLim > 0 && s.maxLim < 5) return { skip: 'co' };   // лимит слишком мал для риска системы (Topstep)
   const g = guardState(s, trades, kind), ac = sys === 'A' || sys === 'C', day0 = s.bal - s.today;
   if (R.total && Math.min(s.eq, s.bal) < s.start * (1 - R.total / 100)) return { skip: 'stop', why: `общий стоп −${R.total}%` };
   if (R.day && Math.min(s.eq, s.bal) < day0 * (1 - R.day / 100)) return { skip: 'day', why: `дневной стоп −${R.day}%` };
@@ -305,7 +320,7 @@ export function planLot(sig, s, rec, now) {
   }
   return { lot, risk: lot * per, rp: lot * per / s.bal * 100, cut, est: !pv.learned, only: sig.order && R.orbFvg && (sig.fu_block || []).length === 1 ? (sig.fu_block[0] === 'buy' ? 'SELL STOP' : 'BUY STOP') : '' };
 }
-const SKIP = { none: 'не торгуется на этом типе счёта', pause: '⏸ пауза, не входим', day: '⏸ пауза до завтра, не входим', stop: '⛔️ торговля остановлена, не входим', guard: 'не входим, риск на сегодня уже занят', target: '🎯 цель этапа есть, не входим', weekend: 'не входим, выходные', news: '⏸ важная новость, не входим', filter: 'не входим на этом счёте', small: 'не входим, даже 0.01 лота даёт слишком большой риск', nodata: 'нет данных по инструменту' };
+const SKIP = { co: 'лот не считаем: у этой компании слишком маленький лимит, нужен отдельный расчёт', none: 'не торгуется на этом типе счёта', pause: '⏸ пауза, не входим', day: '⏸ пауза до завтра, не входим', stop: '⛔️ торговля остановлена, не входим', guard: 'не входим, риск на сегодня уже занят', target: '🎯 цель этапа есть, не входим', weekend: 'не входим, выходные', news: '⏸ важная новость, не входим', filter: 'не входим на этом счёте', small: 'не входим, даже 0.01 лота даёт слишком большой риск', nodata: 'нет данных по инструменту' };
 export async function lotsBlock(sig, cfg, data, opt) {
   const { state, ea } = data || await loadAll(); const now = Date.now(), full = !!(opt && opt.full);
   const sel = pickedAccounts(cfg, lotAccounts(state, ea, now));

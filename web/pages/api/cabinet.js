@@ -3,6 +3,7 @@
 import { readBig, writeJson, ensureBranch } from '../../lib/gh';
 import { who, mutate, loadUsers } from '../../lib/users';
 import { onEa } from '../../lib/me';
+import { onEaMember } from '../../lib/pbot';
 import { notifyWork, adminTok, tgA } from '../../lib/work';
 /* ошибки хранилища кабинета -> рабочая группа, тема «Система», не чаще раза в 30 минут на экземпляр */
 let lastAlert = 0;
@@ -16,7 +17,7 @@ async function alertSys(msg) {
 }
 /* приём от советника: без изменений в сделках/ордерах и моложе 300 с — GitHub не трогаем (экономия лимита; кабинет считает связь живой до 600 с) */
 const EAL = {};
-const eaSig = (b) => JSON.stringify([(b.trades || []).length, ((b.trades || []).slice(-1)[0] || {}).tc || 0, (b.open || []).map(t => [t.pos, t.sl, t.tp]), (b.orders || []).map(t => [t.pos, t.price])]);
+const eaSig = (b) => JSON.stringify([Math.floor((+b.equity || 0) / (+b.balance || 1) * 100), (b.trades || []).length, ((b.trades || []).slice(-1)[0] || {}).tc || 0, (b.open || []).map(t => [t.pos, t.sl, t.tp]), (b.orders || []).map(t => [t.pos, t.price])]);
 const P_STATE = 'feed/cabinet.json', P_EA = 'feed/cabinet_ea.json', BR = 'feed';
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -89,6 +90,7 @@ export default async function handler(req, res) {
       let prev = null;
       const r = await writeRetry(P_EA, (d, again) => { const x = d || { byLogin: {} }; x.byLogin = x.byLogin || {}; if (!again) prev = x.byLogin[login] || null; x.byLogin[login] = rec; x.rev = (x.rev || 0) + 1; return { data: x }; }, 'cabinet: ea ' + login);
       if (r.ok && prev && w.owner) { try { await onEa(login, prev, rec); } catch (e) { console.error('me hook', String(e.message || e)); } }
+      if (r.ok && prev && !w.owner) { try { await onEaMember(w.uid, login, prev, rec); } catch (e) { console.error('member hook', String(e.message || e)); } }
       if (r.ok) EAL[lk] = { t: Date.now(), sig };
       res.status(200).json(r.ok ? { ok: true } : r);
       return;
