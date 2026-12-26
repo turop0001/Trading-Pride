@@ -86,7 +86,7 @@ async function loadAll0() {
 export function summarize(state, ea, now) {
   if (!state) return [];
   const co = (id) => (state.companies || []).find((c) => c.id === id) || { name: id, daily: 5, max: 10, p1: 10, p2: 5 };
-  const out = [];
+  const wd = +((state.set || {}).wd) || 2, out = [];
   for (const a of state.accounts || []) {
     if (a.status === 'planned' || a.status === 'closed' || a.status === 'failed') continue;
     const e = a.login ? ea[String(a.login)] : null; if (!e) continue;
@@ -95,27 +95,61 @@ export function summarize(state, ea, now) {
     const tr = (e.trades || []).filter((t) => t.tc * 1000 >= ps && !(a.phaseStart0 && t.tc * 1000 < a.phaseStart0));
     const net = (t) => t.profit + (t.comm || 0) + (t.swap || 0);
     const tk = dayKey(now); const today = tr.filter((t) => dayKey(t.tc * 1000) === tk).reduce((s, t) => s + net(t), 0);
-    const wd = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(new Date(now).toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' }));
-    const wk0 = dayKey(now - Math.max(0, wd) * 86400000);
+    const wdi = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(new Date(now).toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' }));
+    const wk0 = dayKey(now - Math.max(0, wdi) * 86400000);
     const week = tr.filter((t) => dayKey(t.tc * 1000) >= wk0).reduce((s, t) => s + net(t), 0);
     const bal = +e.bal, eq = +e.eq; const pnl = bal - sb;
     const kindName = a.kind === 'personal' ? 'личный' : a.kind === 'funded' ? 'фандед' : 'этап ' + (a.phase === 2 ? 2 : 1);
     const prop = a.kind !== 'personal';
+    const tgt = a.kind === 'challenge' ? (a.phase === 2 ? +c.p2 || 5 : +c.p1 || 10) : a.kind === 'funded' ? (a.wd != null && a.wd !== '' ? +a.wd : wd) : 0;   // цель этапа или вывода, % (как в кабинете)
     const floorMax = sb * (1 - c.max / 100), floorDay = (bal - today) - sb * c.daily / 100;
-    out.push({ id: a.id, login: String(a.login), name: `${c.name} ${sb >= 1000 ? sb / 1000 + 'k' : sb}${a.name ? ' · ' + a.name : ''}`, kind: a.kind, kindName, prop,
+    out.push({ id: a.id, login: String(a.login), name: `${a.kind === 'personal' ? a.broker || 'Личный' : c.name} ${sb >= 1000 ? sb / 1000 + 'k' : sb}${a.name ? ' · ' + a.name : ''}`, kind: a.kind, kindName, prop,
       bal, eq, pnl, pct: pnl / sb * 100, today, week, n: tr.length, ts: e.ts,
       dayUsed: prop ? Math.max(0, Math.min(1, ((bal - today) - eq) / (sb * c.daily / 100))) : 0,
       maxUsed: prop ? Math.max(0, Math.min(1, (sb - Math.min(eq, sb)) / (sb * c.max / 100))) : 0,
-      roomDay: eq - floorDay, roomMax: eq - floorMax, dayLim: c.daily, maxLim: c.max });
+      roomDay: eq - floorDay, roomMax: eq - floorMax, dayLim: c.daily, maxLim: c.max,
+      co: a.co, status: a.status, phase: a.phase, ps, cs: a.cycleStart || ps, tgt, toT: tgt ? sb * (1 + tgt / 100) - bal : 0, days: new Set(tr.map((t) => dayKey(t.tc * 1000))).size, minDays: +c.minDays || 0, split: +c.split || 80 });
   }
   return out;
 }
 export const bar = (f) => { const n = Math.round(f * 10); return '▰'.repeat(n) + '▱'.repeat(10 - n); };
 
+// Связь с MT5: данных нет больше 30 минут (тот же порог, что в кабинете и в lib/link.js)
+export const STALE_S = 1800;
+export const ageTxt = (ts) => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m < 1 ? 'только что' : m < 90 ? m + ' мин' : m < 2880 ? Math.round(m / 60) + ' ч' : Math.round(m / 1440) + ' дн.'; };
+export const isStale = (s) => !!(s.ts && Date.now() / 1000 - s.ts > STALE_S);
+const ageLine = (s) => (isStale(s) ? `⚠️ MT5 не на связи ${ageTxt(s.ts)}, цифры могли устареть` : `<i>данные ${ageTxt(s.ts)}${ageTxt(s.ts) === 'только что' ? '' : ' назад'}</i>`);
+// «📊 Мои счета»: баланс, результат и сколько осталось до цели этапа или вывода
+function goalLine(s) {
+  if (!s.tgt) return '';
+  const f = Math.max(0, Math.min(1, s.pnl / (s.bal - s.pnl) * 100 / s.tgt)), what = s.kind === 'funded' ? `вывода (+${s.tgt}%)` : `этапа ${s.phase === 2 ? 2 : 1} (+${s.tgt}%)`;
+  if (s.toT <= 0) { const n = Math.max(0, s.minDays - s.days); return `\n🎯 Цель ${what} есть${s.kind === 'challenge' && n ? `, осталось торговых дней: ${n}` : ' ✅'}`; }
+  return `\n🎯 До цели ${what}: <b>${money(s.toT)}</b>\n${bar(f)} выполнено ${Math.floor(f * 100)}%`;
+}
+export const statusText = (L) => '📊 <b>Мои счета</b>\n\n' + L.map((s) => `${s.pnl >= 0 ? '🟢' : '🔴'} <b>${esc(s.name)}</b> · ${s.kindName}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}${goalLine(s)}\n${ageLine(s)}`).join('\n\n');
+// «📅 Результаты»: сегодня или неделя, переключатель под сообщением (px: префикс кнопок, m: владелец, p: участник)
+export function resultsText(L, per) {
+  const k = per === 'week' ? 'week' : 'today', tot = L.reduce((a, s) => a + s[k], 0), old = L.filter(isStale);
+  return `📅 <b>Результаты · ${k === 'week' ? 'неделя' : 'сегодня'}</b>${k === 'week' ? ' (с понедельника)' : ''}\n\n` + L.map((s) => `${s[k] > 0.005 ? '🟢' : s[k] < -0.005 ? '🔴' : '⚪️'} ${esc(s.name)}: <b>${money(s[k], true)}</b> (${pct(s[k] / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>` + (old.length ? `\n\n⚠️ MT5 не на связи: ${old.map((s) => esc(s.name) + ' ' + ageTxt(s.ts)).join(', ')}` : '');
+}
+export const resultsKb = (px, per) => ({ inline_keyboard: [[{ text: (per === 'week' ? '' : '• ') + 'Сегодня', callback_data: px + ':today' }, { text: (per === 'week' ? '• ' : '') + 'Неделя', callback_data: px + ':week' }], [{ text: '🔄 Обновить', callback_data: `${px}:${per === 'week' ? 'week' : 'today'}` }, { text: '⬅️ Меню', callback_data: px + ':menu' }]] });
+// Команды бота; CMD_V поднять при изменении списка: lib/miles.js обновит их в Telegram сам
+export const CMD_V = 2;
+export const setCommands = () => tg('setMyCommands', { commands: [
+  { command: 'menu', description: 'Меню' }, { command: 'status', description: 'Мои счета' }, { command: 'today', description: 'Результаты: сегодня и неделя' }, { command: 'guard', description: 'Защита счетов' },
+  { command: 'accounts', description: 'Мои лоты' }, { command: 'notify', description: 'Уведомления' }, { command: 'guide', description: 'Инструкция' }] });
+// Сделка закрылась в MT5: результат сразу (владелец и участники). Больше пяти сразу: остальные одной строкой
+export function dealMsgs(acc, fresh) {
+  const net = (t) => t.profit + (t.comm || 0) + (t.swap || 0), ic = (v) => (v > 0.005 ? '🟢' : v < -0.005 ? '🔴' : '🟤'), p = (v) => pct(v / (acc.bal - acc.pnl) * 100), foot = `<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>`;
+  const out = fresh.slice(0, 5).map((t) => `🛎️ ${esc([sysLabel(sysFromMagic(t.magic, t.comment)), dtLabel(t.tc * 1000)].filter(Boolean).join(' · '))}\n\n${ic(net(t))} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net(t), true)}</b> (${p(net(t))})\n${foot}`);
+  const rest = fresh.slice(5), v = rest.reduce((a, t) => a + net(t), 0);
+  if (rest.length) out.push(`🛎️ Ещё закрыто сделок: ${rest.length}\n\n${ic(v)} Итог по ним: <b>${money(v, true)}</b> (${p(v)})\n${foot}`);
+  return out;
+}
 // Предупреждения «лимит выбран на 50 / 80 / 100%» (владелец и участники). S — уже отправленные пороги: дневной раз в день, общий снова после восстановления.
 export function guardMsgs(acc, S, now) {
   const msgs = []; let dirty = false;
-  const tk = dayKey(now), left = (v) => (v > 0 ? `До лимита осталось ${money(v)}` : `Лимит превышен на ${money(-v)}`);
+  const tk = dayKey(now), left = (v) => (v > 0 ? `До лимита осталось ${money(v)}` : v > -1 ? 'Лимит выбран полностью' : `Лимит превышен на ${money(-v)}`);
   for (const k of Object.keys(S)) if (/^d:/.test(k) && !k.includes(tk)) { delete S[k]; dirty = true; }
   const lv = (f) => (f >= 1 ? 100 : f >= 0.8 ? 80 : f >= 0.5 ? 50 : 0);
   const dl = lv(acc.dayUsed), ml = lv(acc.maxUsed);
@@ -141,10 +175,7 @@ export async function onEa(login, prev, rec) {
   const all = summarize(state, Object.assign({}, ea, { [login]: rec }), now);
   const acc = all.find((s) => s.login === String(login)); if (!acc) return;
   const msgs = []; let dirty = false;
-  if (cfg.deals) for (const t of fresh) {
-    const net = t.profit + (t.comm || 0) + (t.swap || 0);
-    msgs.push(`🛎️ ${esc([sysLabel(sysFromMagic(t.magic, t.comment)), dtLabel(t.tc * 1000)].filter(Boolean).join(' · '))}\n\n${net > 0.005 ? '🟢' : net < -0.005 ? '🔴' : '🟤'} <b>${esc(t.sym)}</b> ${t.side === 'sell' ? '🔻 SHORT' : '▲ LONG'} · ${t.lot} лота\nЗакрыта: <b>${money(net, true)}</b> (${pct(net / (acc.bal - acc.pnl) * 100)})\n<i>${esc(acc.name)} · баланс ${money(acc.bal)}</i>`);
-  }
+  if (cfg.deals) msgs.push(...dealMsgs(acc, fresh));
   if (cfg.guard && acc.prop) {
     const g = guardMsgs(acc, cfg.sent || (cfg.sent = {}), now); msgs.push(...g.msgs); dirty = g.dirty;
   }
@@ -328,7 +359,7 @@ export async function lotsBlock(sig, cfg, data, opt) {
   const rows = sel.filter((s) => !['SMT', 'WAVE', 'JPY'].includes(sig.sys) || s.kind === 'funded').map((s) => {
     const r = planLot(sig, s, s.login ? ea[s.login] : null, now), n = `• <b>${esc(s.name)}</b> — `;
     if (r.skip) return n + SKIP[r.skip] + (full && r.why ? (r.skip === 'pause' ? ' ' + esc(r.why) : ` (${esc(r.why)})`) : '');
-    const notes = [r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : ''].filter(Boolean);
+    const notes = [r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : '', isStale(s) ? `⚠️ MT5 не на связи ${ageTxt(s.ts)}, лот может быть неточным` : ''].filter(Boolean);
     return `${n}<b>${r.lot.toFixed(2)}</b> лота · ${r.rp.toFixed(2)}% = ${money(r.risk)}${r.only ? ` · только ${r.only}` : ''}${notes.length ? `\n   <i>${esc(notes.join(' · '))}</i>` : ''}`;
   });
   if (!rows.length) return '';

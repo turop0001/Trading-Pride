@@ -1818,11 +1818,16 @@ function showLogin(){
   $("#lgGo").onclick=go;el.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")go()})};
  draw();
 }
+/* ссылка из бота: #shot=счёт (цель этапа достигнута) и #pay=счёт (дата выплаты) */
+function deepLink(){const h=location.hash.match(/^#(shot|pay)=(.+)$/);if(!h)return;history.replaceState(null,"",location.pathname+location.search);const a=accById(decodeURIComponent(h[2]));if(!a)return;
+ if(h[1]==="pay"){if(a.kind==="funded")payoutForm(a);return}
+ if(a.kind!=="challenge"||a.status!=="active")return certForm(a);
+ const s=a.phase===2?2:1;modal(`<h3>🎉 ${s===2?"Челлендж пройден!":"Этап 1 пройден!"}</h3><div class="note"><b>${esc(accName(a))}</b>. Если компания подтвердила прохождение, отметь его: счёт перейдёт на ${s===2?"фандед":"этап 2"}, и откроется загрузка скрина.</div><div class="row" style="margin-top:14px"><button class="btn pri" type="button" data-act="pass" data-id="${a.id}">Этап пройден, загрузить скрин</button><button class="btn" type="button" data-act="cert" data-id="${a.id}">Только скрин</button><button class="btn" type="button" data-act="closeM">Позже</button></div>`)}
 let TM=null;
 async function boot(){
  if(!KEY||new URLSearchParams(location.search).get("reset")){showLogin();return}
  const ok=await loadMe();if(!ok){clearTok();showLogin();return}
- S=null;await pull();if(!S)return;render();loadLinks();clearInterval(TM);
+ S=null;await pull();if(!S)return;render();deepLink();loadLinks();clearInterval(TM);
  let lastPull=Date.now();const tick=async()=>{if(Date.now()-lastPull<(document.hidden?290000:110000))return;/* в фоне раз в 5 минут, на экране раз в 2 */lastPull=Date.now();loadLinks();if(!document.hidden)rsFresh(200000);await pull();if(S&&!dirty&&!busy&&$("#modal").hidden)render()};
  window.__tick=()=>{if(Date.now()-lastPull>30000){lastPull=0;tick()}};   /* вернулся на вкладку: сразу свежие данные */
  TM=setInterval(tick,60000);

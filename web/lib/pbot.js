@@ -2,7 +2,7 @@
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
 import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
-import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, fundedOnly, hasFunded, boldFunded } from './me';
+import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, dealMsgs, statusText, resultsText, resultsKb, ageTxt, isStale, fundedOnly, hasFunded, boldFunded } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
@@ -15,29 +15,23 @@ export async function loadMine(uid, eaAll) {
 }
 export const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 export const MENU = () => ({ inline_keyboard: [
-  [{ text: '📊 Мои счета', callback_data: 'p:status' }, { text: '📅 Сегодня', callback_data: 'p:today' }],
-  [{ text: '🗓 Неделя', callback_data: 'p:week' }, { text: '🛡 Защита', callback_data: 'p:guard' }],
-  [{ text: '💼 Мои лоты', callback_data: 'p:accts' }, { text: '🔔 Уведомления', callback_data: 'p:notify' }],
+  [{ text: '📊 Мои счета', callback_data: 'p:status' }, { text: '📅 Результаты', callback_data: 'p:today' }],
+  [{ text: '🛡 Защита', callback_data: 'p:guard' }, { text: '💼 Мои лоты', callback_data: 'p:accts' }],
+  [{ text: '🔔 Уведомления', callback_data: 'p:notify' }, { text: '🌐 Кабинет', url: SITE() + '/cabinet' }],
   [{ text: '💬 Написать менеджеру', url: 'https://t.me/' + MGR_USER() }],
-  [{ text: '🌐 Открыть кабинет', url: SITE() + '/cabinet' }],
 ] });
 const BACK = { inline_keyboard: [[{ text: '⬅️ Меню', callback_data: 'p:menu' }]] };
 export const OFFER = { inline_keyboard: [[{ text: '📲 Открыть личный кабинет в Telegram', callback_data: 'p:menu' }]] };
-const cur = (s) => (s.pnl >= 0 ? '🟢' : '🔴');
-const ago = (ts) => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 1 ? 'только что' : m < 90 ? m + ' мин назад' : Math.round(m / 60) + ' ч назад'; };
 
 async function text(cmd, uid) {
   const { state, ea } = await loadMine(uid); const L = summarize(state, ea, Date.now());
   if (!L.length) return '📊 Счетов с подключённым MT5 пока нет. В кабинете укажи логин MT5 в карточке счёта и подключи CabinetSync.';
-  if (cmd === 'status') return '📊 <b>Мои счета</b>\n\n' + L.map((s) => `${cur(s)} <b>${esc(s.name)}</b> · ${s.kindName}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}\n<i>данные ${ago(s.ts)}</i>`).join('\n\n');
-  if (cmd === 'today' || cmd === 'week') {
-    const k = cmd === 'today' ? 'today' : 'week'; const tot = L.reduce((a, s) => a + s[k], 0);
-    return (k === 'today' ? '📅 <b>Сегодня</b>' : '🗓 <b>Неделя</b> (с понедельника)') + '\n\n' + L.map((s) => `${s[k] >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s[k], true)}</b> (${pct(s[k] / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
-  }
+  if (cmd === 'status') return statusText(L);
+  if (cmd === 'today' || cmd === 'week') return resultsText(L, cmd);
   const P = lotAccounts(state, ea, Date.now()).filter((s) => s.prop && !s.nomt5); if (!P.length) return '🛡 Нет проп-счетов с подключённым MT5.';
   return '🛡 <b>Защита счетов</b>\n\n' + P.map((s) => {
     const w = s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢';
-    return `${w} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n${guardLines(s, ea[s.login], false)}`;
+    return `${w} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n${guardLines(s, ea[s.login], false)}${isStale(s) ? `\n⚠️ MT5 не на связи ${ageTxt(s.ts)}, цифры могли устареть` : ''}`;
   }).join('\n\n');
 }
 async function acctsView(u, uid) {
@@ -49,8 +43,8 @@ async function acctsView(u, uid) {
   return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. Нажми на счёт, чтобы включить или выключить.\n\nРиск считается по системе: от типа счёта, баланса и защиты.', kb: { inline_keyboard: rows }, list };
 }
 function notifyView(u) {
-  const c = u.pbot || {}; const on = (k) => (c[k] !== false ? '✅' : '⬜️');
-  return { text: '🔔 <b>Уведомления</b>\n\nНажми, чтобы включить или выключить.\n\n🛡 Защита счетов: предупреждение, когда дневной или общий лимит компании выбран на 50, 80 и 100%.', kb: { inline_keyboard: [[{ text: `${on('signals')} Сигналы с лотами`, callback_data: 'pt:signals' }], [{ text: `${on('guard')} Защита счетов`, callback_data: 'pt:guard' }], [{ text: '⬅️ Меню', callback_data: 'p:menu' }]] } };
+  const c = u.pbot || {}; const on = (k, t) => [{ text: `${c[k] !== false ? '✅' : '⬜️'} ${t}`, callback_data: 'pt:' + k }];
+  return { text: '🔔 <b>Уведомления</b>\n\nНажми, чтобы включить или выключить.\n\n<b>Сигналы</b>: входы, перенос стопа, выходы и лоты\n<b>Закрытые сделки</b>: результат сразу после закрытия в MT5\n<b>Защита</b>: лимит дня или общий выбран на 50, 80 и 100%\n<b>Итоги</b>: отчёты дня и недели', kb: { inline_keyboard: [on('signals', 'Сигналы с лотами'), on('deals', 'Закрытые сделки'), on('guard', 'Защита счетов'), on('reports', 'Итоги дня и недели'), [{ text: '⬅️ Меню', callback_data: 'p:menu' }]] } };
 }
 const NOPLAN = 'Личное меню доступно с активным тарифом Премиум. Оформить или продлить можно в кабинете или у меня здесь.';
 
@@ -73,11 +67,11 @@ export async function onCallback(cb, api = tgM) {
       return { ok: true }; }, 'users: pbot cfg');
     const { d: d2 } = await loadUsers(true); const v = await acctsView(d2.users[uid], uid); return edit(v.text, v.kb), true;
   }
-  if (dta === 'pt:signals' || dta === 'pt:guard') { const k = dta.slice(3); await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; q.pbot[k] = q.pbot[k] === false; return { ok: true }; }, 'users: pbot cfg'); const { d: d2 } = await loadUsers(true); const v = notifyView(d2.users[uid]); return edit(v.text, v.kb), true; }
+  if (/^pt:(signals|deals|guard|reports)$/.test(dta)) { const k = dta.slice(3); await mutate((x) => { const q = x.users[uid]; q.pbot = q.pbot || {}; q.pbot[k] = q.pbot[k] === false; return { ok: true }; }, 'users: pbot cfg'); const { d: d2 } = await loadUsers(true); const v = notifyView(d2.users[uid]); return edit(v.text, v.kb), true; }
   const k = dta.slice(2);
   if (['status', 'today', 'week', 'guard'].includes(k)) {
     await edit('⏳ Считаю…', BACK);
-    try { await edit(await text(k, uid), { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: dta }, { text: '⬅️ Меню', callback_data: 'p:menu' }]] }); }
+    try { await edit(await text(k, uid), k === 'today' || k === 'week' ? resultsKb('p', k) : { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: dta }, { text: '⬅️ Меню', callback_data: 'p:menu' }]] }); }
     catch (e) { await edit('Не получилось прочитать данные кабинета. Попробуй чуть позже.', BACK); }
   }
   return true;
@@ -85,26 +79,34 @@ export async function onCallback(cb, api = tgM) {
 // Команды /menu /status ... Возвращает true, если обработано
 export async function onText(m, d, api = tgM) {
   const cmd = (m.text || '').trim().startsWith('/') ? m.text.trim().split(/\s+/)[0].split('@')[0].slice(1).toLowerCase() : '';
-  if (!['menu', 'status', 'today', 'week', 'guard', 'accounts'].includes(cmd)) return false;
+  if (!['menu', 'status', 'today', 'week', 'guard', 'accounts', 'notify'].includes(cmd)) return false;
   const f = findByChat(d, m.chat.id); if (!f) return false;
   const [uid, u] = f;
   if (!isPremium(u)) { await api('sendMessage', { chat_id: m.chat.id, text: NOPLAN }); return true; }
   if (cmd === 'menu') { await api('sendMessage', { chat_id: m.chat.id, text: `${HEAD}\n\nВыбери раздел:`, parse_mode: 'HTML', reply_markup: MENU() }); return true; }
   if (cmd === 'accounts') { const v = await acctsView(u, uid); await api('sendMessage', { chat_id: m.chat.id, text: v.text, parse_mode: 'HTML', reply_markup: v.kb }); return true; }
-  await api('sendMessage', { chat_id: m.chat.id, text: await text(cmd, uid), parse_mode: 'HTML', reply_markup: BACK }); return true;
+  if (cmd === 'notify') { const v = notifyView(u); await api('sendMessage', { chat_id: m.chat.id, text: v.text, parse_mode: 'HTML', reply_markup: v.kb }); return true; }
+  await api('sendMessage', { chat_id: m.chat.id, text: await text(cmd, uid), parse_mode: 'HTML', reply_markup: cmd === 'today' || cmd === 'week' ? resultsKb('p', cmd) : BACK }); return true;
 }
 
-// Данные MT5 участника: предупреждение, когда лимит компании выбран на 50 / 80 / 100%
+// Данные MT5 участника: закрытые сделки сразу и предупреждение, когда лимит компании выбран на 50 / 80 / 100%
 export async function onEaMember(uid, login, prev, rec) {
-  if (!prev || !(Number(rec.eq) < Number(rec.bal) * 0.998 || Number(rec.bal) < Number(prev.bal) - 0.01)) return;
-  const now = Date.now(), { d } = await loadUsers(), u = d.users[uid];
-  if (!u || !u.tgchat || !isPremium(u, now) || (u.pbot || {}).guard === false) return;
+  if (!prev) return;
+  const now = Date.now(), seen = new Set((prev.trades || []).map((t) => t.pos));
+  const fresh = (rec.trades || []).filter((t) => !seen.has(t.pos) && t.tc * 1000 > now - 6 * 3600e3);
+  const risk = Number(rec.eq) < Number(rec.bal) * 0.998 || Number(rec.bal) < Number(prev.bal) - 0.01;
+  if (!fresh.length && !risk) return;
+  const { d } = await loadUsers(), u = d.users[uid], c = (u && u.pbot) || {};
+  if (!u || !u.tgchat || !isPremium(u, now)) return;
+  const deals = fresh.length && c.deals !== false, guard = risk && c.guard !== false; if (!deals && !guard) return;
   const s = await readBig(`feed/u/${uid}.json`, null, 'feed');
-  const acc = summarize(s.data && s.data.state, { [login]: rec }, now).find((x) => x.login === String(login)); if (!acc || !acc.prop) return;
-  if (!guardMsgs(acc, Object.assign({}, (u.pbot || {}).sent), now).dirty) return;
-  let msgs = [];
-  const r = await mutate((x) => { const q = x.users[uid]; if (!q) return { error: 'нет' }; q.pbot = q.pbot || {}; const g = guardMsgs(acc, q.pbot.sent || (q.pbot.sent = {}), now); msgs = g.msgs; return g.dirty ? { ok: true } : { error: 'без изменений' }; }, 'users: guard');
-  if (r.error) return;
+  const acc = summarize(s.data && s.data.state, { [login]: rec }, now).find((x) => x.login === String(login)); if (!acc) return;
+  const msgs = deals ? dealMsgs(acc, fresh) : [];
+  if (guard && acc.prop && guardMsgs(acc, Object.assign({}, c.sent), now).dirty) {
+    let g = [];
+    const r = await mutate((x) => { const q = x.users[uid]; if (!q) return { error: 'нет' }; q.pbot = q.pbot || {}; const o = guardMsgs(acc, q.pbot.sent || (q.pbot.sent = {}), now); g = o.msgs; return o.dirty ? { ok: true } : { error: 'без изменений' }; }, 'users: guard');
+    if (!r.error) msgs.push(...g);
+  }
   for (const text of msgs) for (const api of (u.kbot ? [tgK, tgM] : [tgM])) { const k = await api('sendMessage', { chat_id: u.tgchat, text, parse_mode: 'HTML', disable_web_page_preview: true }); if (k.ok) break; }
 }
 
@@ -112,7 +114,8 @@ export async function onEaMember(uid, login, prev, rec) {
 export async function fanout(b) {
   const { d } = await loadUsers(true); const now = Date.now(); let n = 0;
   const eaAll = await readBig('feed/cabinet_ea.json', null, 'feed').catch(() => null);
-  const ids = Object.entries(d.users || {}).filter(([, u]) => u.tgchat && isPremium(u, now) && (u.pbot || {}).signals !== false);
+  const flag = b.kind === 'report' ? 'reports' : 'signals';   // отчёты и сигналы выключаются отдельно
+  const ids = Object.entries(d.users || {}).filter(([, u]) => u.tgchat && isPremium(u, now) && (u.pbot || {})[flag] !== false);
   await Promise.all(ids.map(async ([uid, u]) => {
     try {
       const mine = b.sig || fundedOnly(b.text) ? await loadMine(uid, eaAll).catch(() => null) : null;

@@ -222,35 +222,45 @@ def _one_line(l):
     return f"{e} {sym} · {d} · {note}"
 
 
+# 26.12.2026: праздники для отчёта дня (полностью закрытые и короткие дни; те же даты, что в web/lib/holiday.js)
+_CLOSED = {'25.12': 'Рождество', '01.01': 'Новый год', '26.03.2027': 'Страстная пятница', '24.12.2027': 'Рождество'}
+_SHORT = {'24.12.2026': 'канун Рождества', '31.12': 'канун Нового года'}
+
+
+def _no_trades(date):
+    """Отчёт дня без единой сделки: одна строка с причиной вместо списка «сделок не было»."""
+    key = lambda t: t.get(date) or t.get(str(date)[:5])
+    if key(_CLOSED): return f"Сделок не было, рынок закрыт: {key(_CLOSED)}."
+    if key(_SHORT): return f"Сделок не было. Короткий день: {key(_SHORT)}."
+    return "Сделок не было: условий для входа по системе не появилось."
+
+
 def build_daily_summary(date, sections, total_pct, extra=None):
-    """15.12.2026: структура — заголовок, по блоку на модель (одинаковый значок 🔹), сделки по одной строке со смайлом результата,
-    внизу «Итог дня» отдельными строками. Тип C не показывается. sections: список (window_label, [строки], [наблюдаем])."""
-    out = [f"{E_CHART} Отчёт дня · {date}", ""]
-    traded_main = False
+    """26.12.2026: только модели со сделками, остальные одной строкой «Без сделок: …»; если сделок не было совсем, одна строка с причиной.
+    Тип C не показывается. sections: список (window_label, [строки], [наблюдаем])."""
+    head = f"{E_CHART} Отчёт дня · {date}"
+    out, idle, traded_main = [head, ""], [], False
     for label, lines, watch in sections:
         if label == 'C': continue
         nm = _NM.get(label, label) if label in ('RNG', 'GOLD', 'GOLD5', 'ORB', 'SMT', 'WAVE', 'JPY') else f'Тип {label}'
         tr = [l for l in lines if 'СКИП' not in l.upper() and 'нет данных' not in l]
-        if tr:
-            out.append(f"{E_HEAD} {nm}")
-            out.extend(_one_line(l) for l in tr)
-            if label not in ('ORB', 'GOLD5', 'SMT', 'WAVE', 'JPY'): traded_main = True
-        else:
-            out.append(f"{E_HEAD} {nm} — сделок не было")
-        if watch:
-            out.append(f"{E_EYES} Наблюдаем (без выноса): " + ", ".join(watch))
+        if not tr:
+            idle.append(nm); continue
+        out.append(f"{E_HEAD} {nm}")
+        out.extend(_one_line(l) for l in tr)
+        if label not in ('ORB', 'GOLD5', 'SMT', 'WAVE', 'JPY') and any('\U0001F7E1' not in str(l) for l in tr): traded_main = True   # открытая сделка (🟡) ещё не результат
         out.append("")
-    sign = '+' if total_pct > 0 else ('−' if total_pct < 0 else '')
-    out.append(f"{E_TARGET} Итог дня")
-    if round(total_pct, 1) == 0:
-        out.append("• Тип A / RNG / GOLD (120-H3): " + ("безубыток (0,0R)" if traded_main else "сделок не было"))
-    else:
-        out.append(f"• Тип A / RNG / GOLD (120-H3): {sign}{abs(total_pct):.1f}R")
-    for x in (extra or []):
-        out.append(f"• {x}")
-    if not any(str(x).startswith('GOLD5') for x in (extra or [])):
-        out.append("• GOLD5: сделок не было")
-    return "\n".join(out)
+    if len(out) == 2:
+        return head + "\n\n" + _no_trades(date)
+    if idle: out += ["Без сделок: " + ", ".join(idle), ""]
+    res = []
+    if round(total_pct, 1) != 0:
+        res.append(f"• Тип A / RNG / GOLD (120-H3): {'+' if total_pct > 0 else '−'}{abs(total_pct):.1f}R")
+    elif traded_main:
+        res.append("• Тип A / RNG / GOLD (120-H3): 0,0R")
+    res += [f"• {x}" for x in (extra or [])]
+    if res: out += [f"{E_TARGET} Итог дня"] + res
+    return "\n".join(out).rstrip()
 
 # --- Недельный отчёт (утверждён пользователем 06.10.2026): пятница 22:00 Рига, риск 1% на сделку, отдельно Тип A и C ---
 import re as _re

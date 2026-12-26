@@ -5,14 +5,13 @@ import { loadUsers, mutate } from '../../../lib/users';
 import { tgBindCheck } from '../../../lib/mgr';
 import { notifyWork } from '../../../lib/work';
 import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
-import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, pickedAccounts, lotAccounts, toggleAcct, guardLines } from '../../../lib/me';
+import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, pickedAccounts, lotAccounts, toggleAcct, guardLines, statusText, resultsText, resultsKb, ageTxt, isStale, setCommands } from '../../../lib/me';
 
 const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 const MENU = (cfg) => ({ inline_keyboard: [
-  [{ text: '📊 Мои счета', callback_data: 'm:status' }, { text: '📅 Сегодня', callback_data: 'm:today' }],
-  [{ text: '🗓 Неделя', callback_data: 'm:week' }, { text: '🛡 Защита', callback_data: 'm:guard' }],
-  [{ text: '💼 Мои лоты', callback_data: 'm:accts' }, { text: '🔔 Уведомления', callback_data: 'm:notify' }],
-  [{ text: '📖 Инструкция', callback_data: 'm:guide' }],
+  [{ text: '📊 Мои счета', callback_data: 'm:status' }, { text: '📅 Результаты', callback_data: 'm:today' }],
+  [{ text: '🛡 Защита', callback_data: 'm:guard' }, { text: '💼 Мои лоты', callback_data: 'm:accts' }],
+  [{ text: '🔔 Уведомления', callback_data: 'm:notify' }, { text: '📖 Инструкция', callback_data: 'm:guide' }],
   [{ text: '🌐 Открыть кабинет', url: `${SITE()}/c/${process.env.PULT_KEY}` }],
 ] });
 const BACK = { inline_keyboard: [[{ text: '⬅️ Меню', callback_data: 'm:menu' }]] };
@@ -24,29 +23,14 @@ const WELCOME = `${HEAD}\n\nПривет! Бот привязан к твоем�
   '🧾 <b>Итоги дня и недели</b> — картинкой и цифрами\n\nВыбери раздел в меню ниже.';
 const GUIDE = `📖 <b>Как пользоваться</b>\n\n` +
   '<b>1. Что приходит само</b>\nСигналы Пульта (A, RNG, GOLD, GOLD5, ORB; SMT, WAVE и JPY только для Funded), результаты закрытых сделок по твоим счетам, предупреждения защиты, отчёты дня и недели. Ничего нажимать не нужно.\n\n' +
-  '<b>2. Меню</b>\n📊 Мои счета — баланс, эквити, результат от старта\n📅 Сегодня — результат дня по каждому счёту\n🗓 Неделя — результат с понедельника\n🛡 Защита — сколько осталось до лимитов и какие правила системы сейчас действуют, подробности по кнопке счёта\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
-  '<b>3. Команды</b>\n/menu · /status · /today · /week · /guard · /accounts · /notify · /guide\n\n' +
+  '<b>2. Меню</b>\n📊 Мои счета — баланс, результат от старта и сколько осталось до цели\n📅 Результаты — по каждому счёту за сегодня или за неделю\n🛡 Защита — сколько осталось до лимитов и какие правила системы сейчас действуют, подробности по кнопке счёта\n🔔 Уведомления — включить или выключить каждый тип\n\n' +
+  '<b>3. Команды</b>\n/menu · /status · /today · /guard · /accounts · /notify · /guide\n\n' +
   '<b>4. Лоты</b>\nВ сигнале входа под текстом идёт блок «Лоты по твоим счетам»: лот = риск системы × баланс счёта / стоп в деньгах. Счета выбираются в меню «💼 Мои лоты». Стоимость пункта берётся из твоих же закрытых сделок по символу, пока их мало — стоит пометка «оценка».\n\n<b>5. Данные счетов</b>\nБаланс и сделки берутся из кабинета: советник CabinetSync на MT5 шлёт их раз в минуту. Если счёта нет в списке, проверь, что у него в кабинете указан логин MT5.\n\n' +
   '<b>6. Важно</b>\nСообщения — это расчёт по правилам системы, не инвестиционная рекомендация. Решения по сделкам принимаешь сам.';
 
-const cur = (s) => s.pnl >= 0 ? '🟢' : '🔴';
 async function snap() { const { state, ea } = await loadAll(); return summarize(state, ea, Date.now()); }
 const ago = (ts) => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 1 ? 'только что' : m < 90 ? m + ' мин назад' : Math.round(m / 60) + ' ч назад'; };
 
-async function statusText() {
-  const L = await snap(); if (!L.length) return '📊 Счетов с подключённым MT5 пока нет. В кабинете укажи логин MT5 в карточке счёта.';
-  return '📊 <b>Мои счета</b>\n\n' + L.map((s) => `${cur(s)} <b>${esc(s.name)}</b> · ${s.kindName}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}\n<i>данные ${ago(s.ts)}</i>`).join('\n\n');
-}
-async function todayText() {
-  const L = await snap(); if (!L.length) return '📅 Нет данных по счетам.';
-  const tot = L.reduce((a, s) => a + s.today, 0);
-  return '📅 <b>Сегодня</b>\n\n' + L.map((s) => `${s.today >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s.today, true)}</b> (${pct(s.today / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
-}
-async function weekText() {
-  const L = await snap(); if (!L.length) return '🗓 Нет данных по счетам.';
-  const tot = L.reduce((a, s) => a + s.week, 0);
-  return '🗓 <b>Неделя</b> (с понедельника)\n\n' + L.map((s) => `${s.week >= 0 ? '🟢' : '🔴'} ${esc(s.name)}: <b>${money(s.week, true)}</b> (${pct(s.week / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>`;
-}
 // 🛡 Защита: список счетов коротко, по кнопке счёта подробности, «К счетам» возвращает список
 async function guardView(id) {
   const { state, ea } = await loadAll(); const L = lotAccounts(state, ea, Date.now()).filter((s) => !s.nomt5);
@@ -54,7 +38,7 @@ async function guardView(id) {
   const dot = (s) => (s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢');
   const head = (s) => `${dot(s)} <b>${esc(s.name)}</b> · ${s.kindName} · ${money(s.bal)}`;
   const s = id && L.find((x) => String(x.id) === id);
-  if (s) return { text: `🛡 <b>Защита счёта</b>\n\n${head(s)}\n` + (s.prop ? `День (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n` : '') + '\n' + guardLines(s, ea[s.login], true) + `\n\n<i>данные ${ago(s.ts)}</i>`,
+  if (s) return { text: `🛡 <b>Защита счёта</b>\n\n${head(s)}\n` + (s.prop ? `День (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n` : '') + '\n' + guardLines(s, ea[s.login], true) + `\n\n${isStale(s) ? `⚠️ MT5 не на связи ${ageTxt(s.ts)}, цифры могли устареть` : `<i>данные ${ago(s.ts)}</i>`}`,
     kb: { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: 'g:' + s.id }, { text: '⬅️ К счетам', callback_data: 'm:guard' }]] } };
   return { text: '🛡 <b>Защита счетов</b>\n\n' + L.map((x) => head(x) + '\n' + guardLines(x, ea[x.login], 'short')).join('\n\n') + '\n\nНажми на счёт, чтобы открыть подробности.',
     kb: { inline_keyboard: [...L.map((x) => [{ text: `${dot(x)} ${x.name} · подробнее`, callback_data: 'g:' + x.id }]), [{ text: '🔄 Обновить', callback_data: 'm:guard' }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] } };
@@ -77,9 +61,11 @@ function notifyView(cfg) {
     [{ text: '⬅️ Меню', callback_data: 'm:menu' }]] } };
 }
 
-async function body(cmd) {
-  if (cmd === 'status') return statusText(); if (cmd === 'today') return todayText();
-  if (cmd === 'week') return weekText(); return '';
+const NOACC = '📊 Счетов с подключённым MT5 пока нет. В кабинете укажи логин MT5 в карточке счёта.';
+async function view(cmd) {   // status | today | week
+  const L = await snap(), kb = cmd === 'status' ? { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: 'm:status' }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] } : resultsKb('m', cmd);
+  if (!L.length) return { text: NOACC, kb: BACK };
+  return { text: cmd === 'status' ? statusText(L) : resultsText(L, cmd), kb };
 }
 
 
@@ -127,7 +113,7 @@ async function onMessage(msg) {
   if (cmd === 'accounts') { const v = await acctsView(cfg); return send(chat, v.text, { reply_markup: v.kb }); }
   if (cmd === 'notify') { const v = notifyView(cfg); return send(chat, v.text, { reply_markup: v.kb }); }
   if (cmd === 'guard') { const v = await guardView(); return send(chat, v.text, { reply_markup: v.kb }); }
-  if (['status', 'today', 'week'].includes(cmd)) return send(chat, await body(cmd), { reply_markup: BACK });
+  if (['status', 'today', 'week'].includes(cmd)) { const v = await view(cmd); return send(chat, v.text, { reply_markup: v.kb }); }
   return send(chat, `${HEAD}\n\nВыбери раздел:`, { reply_markup: MENU(cfg) });
 }
 
@@ -154,9 +140,9 @@ async function onCallback(cb) {
     try { const v = await guardView(d.startsWith('g:') ? d.slice(2) : ''); return edit(v.text, v.kb); }
     catch (e) { return edit('Не получилось прочитать данные кабинета. Попробуй чуть позже.', BACK); }
   }
-  if (d.startsWith('m:')) {
+  if (['m:status', 'm:today', 'm:week'].includes(d)) {
     await edit('⏳ Считаю…', BACK);
-    try { return edit(await body(d.slice(2)), { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: d }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] }); }
+    try { const v = await view(d.slice(2)); return edit(v.text, v.kb); }
     catch (e) { return edit('Не получилось прочитать данные кабинета. Попробуй чуть позже.', BACK); }
   }
 }
@@ -165,10 +151,8 @@ async function setup(req, res) {
   const base = `https://${(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0]}`;
   const o = {};
   o.webhook = await tg('setWebhook', { url: `${base}/api/me/bot`, secret_token: hookSecret(), allowed_updates: ['message', 'callback_query'] });
-  o.commands = await tg('setMyCommands', { commands: [
-    { command: 'menu', description: 'Меню' }, { command: 'status', description: 'Мои счета' }, { command: 'today', description: 'Результат за сегодня' },
-    { command: 'week', description: 'Результат за неделю' }, { command: 'guard', description: 'Защита счетов' },
-    { command: 'accounts', description: 'Мои лоты' }, { command: 'notify', description: 'Уведомления' }, { command: 'guide', description: 'Инструкция' }] });
+  o.commands = await setCommands();
+
   o.about = await tg('setMyDescription', { description: 'Личный кабинет Trading Pride: сигналы Пульта, результаты сделок, защита счетов и итоги дня и недели прямо в Telegram.' });
   o.short = await tg('setMyShortDescription', { short_description: 'Личные сигналы и кабинет Trading Pride' });
   o.menu = await tg('setChatMenuButton', { menu_button: { type: 'commands' } });
