@@ -52,6 +52,7 @@ def system_of(mg, cm):
     if mg == 26122330: return 'SMT'
     if mg == 26122320: return 'WAVE'
     if mg == 26122501: return 'JPY'
+    if mg == 26122311: return 'NOISE'
     if 880700 <= mg <= 880799: return 'Другое'
     u = cm.upper()
     if u.startswith('PTC'): return 'C'
@@ -60,6 +61,7 @@ def system_of(mg, cm):
     if u.startswith('NQ-SMT'): return 'SMT'
     if u.startswith('GOLD-WAVE'): return 'WAVE'
     if u.startswith('JPY-DAY'): return 'JPY'
+    if u.startswith('NQ-NOISE'): return 'NOISE'
     if u.startswith('GFVG') and len(u) > 4 and u[4] in '12345': return 'GOLD5 M' + u[4]
     if 'GOLD' in u or 'XAU' in u: return 'GOLD'
     return ''

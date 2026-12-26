@@ -46,7 +46,7 @@
 <tr><td><b>M2</b></td><td>H4</td><td>слом структуры M5, обе стороны</td><td>Лондон+Нью-Йорк</td><td>2R, БУ +1R</td><td>0,30%</td></tr>
 <tr><td><b>M3</b></td><td>H4</td><td>слом структуры M5, только шорт</td><td>Лондон</td><td>1R</td><td>0,75%</td></tr>
 <tr><td><b>M4</b></td><td>H1</td><td>инверсия FVG на M15 по ордерфлоу</td><td>Нью-Йорк</td><td>3R</td><td>0,50%</td></tr>
-<tr><td><b>M5</b></td><td>H4</td><td>инверсия FVG на M5 по ордерфлоу</td><td>Лондон+Нью-Йорк</td><td>3R, БУ +1R</td><td>0,35%</td></tr></table><p class="rgw-note" style="margin:0;font-size:14px;color:inherit;line-height:1.6">Риск в % депозита: Funded ×1, Челлендж ×2, Личный ×3 от значений в таблице. При просадке группы золота от 4% риск ×0,33 (у Личного ×0,5). Сделка пропускается, если стоп уже 0,15 ATR или шире 3 ATR (у M1 и M5 ещё и шире 0,5 дневного ATR).<br><b>Telegram:</b> «ЛИМИТКА» (только M1), «ВХОД», «БЕЗУБЫТОК» (M2, M5), «ТЕЙК / СТОП / ЗАКРЫТИЕ 22:55» с итогом в R и в % депозита.</p></div>
+<tr><td><b>M5</b></td><td>H4</td><td>инверсия FVG на M5 по ордерфлоу</td><td>Лондон+Нью-Йорк</td><td>3R, БУ +1R</td><td>0,35%</td></tr></table><p class="rgw-note" style="margin:0;font-size:14px;color:inherit;line-height:1.6">Риск в % депозита: Funded ×1, Челлендж ×2, Личный ×4,5 от значений в таблице. При просадке группы золота от 4% риск ×0,33. Сделка пропускается, если стоп уже 0,15 ATR или шире 3 ATR (у M1 и M5 ещё и шире 0,5 дневного ATR).<br><b>Telegram:</b> «ЛИМИТКА» (только M1), «ВХОД», «БЕЗУБЫТОК» (M2, M5), «ТЕЙК / СТОП / ЗАКРЫТИЕ 22:55» с итогом в R и в % депозита.</p></div>
 <div><div class="rgw-h"><h2>Сетка</h2></div><p class="rgw-note" style="margin:0">Автоматическая система, ручных правил нет: ведёт советник; в наборе S17_01 риск сетки 4,5%.</p></div>
 </div></div>
 <script>
@@ -136,7 +136,7 @@ function orbCard(sym,x){
   return '<div class="card">'+h+r+'<p class="rgw-note">Один вход в день, второй ордер удалить. Без лесенки и БУ, всё закрыть в конце сессии. Около 20 сделок в месяц на инструмент.</p></div>';
 }
 function jpyCard(x){
-  var T='JPY · USDJPY · только Funded',f3=function(v){return f(v,3);};
+  var T='JPY · USDJPY · Funded и личный',f3=function(v){return f(v,3);};
   if(!x||!x.ok)return '<div class="card">'+head(T,'нет данных')+'<p class="rgw-note">'+esc((x&&x.why)||'Данные ещё не пришли')+'</p></div>';
   var d=x.today||{},p=d.pos,c=d.closed,q=p||c,h,r='';
   if(p)h=head(T,'В СДЕЛКЕ '+(p.side==='long'?'LONG':'SHORT')+' '+sg(p.r_now)+'R',p.side==='long'?'long':'short');
@@ -147,7 +147,7 @@ function jpyCard(x){
   if(d.hi!=null)r+=row('BUY STOP',f3(d.hi)+' · стоп '+f3(d.sl_buy))+row('SELL STOP',f3(d.lo)+' · стоп '+f3(d.sl_sell));
   if(q)r+=row('Вход',f3(q.entry)+' <small>('+dtm(q.t)+')</small>')+row('Стоп',f3(q.sl));
   if(d.hi!=null)r+=row('Ордера до / закрыть',tm(d.t_to)+' / '+tm(d.t_close));
-  if(d.lots)r+=row('Лот, риск 0,2%',chips((q&&q.lots)||d.lots));
+  if(d.lots)r+=row('Лот Funded, риск 0,2%',chips((q&&q.lots)||d.lots));
   var cl=(x.closed||[]).slice(-5).reverse();
   if(cl.length)r+=row('Закрытые (расчёт)',' <div class="rgw-hist">'+cl.map(function(z){return dtm(z.t_exit)+' '+(z.side==='long'?'BUY':'SELL')+' <b class="'+(z.r>0?'tp':'sl')+'">'+(z.res==='SL'?'SL':'время')+' '+sg(z.r,2)+'R</b>';}).join('<br>')+'</div>');
   return '<div class="card">'+h+r+'<p class="rgw-note">Один вход в день, второй ордер удалить. Без тейка и переноса стопа. Около 8–9 сделок в месяц.</p></div>';
@@ -162,7 +162,7 @@ function gfCard(x){
   pe.forEach(function(t){r+=row(t.tag+' лимитка '+(t.d===1?'BUY':'SELL'),f(t.entry)+' · стоп '+f(t.sl0)+' · тейк '+f(t.tp)+' <small>(FVG '+f(t.fvg[0])+'–'+f(t.fvg[1])+')</small>');});
   op.forEach(function(t){var R=t.R||1,now=(x.price-t.entry)*t.d/R;r+=row(t.tag+' '+(t.d===1?'LONG':'SHORT')+' '+sg(now)+'R',f(t.entry)+' <small>('+dtm(t.t_entry)+')</small> · стоп '+f(t.sl)+(t.t_be?' (БУ)':'')+' · тейк '+f(t.tp));});
   r+=row('Риск на сделку, % депозита','<div class="rgw-chips">'+[1,2,3,4,5].map(function(m){return '<span class="rgw-chip">M'+m+' <b>'+(RK[m]*2).toFixed(2).replace(/0$/,'')+'</b></span>';}).join('')+'</div>');
-  r+=row('','<small>Челлендж ×2. Funded ×1, Личный ×3 от значений ×1 (0,40 · 0,30 · 0,75 · 0,50 · 0,35)</small>');
+  r+=row('','<small>Челлендж ×2. Funded ×1, Личный ×4,5 от значений ×1 (0,40 · 0,30 · 0,75 · 0,50 · 0,35)</small>');
   if(cl.length)r+=row('Закрытые',' <div class="rgw-hist">'+cl.map(function(t){return dtm(t.t_exit)+' '+t.tag+' '+(t.d===1?'BUY':'SELL')+' <b class="'+(t.res_R>0.05?'tp':t.res_R<-0.05?'sl':'')+'">'+t.exit_kind+' '+sg(t.res_R,1)+'R</b>';}).join('<br>')+'</div>');
   return '<div class="card">'+h+r+'<p class="rgw-note">Пять моделей на FVG H4/H1, всё золото закрывается в 22:55 по серверу. Сигналы считает Пульт по свечам, ордера ведёт советник. Правила — ниже.</p></div>';
 }

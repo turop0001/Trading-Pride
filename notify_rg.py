@@ -214,8 +214,20 @@ def orb_exit(sym, c, risk_pct=0.2):
 
 
 # ------------------------------------------------------------------ SMT и WAVE (24.12.2026): только Funded
-FUNDED_ONLY = 'Только Funded аккаунты'      # выделяется жирным при отправке (notify._bold, web/lib/me.js boldFunded)
-_SW = {'SMT': (4, 0.3), 'WAVE': (3, 0.5)}
+FUNDED_ONLY = 'Только Funded и личный депозит'      # выделяется жирным при отправке (notify._bold, web/lib/me.js boldFunded)
+_SW = {'SMT': (4, 0.3, 1.5), 'WAVE': (3, 0.5, 2.5)}      # тейк R, риск Funded %, риск личного %
+
+
+def _fo_lots(lots):
+    return lots_block(lots).replace('→ 0.00', '→ не входим, счёт мал').replace('Лот по размеру счёта:', 'Лот по размеру счёта (Funded):')
+
+
+def _fo_risk(f, p):
+    return f"Риск: Funded {f:g}% · Личный {p:g}% депозита".replace('.', ',')
+
+
+def _fo_res(r, f, p):
+    return f"(Funded {_r(r * f, 2)}% · Личный {_r(r * p, 2)}% депозита)"
 
 
 def smt_ready(a):
@@ -226,35 +238,41 @@ def smt_ready(a):
 
 
 def sw_entry(nm, sym, p):
-    rr, rk = _SW[nm]
+    rr, rk, rp = _SW[nm]
     long = p['side'] == 'long'
     end = (f"Без переноса стопа. В {_hm(p['t_end'])} закрываем, если не вышли раньше." if nm == 'SMT'
-           else "Без переноса стопа. Держим до 5 суток, перед выходными закрываем.")
+           else "Без переноса стопа. Держим до 5 суток. Funded перед выходными закрываем, личный держим.")
     return (f"{E_BELL} {nm} · ВХОД · {_dm(p['t'])} ({_tz()})\n\n"
             f"{E_ENTRY} {sym} ({DIR_LONG if long else DIR_SHORT}) — {'покупаем' if long else 'продаём'} по рынку\n"
             f"❗️ {FUNDED_ONLY}\n\n"
             f"Вход {_p(p['entry'])}\n"
             f"Стоп: {_p(p['sl'])}\n"
             f"{E_TARGET} Тейк {rr}R: {_p(p['tp'])}\n"
-            f"{lots_block(p.get('lots')).replace('→ 0.00', '→ не входим, счёт мал')}\n"
+            f"{_fo_lots(p.get('lots'))}\n"
             f"{end}\n"
-            f"{E_NEWS} Риск: {str(rk).replace('.', ',')}% депозита")
+            f"{E_NEWS} {_fo_risk(rk, rp)}")
 
 
 def sw_exit(nm, sym, c):
-    rk = _SW[nm][1]
+    _, rk, rp = _SW[nm]
     r = c.get('r', 0); res = c.get('res')
     how = {'TP': 'TP 🎯 по ', 'SL': 'SL по ', 'TIME': 'закрыто по времени по ', 'WEEK': 'закрыто перед выходными по '}.get(res, 'закрыто по ') + _p(c['exit'])
     title = {'TP': 'ТЕЙК', 'SL': 'СТОП'}.get(res, 'ИТОГ')
     emo = '🟢' if r > 0.05 else ('🔴' if r < -0.05 else '🟤')
     return (f"{E_BELL} {nm} · {title} · {_dm(c['t_exit'])} ({_tz()})\n\n"
             f"{emo} {sym} ({DIR_LONG if c['side'] == 'long' else DIR_SHORT}) — {how}\n"
-            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * rk, 2)}% депозита)\n"
-            f"❗️ {FUNDED_ONLY}")
+            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R {_fo_res(r, rk, rp)}\n"
+            f"❗️ {FUNDED_ONLY}"
+            + ("\n\nЛичный депозит: держим дальше до стопа, тейка или 5 суток." if res == 'WEEK' else ''))
 
 
 # ------------------------------------------------------------------ JPY (25.12.2026): USDJPY, только Funded
-_JR = 0.2
+_JR, _JRP = 0.2, 1.5      # риск Funded и личного, %
+
+
+def _jfri(ts):
+    """Пятница: Funded закрывается в 21:00, личный в 22:55 (короткие дни у обоих 19:30)."""
+    return ' Личный: в 22:55.' if _hm(ts) == '21:00' else ''
 
 
 def _j(x):
@@ -262,7 +280,7 @@ def _j(x):
 
 
 def _jl(lots):
-    return lots_block(lots).replace('→ 0.00', '→ не входим, счёт мал')
+    return _fo_lots(lots)
 
 
 def jpy_orders(d):
@@ -275,8 +293,8 @@ def jpy_orders(d):
             f"{_jl(d.get('lots'))}\n"
             f"Один вход в день. Сработал один — второй сразу удаляем.\n"
             f"Не сработали до {_hm(d['t_to'])} — удаляем оба.\n"
-            f"Без тейка. В {_hm(d['t_close'])} закрываем, если не вышли по стопу.\n"
-            f"{E_NEWS} Риск: {str(_JR).replace('.', ',')}% депозита")
+            f"Без тейка. В {_hm(d['t_close'])} закрываем, если не вышли по стопу.{_jfri(d['t_close'])}\n"
+            f"{E_NEWS} {_fo_risk(_JR, _JRP)}")
 
 
 def jpy_cancel(d):
@@ -296,8 +314,8 @@ def jpy_entry(p, had_orders=True):
             f"Стоп: {_j(p['sl'])}\n"
             f"{_jl(p.get('lots'))}\n"
             f"{('Удаляем второй ордер: ' + ('SELL' if long else 'BUY') + ' STOP.' + chr(10)) if had_orders else ''}"
-            f"Без тейка и переноса стопа. В {_hm(p['t_end'])} закрываем, если не вышли по стопу.\n"
-            f"{E_NEWS} Риск: {str(_JR).replace('.', ',')}% депозита")
+            f"Без тейка и переноса стопа. В {_hm(p['t_end'])} закрываем, если не вышли по стопу.{_jfri(p['t_end'])}\n"
+            f"{E_NEWS} {_fo_risk(_JR, _JRP)}")
 
 
 def jpy_exit(c):
@@ -305,8 +323,9 @@ def jpy_exit(c):
     emo = '🟢' if r > 0.05 else ('🔴' if r < -0.05 else '🟤')
     return (f"{E_BELL} JPY · {'СТОП' if sl else 'ИТОГ'} · {_dm(c['t_exit'])} ({_tz()})\n\n"
             f"{emo} USDJPY ({DIR_LONG if c['side'] == 'long' else DIR_SHORT}) — {'SL по ' if sl else 'закрыто по времени по '}{_j(c['exit'])}\n"
-            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R ({_r(r * _JR, 2)}% депозита)\n"
-            f"❗️ {FUNDED_ONLY}")
+            f"{'💸' if r < 0 else '💰'} Итог: {_r(r, 2)}R {_fo_res(r, _JR, _JRP)}\n"
+            f"❗️ {FUNDED_ONLY}"
+            + ("\n\nЛичный депозит: держим до 22:55." if not sl and _hm(c['t_exit']) == '21:00' else ''))
 
 
 # ------------------------------------------------------------------ GOLD5 (модели M1..M5)
@@ -314,7 +333,7 @@ _GF_WHY = {1: 'H4 FVG · касание · лимитка', 2: 'H4 FVG · сло
            4: 'H1 FVG · инверсия M15 · Нью-Йорк', 5: 'H4 FVG · инверсия M5'}
 _GF_CONF = {2: 'слом структуры M5', 3: 'слом структуры M5', 4: 'инверсия FVG на M15', 5: 'инверсия FVG на M5'}
 _GF_WAIT = {2: 'слом структуры M5', 3: 'слом структуры M5', 4: 'инверсию FVG на M15', 5: 'инверсию FVG на M5'}
-_GF_SC = (('Челлендж', 2.0), ('Funded', 1.0), ('Личный', 3.0))
+_GF_SC = (('Челлендж', 2.0), ('Funded', 1.0), ('Личный', 4.5))
 
 
 def _gf_risk(base):

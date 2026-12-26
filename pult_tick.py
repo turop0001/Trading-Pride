@@ -724,8 +724,8 @@ def _day_report(state, yday, tg, did):
     _xt = []
     _sgn = lambda v: '+' if v > 0 else ('\u2212' if v < 0 else '')
     if 'ORB' in _ext: _xt.append("ORB: " + _sgn(_ext['ORB']) + format(abs(_ext['ORB']), '.2f') + "R (" + _sgn(_ext['ORB']) + format(abs(_ext['ORB']) * 0.2, '.2f') + "% \u0434\u0435\u043f\u043e\u0437\u0438\u0442\u0430)")
-    for _nm, _rk in (('SMT', 0.3), ('WAVE', 0.5), ('JPY', 0.2)):
-        if _nm in _ext: _xt.append(f"{_nm} (Funded): {_sgn(_ext[_nm])}{abs(_ext[_nm]):.2f}R ({_sgn(_ext[_nm])}{abs(_ext[_nm]) * _rk:.2f}% депозита)")
+    for _nm, _rk, _rp in (('SMT', 0.3, 1.5), ('WAVE', 0.5, 2.5), ('JPY', 0.2, 1.5)):
+        if _nm in _ext: _xt.append(f"{_nm}: {_sgn(_ext[_nm])}{abs(_ext[_nm]):.2f}R (Funded {_sgn(_ext[_nm])}{abs(_ext[_nm]) * _rk:.2f}% · Личный {_sgn(_ext[_nm])}{abs(_ext[_nm]) * _rp:.2f}% депозита)")
     if 'GOLD5' in _ext: _xt.append("GOLD5: " + _sgn(_ext['GOLD5']) + format(abs(_ext['GOLD5']), '.1f') + "R")
     tg(build_daily_summary(ydstr, sections, total, _xt))
     did.append('summary')

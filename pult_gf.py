@@ -9,7 +9,7 @@
 вход «по рынку» — по цене открытия следующей M5-свечи; спред не учитывается."""
 import bisect
 
-PROFILES = {'funded': 1.0, 'challenge': 2.0, 'personal': 3.0}   # масштаб риска: Funded ×1, Челлендж ×2, Личный ×3
+PROFILES = {'funded': 1.0, 'challenge': 2.0, 'personal': 4.5}   # масштаб риска: Funded ×1, Челлендж ×2, Личный ×4,5
 BASE_RISK = {1: 0.40, 2: 0.30, 3: 0.75, 4: 0.50, 5: 0.35}       # % депозита при ×1
 TP_OVER = {1: 4.0, 4: 3.0}                                      # Gf_TP1 / Gf_TP4
 MAXSTOP = {1: 0.5, 5: 0.5}                                      # Gf_MaxStop15, ATR(D1)

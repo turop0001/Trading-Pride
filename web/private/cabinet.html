@@ -729,7 +729,7 @@ function sysFromMagic(mg,cm){mg=+mg||0;cm=String(cm||"");
  if(mg===771001)return"RNG";
  if(mg>=26120931&&mg<=26120935)return"GOLD5 M"+(mg-26120930);
  if(mg===26112602)return"GOLD";
- if(mg===26120501)return"ORB";if(mg===26122330)return"SMT";if(mg===26122320)return"WAVE";if(mg===26122501)return"JPY";
+ if(mg===26120501)return"ORB";if(mg===26122330)return"SMT";if(mg===26122320)return"WAVE";if(mg===26122501)return"JPY";if(mg===26122311)return"NOISE";
  if(mg>=880700&&mg<=880799)return"Другое";
  if(/^PTAN?2?\b|^PTA2|^PTAN/.test(cm))return"A";if(/^PTC/.test(cm))return"C";if(/^ORB/i.test(cm))return"ORB";if(/^NQ-SMT/i.test(cm))return"SMT";if(/^GOLD-WAVE/i.test(cm))return"WAVE";if(/^JPY-DAY/i.test(cm))return"JPY";{const q=cm.match(/^GFVG\s?([1-5])|GOLD\s?5\s?M?([1-5])/i);if(q)return"GOLD5 M"+(q[1]||q[2]);if(/^GFVG|GOLD\s?5/i.test(cm))return"GOLD5"}if(/^GD\b|^GD\d|^GD_/i.test(cm))return"GOLD";if(/RNG/i.test(cm))return"RNG";if(/GRID/i.test(cm))return"Другое";
  if(/GOLD|XAU/i.test(cm))return"GOLD";if(/\bC\b|_C|TypeC/i.test(cm))return"C";if(/\bA\b|_A|TypeA/i.test(cm))return"A";return""}

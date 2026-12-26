@@ -80,7 +80,7 @@ export function dayText(day) {
 export function left(rec, x, kind) {
   const hit = (t) => x.g.some((k) => G[k].re.test(t.sym)), y = (t) => sysFromMagic(t.magic, t.comment);
   if (x.hold && kind === 'personal') return { open: [], orders: [] };   // личный счёт может держать сделки через выходные
-  const skip = (t) => (x.hold && /^(ORB|GOLD5|SMT|JPY)/.test(y(t))) || (kind === 'personal' && /^(GOLD|WAVE)$/.test(y(t)));   // закроются сами в 22:55 / на личном держим
+  const skip = (t) => (x.hold && /^(ORB|GOLD5|SMT|JPY|NOISE)/.test(y(t))) || (kind === 'personal' && /^(GOLD|WAVE)$/.test(y(t)));   // закроются сами в 22:55 / на личном держим
   return { open: (rec.open || []).filter((t) => hit(t) && !skip(t)), orders: (rec.orders || []).filter((t) => hit(t) && !skip(t)) };
 }
 const mins = (n) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'минута' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'минуты' : 'минут');

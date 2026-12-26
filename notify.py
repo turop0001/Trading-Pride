@@ -471,8 +471,8 @@ def _mirror_bg(text, photo_path=None):
 
 
 def _bold(params, key='text'):
-    """24.12.2026: пометка «Только Funded аккаунты» жирным; остальные сообщения уходят как раньше, без разметки."""
-    k = 'Только Funded аккаунты'
+    """24.12.2026: пометка «Только Funded и личный депозит» жирным; остальные сообщения уходят как раньше, без разметки."""
+    k = 'Только Funded и личный депозит'
     if k in str(params.get(key) or ''):
         import html
         params[key] = html.escape(params[key], quote=False).replace(k, f'<b>{k}</b>')
