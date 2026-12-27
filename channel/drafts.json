@@ -1615,7 +1615,7 @@
  "20261227-2": {
   "cat": "clubq",
   "text": "👀 Зелёная кривая на скрине, а сделок не видно?\nКонец года, в ленте одни красивые итоги. Проверить их нечем. У нас в клубе TP статистика открытая, по реальным сделкам, плюс еженедельные созвоны. Подробности на сайте клуба, вопросы в личку.\n📊 Верил таким скринам? 😁 было / 🤔 теперь проверяю / 👍 смотрю сделки\n\n👉 https://trading-pride-three.vercel.app/tp-club.html",
-  "status": "scheduled",
+  "status": "published",
   "urgent": false,
   "ts": "2026-12-27T03:41:31+00:00",
   "mq": "",
@@ -1660,9 +1660,10 @@
   "src_id": "22625abe56",
   "photo": "AgACAgIAAxkDAAIB52swiPWwElXwQ8aanAN1QZuTDcjZAAKTLGsbNdyASdHp9xLUL4ydAQADAgADdwADPQQ",
   "kind": "photo",
-  "at": "2026-12-27T16:00:00.000Z",
   "owner_chat": 394642946,
-  "owner_mid": 487
+  "owner_mid": 487,
+  "pub": "2026-12-27T20:31:57+00:00",
+  "msg_id": 463
  },
  "20261227-3": {
   "cat": "poll",
