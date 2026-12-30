@@ -32,15 +32,33 @@ def sh(*a, cwd=ROOT):
 
 
 def pull():
-    """Подтянуть прошлое состояние из ветки rg."""
-    r = sh('git', 'fetch', '-q', '--depth=1', 'origin', BR)
-    if r.returncode:
-        return {}
-    p = sh('git', 'show', 'FETCH_HEAD:state/rg_state.json')
+    """Подтянуть прошлое состояние из ветки rg. Не прочиталось с трёх попыток — исключение, тик пропускаем.
+    30.12.2026: раньше при сбое чтения возвращалось пустое состояние, и журнал сделок с памятью отправленного обнулялись (18.12 и 23.12)."""
+    err = ''
+    for i in range(3):
+        r = sh('git', 'fetch', '-q', '--depth=1', 'origin', BR)
+        if r.returncode == 0:
+            p = sh('git', 'show', 'FETCH_HEAD:state/rg_state.json')
+            try:
+                st = json.loads(p.stdout)
+                if st.get('upd') or st.get('checked'):
+                    return st
+                err = 'пустое состояние'
+            except Exception as e:
+                err = 'состояние не разобрано: ' + str(e)[:60]
+        else:
+            err = 'git fetch: ' + (r.stderr or '')[-80:]
+        time.sleep(3)
+    raise RuntimeError('ветка rg не прочитана, ' + err)
+
+
+def _seed():
+    """Сделки, восстановленные после обнулений журнала, и список дублей (rg_hist_seed.json)."""
     try:
-        return json.loads(p.stdout)
+        d = json.load(open(os.path.join(ROOT, 'rg_hist_seed.json'), encoding='utf-8'))
+        return d.get('items') or [], set(d.get('drop') or [])
     except Exception:
-        return {}
+        return [], set()
 
 
 def push(state):
@@ -246,8 +264,12 @@ def _riga_date(ts):
 
 def _hist(old, res):
     """Журнал закрытых сделок GOLD и RNG для отчётов/статистики (30.11.2026): без дублей по ключу, хранится всё."""
-    h = [dict(x) for x in (old or [])]
-    have = {x.get('k') for x in h}
+    items, drop = _seed()
+    fixed = {x['k']: x for x in items}
+    h = [dict(fixed.get(x.get('k'), x)) for x in (old or []) if x.get('k') not in drop]
+    have = {x.get('k') for x in h} | drop
+    h += [dict(x) for k, x in fixed.items() if k not in have]
+    have |= set(fixed)
     def add(k, typ, sym, c):
         if k in have: return
         have.add(k)

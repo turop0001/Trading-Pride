@@ -44,11 +44,11 @@ def all_items(items):
     return list(items) + rg_items()
 
 
-def _trades(items, d0, d1, cut=None):
+def _trades(items, d0, d1, cut=None, weekly=False):
     """{'YYYY-MM-DD': {'A': [(out, r)], 'C': [...]}} за период d0..d1 (включительно, строки дат)."""
     res = {}
-    for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
-        d = it.get('date') or ''
+    for it in sorted(items, key=lambda x: (notify.rep_date(x, weekly), x.get('symbol') or '')):
+        d = notify.rep_date(it, weekly)
         t = it.get('type')
         if not (d0 <= d <= d1) or t not in ('A', 'R', 'G', 'F', 'O'):  # 01.12.2026: Тип C убран из отчётов
             continue
@@ -84,7 +84,7 @@ def _finish(data, tr):
 
 
 def week_data(mon, fri, items):
-    tr = _trades(items, str(mon), str(fri))
+    tr = _trades(items, str(mon), str(fri), weekly=True)
     rows = []
     for i in range(5):
         d = mon + dt.timedelta(days=i)

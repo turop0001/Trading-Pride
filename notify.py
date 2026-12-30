@@ -297,6 +297,19 @@ def _rg_closed_by(it, cut_ts):
     return not (it.get('type') in ('R', 'G', 'F', 'O') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
 
 
+def rep_date(it, weekly=False):
+    """30.12.2026: к какому дню отчёта относится сделка. RNG, GOLD, GOLD5, ORB — по дню закрытия (раньше по дню входа: сделка,
+    закрытая на следующей неделе или в следующем месяце, не попадала ни в один отчёт). В недельном закрытые в пятницу после 22:00 — в понедельник."""
+    d = it.get('date') or ''
+    if it.get('type') not in ('R', 'G', 'F', 'O') or not it.get('t_exit'):
+        return d
+    import zoneinfo, datetime as __dt
+    x = __dt.datetime.fromtimestamp(int(it['t_exit']), zoneinfo.ZoneInfo('Europe/Riga'))
+    if weekly and x.weekday() == 4 and int(it['t_exit']) > _cut_ts(x.date()):
+        x += __dt.timedelta(days=3)
+    return str(x.date())
+
+
 def _cut_ts(d, hour=22, minute=0):
     import zoneinfo, datetime as __dt
     return int(__dt.datetime(d.year, d.month, d.day, hour, minute, tzinfo=zoneinfo.ZoneInfo('Europe/Riga')).timestamp())
@@ -311,8 +324,8 @@ def _fmt_r(x):
 def build_weekly(mon, fri, items):
     """mon/fri — datetime.date (понедельник и пятница недели); items — записи state/history.json."""
     rows = {'A': [], 'R': [], 'G': [], 'F': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов
-    for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
-        d = it.get('date') or ''
+    for it in sorted(items, key=lambda x: (rep_date(x, True), x.get('symbol') or '')):
+        d = rep_date(it, True)
         if not (str(mon) <= d <= str(fri)): continue
         t = it.get('type')
         if t not in rows: continue
@@ -583,9 +596,9 @@ def build_monthly(year, month, items):
     """Итоги месяца (1-го числа за прошлый месяц). Формат — как недельный, плюс итоги по неделям."""
     import datetime as _dt
     p0 = f"{year:04d}-{month:02d}-"
-    rows = {'A': [], 'R': [], 'G': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов
-    for it in sorted(items, key=lambda x: (x.get('date') or '', x.get('symbol') or '')):
-        d = it.get('date') or ''
+    rows = {'A': [], 'R': [], 'G': [], 'F': [], 'O': []}  # 01.12.2026: Тип C убран из отчётов; 30.12.2026: GOLD5 и в тексте (на картинке уже был)
+    for it in sorted(items, key=lambda x: (rep_date(x), x.get('symbol') or '')):
+        d = rep_date(it)
         if not d.startswith(p0) or it.get('type') not in rows: continue
         import calendar as _cal
         if not _rg_closed_by(it, _cut_ts(_dt.date(year, month, _cal.monthrange(year, month)[1]), 23, 59)): continue
@@ -594,7 +607,7 @@ def build_monthly(year, month, items):
     out = [f"{E_CHART} Итоги месяца · {_MONTHS_RU[month - 1]} {year}", "(риск 1% на сделку)", ""]
     tot_n = tot_tp = tot_sl = tot_be = 0
     tot_r = 0.0
-    for t in ('A', 'R', 'G', 'O'):
+    for t in ('A', 'R', 'G', 'F', 'O'):
         r = rows[t]
         nm = _TYPE_NM[t]
         if not r:
@@ -603,7 +616,7 @@ def build_monthly(year, month, items):
         n = len(r); tp = sum(1 for x in r if x[1] == 'TP'); sl = sum(1 for x in r if x[1] == 'SL'); be = n - tp - sl
         rr = sum(x[2] for x in r)
         out.append(f"{nm}: сделок {n} · {E_ENTRY} TP {tp} · {E_STOP} SL {sl}" + (f" · {E_BE} БУ {be}" if be else "") + f" · WR {round(tp / n * 100)}%")
-        out += [f"{E_TARGET} {nm}: {(_fmt_r(rr) + '% депозита') if t == 'O' else (_fmt_r(rr) + 'R · ' + _fmt_r(rr) + '% депозита')}", ""]
+        out += [f"{E_TARGET} {nm}: {(_fmt_r(rr) + '% депозита') if t in ('O', 'F') else (_fmt_r(rr) + 'R · ' + _fmt_r(rr) + '% депозита')}", ""]
         tot_n += n; tot_tp += tp; tot_sl += sl; tot_be += be; tot_r += rr
     wk = {}
     for t in rows:
