@@ -562,10 +562,11 @@ def send_groups_html(text: str) -> bool:
 
 
 def send_telegram(text: str, blocks=None, own=None) -> bool:
-    """blocks / own: итог по типам счетов для участников / для владельца. В группу уходят все типы, в личный бот только свои."""
+    """blocks / own: итог по типам счетов для участников / для владельца. В группу уходят челлендж и Funded, в личный бот только свои типы."""
     _mirror_bg(text, None, blocks, own)
     if blocks:
-        text += BLOCKS_HEAD + '\n\n'.join(blocks.values())
+        # 30.12.2026 (решение владельца): личный депозит в группу и канал «Сигналы» пока не показываем, только в личном боте тем, у кого он есть
+        text += BLOCKS_HEAD + '\n\n'.join(v for k, v in blocks.items() if k != 'personal')
     tok = os.environ.get('TG_BOT_TOKEN', '')
     chat = os.environ.get('TG_CHAT_ID', '')
     thread_id = os.environ.get('TG_THREAD_ID') or None
