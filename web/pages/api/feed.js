@@ -53,7 +53,7 @@ async function watchdog() {
 }
 
 // Сторожок RNG/золота (01.12.2026): rg.yml по расписанию GitHub запускается редко (01.12 — один раз за день), поэтому этапы RNG
-// не доходили в Telegram. По будням круглосуточно: если rg.yml не идёт и не в очереди — запускаем (цикл внутри ~29 мин).
+// не доходили в Telegram. По будням круглосуточно: если rg.yml не идёт и не в очереди — запускаем (цикл внутри ~5 часов).
 async function watchdogRg() {
   const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(new Date());
   const wd = (t.find((x) => x.type === 'weekday') || {}).value;

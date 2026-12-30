@@ -2,7 +2,7 @@
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
 import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
-import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, dealMsgs, statusText, resultsText, resultsKb, ageTxt, isStale, fundedOnly, hasFunded, boldFunded } from './me';
+import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, dealMsgs, statusText, sections, kindRows, resultsText, resultsKb, ageTxt, isStale, fundedOnly, hasFunded, boldFunded } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
@@ -29,16 +29,16 @@ async function text(cmd, uid) {
   if (cmd === 'status') return statusText(L);
   if (cmd === 'today' || cmd === 'week') return resultsText(L, cmd);
   const P = lotAccounts(state, ea, Date.now()).filter((s) => s.prop && !s.nomt5); if (!P.length) return '🛡 Нет проп-счетов с подключённым MT5.';
-  return '🛡 <b>Защита счетов</b>\n\n' + P.map((s) => {
+  return '🛡 <b>Защита счетов</b>\n\n' + sections(P, (s) => {
     const w = s.dayUsed >= .8 || s.maxUsed >= .8 ? '🔴' : s.dayUsed >= .5 || s.maxUsed >= .5 ? '🟡' : '🟢';
     return `${w} <b>${esc(s.name)}</b>\nДень (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n${guardLines(s, ea[s.login], false)}${isStale(s) ? `\n⚠️ MT5 не на связи ${ageTxt(s.ts)}, цифры могли устареть` : ''}`;
-  }).join('\n\n');
+  }, '\n\n');
 }
 async function acctsView(u, uid) {
   const { state, ea } = await loadMine(uid); const list = lotAccounts(state, ea, Date.now()); const c = u.pbot || {};
   if (!list.length) return { text: '💼 Счетов пока нет. Добавь счёт в кабинете.', kb: BACK, list };
   const sel = pickedAccounts(c, list).map((s) => s.id);
-  const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `pa:${i}` }]);
+  const rows = kindRows(list, (s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `pa:${i}` }], 'pa:999');
   rows.push([{ text: '⬅️ Меню', callback_data: 'p:menu' }]);
   return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. Нажми на счёт, чтобы включить или выключить.\n\nРиск считается по системе: от типа счёта, баланса и защиты.', kb: { inline_keyboard: rows }, list };
 }

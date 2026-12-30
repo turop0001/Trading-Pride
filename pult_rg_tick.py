@@ -8,7 +8,7 @@
          python pult_rg_tick.py --no-send   без Telegram
          python pult_rg_tick.py --feed hist.json --now 1796019380 --no-push   проверка на готовом файле
 Уведомления по умолчанию: золото — «выставляем ордер» (до уровня не дальше 40 $; одна карточка на уровень), вход, TP/SL;
-RNG — новая зона, вход, шаг лесенки, закрытие. Первый запуск и возврат после простоя > 20 минут события не шлёт."""
+RNG — новая зона, вход, шаг лесенки, закрытие. Первый запуск события не шлёт; после простоя > 20 минут входы и статусы не шлём, результаты закрытых за это время сделок шлём."""
 import os, sys, json, time, subprocess, datetime as dt
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +23,7 @@ ST_FILE = os.path.join(ST_DIR, 'rg_state.json')
 WT = os.path.join(ROOT, '_rg')
 NEAR_USD = 40.0
 GAP_SILENT_S = 20 * 60
+EXIT_S = 36 * 3600                # 30.12.2026: результат сделки шлём, если она закрылась не раньше 36 часов назад (считаем от выхода, а не от входа)
 KEEP_SEEN = 300
 
 
@@ -84,9 +85,10 @@ def _near_old(seen, side, now):
     return False
 
 
-def events(res, prev_seen, silent, gord=None):
-    """Список (ключ, текст). Ключи уже отправленных событий хранятся в seen — повторов нет."""
-    ev = []
+def events(res, prev_seen, silent, gord=None, since=None):
+    """Список (ключ, текст). Ключи уже отправленных событий хранятся в seen — повторов нет.
+    since: время последнего удачного расчёта. После простоя входы и статусы не шлём (поздно), а результаты сделок, закрытых за это время, шлём."""
+    ev = []; xt = {}               # xt: ключ результата → время выхода
     g = res.get('gold') or {}
     if g.get('ok'):
         lots = g.get('lots') or {}
@@ -106,6 +108,7 @@ def events(res, prev_seen, silent, gord=None):
                 ev.append((key, N.gold_near(res['upd'], side, od['p'], g['price'], od['sl'], od['tp'], dist, lots, upd=upd)))
         for c in g.get('closed') or []:
             ev.append((f"G:entry:{c['t']}", N.gold_entry(c, lots)))
+            xt[f"G:exit:{c['t']}:{c['t_exit']}"] = c['t_exit']
             ev.append((f"G:exit:{c['t']}:{c['t_exit']}", N.gold_exit(c)))
         if g.get('pos'):
             ev.append((f"G:entry:{g['pos']['t']}", N.gold_entry(g['pos'], lots)))
@@ -130,6 +133,7 @@ def events(res, prev_seen, silent, gord=None):
             lots = {str(d): R.rng_lots(d, c['entry'], c['sl0']) for d in R.DEPOSITS}
             lf = {str(d): R.rng_lots(d, c['entry'], c['sl0'], R.RNG['RISK_PCT_FUNDED']) for d in R.DEPOSITS}
             ev.append((f"R:entry:{sym}:{c['t']}", N.rng_entry(sym, dict(c, lots=lots, lots_funded=lf))))
+            xt[f"R:exit:{sym}:{c['t']}:{c['t_exit']}"] = c['t_exit']
             ev.append((f"R:exit:{sym}:{c['t']}:{c['t_exit']}", N.rng_exit(sym, c)))
         p = r.get('pos')
         if p:
@@ -146,9 +150,14 @@ def events(res, prev_seen, silent, gord=None):
         p = d.get('pos') or d.get('closed')
         if p:
             ev.append((f"O:entry:{sym}:{d['day']}", N.orb_entry(sym, p, (d.get('sides') or {}).get('sell' if p['side'] == 'long' else 'buy', True))))
-        if d.get('closed'):
+        done_ = {d['day']: d['closed']} if d.get('closed') else {}
+        for c in o.get('closed') or []:      # сделка закрылась, а день уже сменился (простой расчёта): результат всё равно шлём
+            if c['t_exit'] > int(res.get('upd') or time.time()) - EXIT_S:
+                done_.setdefault(_riga_date(c['t']), c)
+        for dk_, c in done_.items():
             import pult_real as _PR
-            ev.append((f"O:exit:{sym}:{d['day']}", N.orb_exit(sym, _PR.apply_real(sym, d['closed']))))
+            xt[f"O:exit:{sym}:{dk_}"] = c['t_exit']
+            ev.append((f"O:exit:{sym}:{dk_}", N.orb_exit(sym, _PR.apply_real(sym, c))))
     # 24.12.2026: SMT (NAS100) и WAVE (золото) — только Funded
     sw = res.get('sw') or {}
     _nw = int(res.get('upd') or time.time())
@@ -161,15 +170,17 @@ def events(res, prev_seen, silent, gord=None):
             p = d.get('pos') or d.get('closed')
             if p and p['t'] > _nw - 86400:
                 ev.append((f"S:entry:{d['day']}", N.sw_entry('SMT', 'NAS100', p)))
-                if d.get('closed'):
-                    ev.append((f"S:exit:{d['day']}", N.sw_exit('SMT', 'NAS100', d['closed'])))
+            if d.get('closed') and d['closed']['t_exit'] > _nw - EXIT_S:
+                xt[f"S:exit:{d['day']}"] = d['closed']['t_exit']
+                ev.append((f"S:exit:{d['day']}", N.sw_exit('SMT', 'NAS100', d['closed'])))
     wv = sw.get('wave') or {}
     if wv.get('ok'):
         for p in (wv.get('closed') or []) + ([wv['pos']] if wv.get('pos') else []):
             if p['t'] > _nw - 7 * 86400:
                 ev.append((f"W:entry:{p['t']}", N.sw_entry('WAVE', 'XAUUSD', p)))
-                if p.get('res'):
-                    ev.append((f"W:exit:{p['t']}", N.sw_exit('WAVE', 'XAUUSD', p)))
+            if p.get('res') and p['t_exit'] > _nw - EXIT_S:
+                xt[f"W:exit:{p['t']}"] = p['t_exit']
+                ev.append((f"W:exit:{p['t']}", N.sw_exit('WAVE', 'XAUUSD', p)))
     # 25.12.2026: JPY (USDJPY) — только Funded; ордера шлём, пока цена внутри вчерашнего дня
     jd = (res.get('jd') or {}).get('today') or {}
     if (res.get('jd') or {}).get('ok') and jd.get('hi') is not None:
@@ -180,21 +191,26 @@ def events(res, prev_seen, silent, gord=None):
             ev.append((f"J:off:{dk}", N.jpy_cancel(jd)))
         if p:
             ev.append((f"J:entry:{dk}", N.jpy_entry(p, f"J:ord:{dk}" in prev_seen)))
-        if jd.get('closed'):
-            ev.append((f"J:exit:{dk}", N.jpy_exit(jd['closed'])))
+        jx = {dk: jd['closed']} if jd.get('closed') else {}
+        for c in (res.get('jd') or {}).get('closed') or []:
+            if c['t_exit'] > _nw - EXIT_S and c['t'] >= 1798416000:
+                jx.setdefault(_riga_date(c['t']), c)
+        for dk_, c in jx.items():
+            xt[f"J:exit:{dk_}"] = c['t_exit']
+            ev.append((f"J:exit:{dk_}", N.jpy_exit(c)))
     gf = res.get('gf') or {}
     _now2 = int(res.get('upd') or time.time())
     for x in gf.get('trades') or []:
-        if x['t_sig'] < _now2 - 36 * 3600:           # старое (артефакт окна данных) не шлём
-            continue
         i = x['id']
-        if x['kind'] == 'limit' and x['status'] in ('pending', 'open', 'closed'):
-            ev.append((f"F:ord:{i}", N.gf_order(x)))
-        if x.get('t_entry'):
-            ev.append((f"F:entry:{i}", N.gf_entry(x)))
-        if x.get('t_be') and x['exit_kind'] != 'BE':
+        if x['t_sig'] >= _now2 - 36 * 3600:          # вход и лимитка: старое (артефакт окна данных) не шлём
+            if x['kind'] == 'limit' and x['status'] in ('pending', 'open', 'closed'):
+                ev.append((f"F:ord:{i}", N.gf_order(x)))
+            if x.get('t_entry'):
+                ev.append((f"F:entry:{i}", N.gf_entry(x)))
+        if x.get('t_be') and x['exit_kind'] != 'BE' and x['t_be'] >= _now2 - EXIT_S:
             ev.append((f"F:be:{i}", N.gf_be(x)))
-        if x['status'] == 'closed':
+        if x['status'] == 'closed' and x['t_exit'] >= _now2 - EXIT_S:      # 30.12.2026: возраст результата считаем от выхода (сделка через праздники терялась)
+            xt[f"F:exit:{i}"] = x['t_exit']
             ev.append((f"F:exit:{i}", N.gf_exit(x)))
     # 17.12.2026: короткие статусы GOLD5 (FVG появилась / касание) — участникам без Пульта; группируем модели одной зоны в одно сообщение
     zf = {}; zt = {}
@@ -219,7 +235,7 @@ def events(res, prev_seen, silent, gord=None):
     for key, txt in ev:
         if key in prev_seen:
             continue
-        out.append((key, txt, silent))
+        out.append((key, txt, silent and not (since and xt.get(key, 0) >= since)))
     return out
 
 
@@ -313,7 +329,8 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     silent = first or gap
     gord = prev.get('gord')          # какие ордера GOLD уже объявлены: сторона -> уровень и неделя
     g_ = res.get('gold') or {}
-    evs = events(res, set(seen), silent, gord)
+    last_ok = int((prev.get('mt5') or {}).get('ok_at') or prev.get('upd') or 0)
+    evs = events(res, set(seen), silent, gord, None if first or not last_ok else max(last_ok - 900, now - EXIT_S))
     if gord is None:                 # первый тик после обновления: ордера, о которых уже писали старым форматом
         gord = {}
         for side in ('buy', 'sell'):
@@ -345,6 +362,17 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     return st
 
 
+def _self_update():
+    """30.12.2026: цикл идёт несколько часов, поэтому раз в 10 минут берём новую версию кода из main (только в GitHub Actions)."""
+    if os.environ.get('GITHUB_ACTIONS') != 'true':
+        return False
+    if sh('git', 'fetch', '-q', '--depth=1', 'origin', 'main').returncode:
+        return False
+    if not [x for x in sh('git', 'diff', '--name-only', 'HEAD', 'FETCH_HEAD').stdout.split('\n') if x.endswith('.py') and '/' not in x]:
+        return False
+    return sh('git', 'reset', '-q', '--hard', 'FETCH_HEAD').returncode == 0
+
+
 def N_send(txt):
     from notify import send_telegram
     return send_telegram(txt)
@@ -363,7 +391,7 @@ if __name__ == '__main__':
             json.dump(st, open(a[a.index('--out') + 1], 'w', encoding='utf-8'), ensure_ascii=False)
         sys.exit(0)
     loop = int(a[a.index('--loop') + 1]) if '--loop' in a else 0
-    t0 = time.time(); shots_at = 0; shots_p = None
+    t0 = time.time(); upd_at = t0; shots_at = 0; shots_p = None
     while True:
         # 23.12.2026: скрины закрытых сделок для журнала раз в 15 минут отдельным процессом (раньше только раз в час)
         if loop and do_push and time.time() - shots_at >= 900 and (shots_p is None or shots_p.poll() is not None):
@@ -376,4 +404,11 @@ if __name__ == '__main__':
             print('RG tick error:', str(e)[:200])
         if not loop or time.time() - t0 >= loop:
             break
+        if do_push and time.time() - upd_at >= 600:
+            upd_at = time.time()
+            left = int(loop - (time.time() - t0))
+            if left > 120 and _self_update():
+                print('RG: новая версия кода, перезапуск, осталось', left, 'с', flush=True)
+                a[a.index('--loop') + 1] = str(left)
+                os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + a[1:])
         time.sleep(max(5, 60 - (time.time() - t0) % 60))

@@ -5,7 +5,7 @@ import { loadUsers, mutate } from '../../../lib/users';
 import { tgBindCheck } from '../../../lib/mgr';
 import { notifyWork } from '../../../lib/work';
 import { onCallback as pCallback, onText as pText, findByChat, isPremium, MENU as PMENU, HEAD as PHEAD } from '../../../lib/pbot';
-import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, pickedAccounts, lotAccounts, toggleAcct, guardLines, statusText, resultsText, resultsKb, ageTxt, isStale, setCommands } from '../../../lib/me';
+import { tg, send, esc, loadCfg, patchCfg, loadAll, summarize, bindCode, hookSecret, BOT_USER, SITE, money, pct, bar, pickedAccounts, lotAccounts, toggleAcct, guardLines, statusText, sections, kindRows, resultsText, resultsKb, ageTxt, isStale, setCommands } from '../../../lib/me';
 
 const HEAD = '🦁 <b>Trading Pride</b> · личный кабинет';
 const MENU = (cfg) => ({ inline_keyboard: [
@@ -40,14 +40,14 @@ async function guardView(id) {
   const s = id && L.find((x) => String(x.id) === id);
   if (s) return { text: `🛡 <b>Защита счёта</b>\n\n${head(s)}\n` + (s.prop ? `День (лимит ${s.dayLim}%): ${bar(s.dayUsed)} ${Math.round(s.dayUsed * 100)}% · осталось ${money(s.roomDay)}\nОбщая (лимит ${s.maxLim}%): ${bar(s.maxUsed)} ${Math.round(s.maxUsed * 100)}% · осталось ${money(s.roomMax)}\n` : '') + '\n' + guardLines(s, ea[s.login], true) + `\n\n${isStale(s) ? `⚠️ MT5 не на связи ${ageTxt(s.ts)}, цифры могли устареть` : `<i>данные ${ago(s.ts)}</i>`}`,
     kb: { inline_keyboard: [[{ text: '🔄 Обновить', callback_data: 'g:' + s.id }, { text: '⬅️ К счетам', callback_data: 'm:guard' }]] } };
-  return { text: '🛡 <b>Защита счетов</b>\n\n' + L.map((x) => head(x) + '\n' + guardLines(x, ea[x.login], 'short')).join('\n\n') + '\n\nНажми на счёт, чтобы открыть подробности.',
-    kb: { inline_keyboard: [...L.map((x) => [{ text: `${dot(x)} ${x.name} · подробнее`, callback_data: 'g:' + x.id }]), [{ text: '🔄 Обновить', callback_data: 'm:guard' }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] } };
+  return { text: '🛡 <b>Защита счетов</b>\n\n' + sections(L, (x) => head(x) + '\n' + guardLines(x, ea[x.login], 'short'), '\n\n') + '\n\nНажми на счёт, чтобы открыть подробности.',
+    kb: { inline_keyboard: [...kindRows(L, (x) => [{ text: `${dot(x)} ${x.name} · подробнее`, callback_data: 'g:' + x.id }], 'm:guard'), [{ text: '🔄 Обновить', callback_data: 'm:guard' }, { text: '⬅️ Меню', callback_data: 'm:menu' }]] } };
 }
 async function acctsView(cfg) {
   const { state, ea } = await loadAll(); const list = lotAccounts(state, ea, Date.now());
   if (!list.length) return { text: '💼 Счетов пока нет.', kb: BACK };
   const sel = pickedAccounts(cfg, list).map((s) => s.id);
-  const rows = list.map((s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `a:${i}` }]);
+  const rows = kindRows(list, (s, i) => [{ text: `${sel.includes(s.id) ? '✅' : '⬜️'} ${s.name}`, callback_data: `a:${i}` }], 'a:999');
   rows.push([{ text: '⬅️ Меню', callback_data: 'm:menu' }]);
   return { text: '💼 <b>Мои лоты</b>\n\nОтмеченные счета получают расчёт лота в каждом сигнале, новые счета добавляются сами. Нажми на счёт, чтобы включить или выключить.\n\nРиск считается по системе: от типа счёта, баланса и защиты.', kb: { inline_keyboard: rows }, list };
 }

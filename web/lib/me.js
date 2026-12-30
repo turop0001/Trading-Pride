@@ -126,11 +126,18 @@ function goalLine(s) {
   if (s.toT <= 0) { const n = Math.max(0, s.minDays - s.days); return `\n🎯 Цель ${what} есть${s.kind === 'challenge' && n ? `, осталось торговых дней: ${n}` : ' ✅'}`; }
   return `\n🎯 До цели ${what}: <b>${money(s.toT)}</b>\n${bar(f)} выполнено ${Math.floor(f * 100)}%`;
 }
-export const statusText = (L) => '📊 <b>Мои счета</b>\n\n' + L.map((s) => `${s.pnl >= 0 ? '🟢' : '🔴'} <b>${esc(s.name)}</b> · ${s.kindName}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}${goalLine(s)}\n${ageLine(s)}`).join('\n\n');
+// 30.12.2026: счета в сообщениях идут разделами: Челлендж, Live · Funded, Личный депозит
+export const KINDS = [['challenge', '🏁 Челлендж'], ['funded', '💎 Live · Funded'], ['personal', '🏦 Личный депозит']];
+export const kindOf = (s) => (s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge');
+export const byKind = (L) => KINDS.map(([k, title]) => ({ k, title, items: L.filter((s) => kindOf(s) === k) })).filter((g) => g.items.length);
+export const sections = (L, row, sep, tail) => byKind(L).map((g) => `<b>${g.title}</b>${tail ? tail(g.items) : ''}\n${g.items.map(row).join(sep || '\n')}`).join('\n\n');
+// кнопки счетов с заголовками разделов; row(s, i) получает номер счёта в исходном списке, hdr: кнопка-заголовок ничего не делает
+export const kindRows = (L, row, hdr) => byKind(L).flatMap((g) => [[{ text: `${g.title}`, callback_data: hdr }], ...g.items.map((s) => row(s, L.indexOf(s)))]);
+export const statusText = (L) => '📊 <b>Мои счета</b>\n\n' + sections(L, (s) => `${s.pnl >= 0 ? '🟢' : '🔴'} <b>${esc(s.name)}</b>${s.kind === 'challenge' ? ' · ' + s.kindName : ''}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}${goalLine(s)}\n${ageLine(s)}`, '\n\n');
 // «📅 Результаты»: сегодня или неделя, переключатель под сообщением (px: префикс кнопок, m: владелец, p: участник)
 export function resultsText(L, per) {
   const k = per === 'week' ? 'week' : 'today', tot = L.reduce((a, s) => a + s[k], 0), old = L.filter(isStale);
-  return `📅 <b>Результаты · ${k === 'week' ? 'неделя' : 'сегодня'}</b>${k === 'week' ? ' (с понедельника)' : ''}\n\n` + L.map((s) => `${s[k] > 0.005 ? '🟢' : s[k] < -0.005 ? '🔴' : '⚪️'} ${esc(s.name)}: <b>${money(s[k], true)}</b> (${pct(s[k] / (s.bal - s.pnl) * 100)})`).join('\n') + `\n\nИтого: <b>${money(tot, true)}</b>` + (old.length ? `\n\n⚠️ MT5 не на связи: ${old.map((s) => esc(s.name) + ' ' + ageTxt(s.ts)).join(', ')}` : '');
+  return `📅 <b>Результаты · ${k === 'week' ? 'неделя' : 'сегодня'}</b>${k === 'week' ? ' (с понедельника)' : ''}\n\n` + sections(L, (s) => `${s[k] > 0.005 ? '🟢' : s[k] < -0.005 ? '🔴' : '⚪️'} ${esc(s.name)}: <b>${money(s[k], true)}</b> (${pct(s[k] / (s.bal - s.pnl) * 100)})`, '\n', (G) => (G.length > 1 ? ` · ${money(G.reduce((a, s) => a + s[k], 0), true)}` : '')) + `\n\nИтого: <b>${money(tot, true)}</b>` + (old.length ? `\n\n⚠️ MT5 не на связи: ${old.map((s) => esc(s.name) + ' ' + ageTxt(s.ts)).join(', ')}` : '');
 }
 export const resultsKb = (px, per) => ({ inline_keyboard: [[{ text: (per === 'week' ? '' : '• ') + 'Сегодня', callback_data: px + ':today' }, { text: (per === 'week' ? '• ' : '') + 'Неделя', callback_data: px + ':week' }], [{ text: '🔄 Обновить', callback_data: `${px}:${per === 'week' ? 'week' : 'today'}` }, { text: '⬅️ Меню', callback_data: px + ':menu' }]] });
 // Команды бота; CMD_V поднять при изменении списка: lib/miles.js обновит их в Telegram сам
@@ -356,14 +363,14 @@ export async function lotsBlock(sig, cfg, data, opt) {
   const { state, ea } = data || await loadAll(); const now = Date.now(), full = !!(opt && opt.full);
   const sel = pickedAccounts(cfg, lotAccounts(state, ea, now));
   if (!sel.length || !(Math.abs(sig.entry - sig.sl) > 0)) return '';
-  const rows = sel.filter((s) => !['SMT', 'WAVE', 'JPY'].includes(sig.sys) || s.kind === 'funded' || s.kind === 'personal').map((s) => {
+  const rows = sel.filter((s) => !['SMT', 'WAVE', 'JPY'].includes(sig.sys) || s.kind === 'funded' || s.kind === 'personal'), line = (s) => {
     const r = planLot(sig, s, s.login ? ea[s.login] : null, now), n = `• <b>${esc(s.name)}</b> — `;
     if (r.skip) return n + SKIP[r.skip] + (full && r.why ? (r.skip === 'pause' ? ' ' + esc(r.why) : ` (${esc(r.why)})`) : '');
     const notes = [r.cut.length ? (full ? r.cut.join(', ') : 'риск снижен защитой') : '', s.nomt5 ? 'MT5 не подключён, расчёт от ' + money(s.bal) : r.est ? 'оценка' : '', isStale(s) ? `⚠️ MT5 не на связи ${ageTxt(s.ts)}, лот может быть неточным` : ''].filter(Boolean);
     return `${n}<b>${r.lot.toFixed(2)}</b> лота · ${r.rp.toFixed(2)}% = ${money(r.risk)}${r.only ? ` · только ${r.only}` : ''}${notes.length ? `\n   <i>${esc(notes.join(' · '))}</i>` : ''}`;
-  });
+  };
   if (!rows.length) return '';
-  return `\n\n💼 <b>Лоты по твоим счетам</b>\n${rows.join('\n')}`;
+  return `\n\n💼 <b>Лоты по твоим счетам</b>\n\n${sections(rows, line)}`;
 }
 // Текст сигнала для личного бота: без общих процентов и таблицы лотов «10k → …», они заменены лотами по счетам
 export const ownText = (t) => String(t).replace(/^[^\n]{0,4}Лот по размеру счёта[^\n:]*:[^\n]*\n(?:[ \t]+\d+k\s*→[^\n]*\n?)+\n?/m, '')
