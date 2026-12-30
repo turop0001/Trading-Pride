@@ -44,20 +44,23 @@ def all_items(items):
     return list(items) + rg_items()
 
 
-def _trades(items, d0, d1, cut=None, weekly=False):
+KEYS = 'ACRGFOSWJNX'      # N — NOISE (личный), X — сделки вне систем
+
+
+def _trades(items, d0, d1, cut=None, weekly=False, extra=False):
     """{'YYYY-MM-DD': {'A': [(out, r)], 'C': [...]}} за период d0..d1 (включительно, строки дат)."""
     res = {}
     for it in sorted(items, key=lambda x: (notify.rep_date(x, weekly), x.get('symbol') or '')):
         d = notify.rep_date(it, weekly)
         t = it.get('type')
-        if not (d0 <= d <= d1) or t not in ('A', 'R', 'G', 'F', 'O'):  # 01.12.2026: Тип C убран из отчётов
+        if not (d0 <= d <= d1) or t not in (('A', 'C', 'R', 'G', 'F', 'O', 'S', 'W', 'J') if extra else ('A', 'R', 'G', 'F', 'O')):  # 01.12.2026: Тип C убран из общих отчётов; extra — для владельца, Funded и личного
             continue
-        if t in ('R', 'G', 'F', 'O') and it.get('t_exit') and int(it['t_exit']) > (cut or _cutoff_ts(d1)):
+        if t in ('R', 'G', 'F', 'O', 'S', 'W', 'J') and it.get('t_exit') and int(it['t_exit']) > (cut or _cutoff_ts(d1)):
             continue                      # только закрытые к пятнице 22:00 (Рига) — открытые не считаем
         p = notify._weekly_parse(it)
         if not p:
             continue
-        res.setdefault(d, {'A': [], 'C': [], 'R': [], 'G': [], 'F': [], 'O': []})[t].append((p[0], p[1]))
+        res.setdefault(d, {k: [] for k in KEYS})[t].append((p[0], p[1]))
     return res
 
 
@@ -68,23 +71,23 @@ def _stat(lst):
 
 
 def _row(l, s, days, tr):
-    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in 'ACRGFOX'}
-    out = {'l': l, 's': s, 'tot': round(sum(r for k in 'ACRGFOX' for _, r in L[k]), 2)}
-    for k in 'ACRGFOX':
+    L = {k: [x for d in days for x in tr.get(d, {}).get(k, [])] for k in KEYS}
+    out = {'l': l, 's': s, 'tot': round(sum(r for k in KEYS for _, r in L[k]), 2)}
+    for k in KEYS:
         out[k] = [list(x) for x in L[k]]
     return out
 
 
 def _finish(data, tr):
-    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in 'ACRGFOX'}
-    for k in 'ACRGFOX':
+    al = {k: [x for d in tr.values() for x in d.get(k, [])] for k in KEYS}
+    for k in KEYS:
         data[k] = _stat(al[k])
-    data['total'] = _stat([x for k in 'ACRGFOX' for x in al[k]])
+    data['total'] = _stat([x for k in KEYS for x in al[k]])
     return data
 
 
-def week_data(mon, fri, items):
-    tr = _trades(items, str(mon), str(fri), weekly=True)
+def week_data(mon, fri, items, extra=False):
+    tr = _trades(items, str(mon), str(fri), weekly=True, extra=extra)
     rows = []
     for i in range(5):
         d = mon + dt.timedelta(days=i)
@@ -171,7 +174,7 @@ def weekly_caption(data):
     return f"\U0001F4CA Итоги недели \u00b7 {data['dates']}\n{T['n']} сделок \u00b7 WR {T['wr']}% \u00b7 итог {sg}{rs}% депозита"
 
 
-def send_report(text, data, name='report', caption=None):
+def send_report(text, data, name='report', caption=None, blocks=None):
     """Картинка + текст ОДНИМ сообщением. При любой неудаче — обычный текст (как раньше)."""
     if name == 'weekly':   # 20.12.2026: недельный отчёт только в личный бот «TP | Кабинет», ни в группу, ни в канал «Сигналы»
         try:
@@ -185,11 +188,11 @@ def send_report(text, data, name='report', caption=None):
         png = os.path.join(tempfile.gettempdir(), f'{name}.png')
         if render(data, png) and notify.send_telegram_photo(png, fit_caption(caption or text)):
             if name == 'monthly' and caption:     # 30.11.2026: картинка + отдельное письменное сообщение с полным отчётом
-                notify.send_telegram(text)
+                notify.send_telegram(text, *(blocks or (None, None)))
             return True
     except Exception as e:
         print('report_image: фото не ушло:', e)
-    return notify.send_telegram(text)
+    return notify.send_telegram(text, *(blocks or (None, None)))
 
 
 if __name__ == '__main__':   # python report_image.py week|month out.png  (тест рендера из state/history.json)
@@ -215,10 +218,12 @@ def maybe_send_monthly(state, riga, items, send=True, force=False):
         if (state.get('_monthly') or {}).get('month') == key:
             return False
     text = notify.build_monthly(prev.year, prev.month, items)
+    a_ = (items, prev.replace(day=1).strftime('%Y-%m-%d'), prev.strftime('%Y-%m-%d'), _cutoff_ts(prev.strftime('%Y-%m-%d'), 23, 59))
+    blocks = (notify.kind_blocks(*a_), notify.kind_blocks(*a_, own=True))
     if send:
-        send_report(text, month_data(prev.year, prev.month, items), name='monthly', caption='\n'.join(text.split('\n')[:2]))
+        send_report(text, month_data(prev.year, prev.month, items), name='monthly', caption='\n'.join(text.split('\n')[:2]), blocks=blocks)
     else:
-        print('[no-send]', text)
+        print('[no-send]', text, blocks)
     state['_monthly'] = {'month': key, 'sent': riga.strftime('%Y-%m-%d %H:%M')}
     return True
 
@@ -328,7 +333,7 @@ def personal_caption(data, only=None):
     return out
 
 
-_SYS_T = [('GOLD5', 'F'), ('GOLD', 'G'), ('RNG', 'R'), ('ORB', 'O'), ('A', 'A')]
+_SYS_T = [('GOLD5', 'F'), ('GOLD', 'G'), ('RNG', 'R'), ('ORB', 'O'), ('A', 'A'), ('C', 'C'), ('SMT', 'S'), ('WAVE', 'W'), ('JPY', 'J'), ('NOISE', 'N')]
 _KIND_NM = {'challenge': 'Челленджи', 'funded': 'Funded', 'personal': 'Личный деп'}
 
 
@@ -347,9 +352,9 @@ def owner_kind_data(m, kind, mon, fri):
     tr = {}
     for a in accs:
         for t in a['trades']:
-            ty = _sys_type(t.get('s')) or 'X'   # сделки вне систем (ручные, тип C, прочие) идут в строку «Прочее»: итог сходится с реальным результатом счёта
+            ty = _sys_type(t.get('s')) or 'X'   # сделки вне систем (ручные, прочие) идут в строку «Прочее»: итог сходится с реальным результатом счёта
             pc = t['n'] / sbt * 100
-            tr.setdefault(t['d'], {'A': [], 'C': [], 'R': [], 'G': [], 'F': [], 'O': [], 'X': []})[ty].append(('TP' if pc > 0.005 else 'SL' if pc < -0.005 else 'BE', round(pc, 2)))
+            tr.setdefault(t['d'], {k: [] for k in KEYS})[ty].append(('TP' if pc > 0.005 else 'SL' if pc < -0.005 else 'BE', round(pc, 2)))
     oacc = []
     allnm = dict((id(a), x) for a, x in zip(m['accounts'], _names(m['accounts'])))
     for a in accs:
@@ -381,13 +386,14 @@ def send_personal_weekly(mon, fri, items=None, dry=False, only_owner=False):
     if not key:
         print('personal weekly: нет PULT_KEY'); return 0
     cut = notify._cut_ts(fri)
-    sig = {}
+    sig, sigx = {}, {}      # сигналы за день: челлендж и Funded / личный (там ещё C, SMT, WAVE, JPY)
     try:
-        for d, v in _trades(items or [], str(mon), str(fri), cut).items():
-            sig[d] = sum(len(x) for x in v.values())
+        for out_, ex_ in ((sig, False), (sigx, True)):
+            for d, v in _trades(items or [], str(mon), str(fri), cut, weekly=True, extra=ex_).items():
+                out_[d] = sum(len(x) for x in v.values())
     except Exception as e:
         print('personal weekly: сигналы не посчитаны', str(e)[:80])
-    req = urllib.request.Request(f"{site}/api/me/weekly?from={mon}&to={fri}&cut={cut * 1000}", headers={'x-pult-key': key})
+    req = urllib.request.Request(f"{site}/api/me/weekly?from={mon}&to={fri}&cut={cut * 1000}&since={notify._cut_ts(fri - dt.timedelta(days=7)) * 1000}", headers={'x-pult-key': key})
     res = json.load(urllib.request.urlopen(req, timeout=40))
 
     def push(uid, png, cap):
@@ -408,7 +414,7 @@ def send_personal_weekly(mon, fri, items=None, dry=False, only_owner=False):
                     if not any(a['kind'] == kind for a in m['accounts']):
                         continue
                     data = owner_kind_data(m, kind, mon, fri)
-                    pd = personal_data(m, mon, fri, sig)
+                    pd = personal_data(m, mon, fri, sigx)
                     gk = {'challenge': 'A', 'funded': 'G', 'personal': 'R'}[kind]
                     g = next((x for x in pd['groups'] if x['k'] == gk), None)
                     if not g or g['n'] != data['total']['n'] or abs(g['pct'] - data['total']['r']) > 0.1 or any(abs(o['pct'] - {x['name']: x['pct'] for x in pd['accs']}.get(o['name'], 1e9)) > 0.011 for o in data['accs']):
@@ -417,7 +423,7 @@ def send_personal_weekly(mon, fri, items=None, dry=False, only_owner=False):
                     if data['total']['n'] and render(data, png) and push('owner', png, owner_caption(pd, kind)):
                         own += 1
                 continue
-            data = personal_data(m, mon, fri, sig)
+            data = personal_data(m, mon, fri, sigx if any(a['kind'] in ('funded', 'personal') for a in m['accounts']) else sig)
             if not data['total']['n']:
                 continue
             err = check_personal(data)

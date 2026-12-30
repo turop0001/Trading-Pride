@@ -2,7 +2,7 @@
 import { loadUsers, mutate } from './users';
 import { readBig } from './gh';
 import { tgM, tgK, KB_USER, MGR_USER } from './mgr';
-import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, dealMsgs, statusText, sections, kindRows, resultsText, resultsKb, ageTxt, isStale, fundedOnly, hasFunded, boldFunded } from './me';
+import { summarize, lotAccounts, lotsBlock, ownText, toggleAcct, esc, money, pct, bar, pickedAccounts, SITE, guardLines, guardMsgs, dealMsgs, statusText, sections, kindRows, resultsText, resultsKb, kindTail, ageTxt, isStale, fundedOnly, hasFunded, boldFunded } from './me';
 
 export const isPremium = (u, now = Date.now()) => !!(u && !u.blocked && u.plan === 'Премиум' && u.until && u.until > now);
 export const findByChat = (d, chat) => Object.entries(d.users || {}).find(([, u]) => u && String(u.tgchat) === String(chat));
@@ -118,15 +118,16 @@ export async function fanout(b) {
   const ids = Object.entries(d.users || {}).filter(([, u]) => u.tgchat && isPremium(u, now) && (u.pbot || {})[flag] !== false);
   await Promise.all(ids.map(async ([uid, u]) => {
     try {
-      const mine = b.sig || fundedOnly(b.text) ? await loadMine(uid, eaAll).catch(() => null) : null;
+      const mine = b.sig || b.blocks || fundedOnly(b.text) ? await loadMine(uid, eaAll).catch(() => null) : null;
       if (fundedOnly(b.text) && !(mine && hasFunded(u.pbot, mine))) return;
-      let t = boldFunded(esc(String(b.text || '').slice(0, 3500)));
+      const full = String(b.text || '') + (b.blocks && mine ? await kindTail(b.blocks, b.blocksHead, mine) : '');
+      let t = boldFunded(esc(full.slice(0, 3500)));
       // лоты не должны блокировать доставку: при ошибке или долгом расчёте (7 с) сигнал уходит без них
       if (b.sig) { try { const lb = await Promise.race([lotsBlock(b.sig, u.pbot || {}, mine || await loadMine(uid, eaAll)), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) t = boldFunded(esc(ownText(String(b.text || '').slice(0, 3500)))) + lb; } catch (e) { /* без лотов */ } }
       // сначала «TP | Кабинет» (если участник его запускал), запасной канал «TP | Менеджер»; при отказе форматирования, обычный текст
       const chans = u.kbot ? [tgK, tgM] : [tgM];
       if (!u.kbot) t += `\n\n📲 Личный кабинет и сигналы с лотами теперь в боте «TP | Кабинет»: открой t.me/${KB_USER()} и нажми Start.`;
-      const plain = String(b.text || '').slice(0, 3500); let done = false;
+      const plain = full.slice(0, 3500); let done = false;
       for (const api of chans) {
         let r = await api('sendMessage', { chat_id: u.tgchat, text: t, parse_mode: 'HTML', disable_web_page_preview: true });
         if (!r.ok) r = await api('sendMessage', { chat_id: u.tgchat, text: plain, disable_web_page_preview: true });

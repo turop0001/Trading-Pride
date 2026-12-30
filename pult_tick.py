@@ -980,7 +980,7 @@ def main(send=True):
                     _own = 0
                     try: _own = _ri.send_personal_weekly(mon_, fri_, items_)   # 20.12.2026: участникам их неделя из кабинета; владельцу полный отчёт по типам счетов
                     except Exception as _e1: print('personal weekly:', str(_e1)[:100])
-                    if not _own: _ri.send_report(_wtxt, _ri.week_data(mon_, fri_, items_), 'weekly', caption=_ri.weekly_caption(_ri.week_data(mon_, fri_, items_)))   # запасной вариант: общий отчёт, только в личный бот владельца
+                    if not _own: _wd_ = dict(_ri.week_data(mon_, fri_, items_, extra=True), compact=True); _ri.send_report(_wtxt, _wd_, 'weekly', caption=_ri.weekly_caption(_wd_))   # запасной вариант: общий отчёт, только в личный бот владельца
                 else:
                     print('[no-send]')
                 state['_weekly'] = {'week': str(mon_), 'sent': t}

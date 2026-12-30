@@ -131,6 +131,14 @@ export const KINDS = [['challenge', '🏁 Челлендж'], ['funded', '💎 L
 export const kindOf = (s) => (s.kind === 'personal' ? 'personal' : s.kind === 'funded' ? 'funded' : 'challenge');
 export const byKind = (L) => KINDS.map(([k, title]) => ({ k, title, items: L.filter((s) => kindOf(s) === k) })).filter((g) => g.items.length);
 export const sections = (L, row, sep, tail) => byKind(L).map((g) => `<b>${g.title}</b>${tail ? tail(g.items) : ''}\n${g.items.map(row).join(sep || '\n')}`).join('\n\n');
+// Итог периода по типам счетов (blocks из Python: {challenge, funded, personal}): только те типы, что есть у человека
+export async function kindTail(blocks, head, data) {
+  try {
+    const { state, ea } = data || await loadAll(); const have = new Set(lotAccounts(state, ea, Date.now()).map(kindOf));
+    const t = KINDS.filter(([k]) => have.has(k) && blocks[k]).map(([k]) => blocks[k]);
+    return t.length ? String(head || '\n\n') + t.join('\n\n') : '';
+  } catch (e) { return ''; }
+}
 // кнопки счетов с заголовками разделов; row(s, i) получает номер счёта в исходном списке, hdr: кнопка-заголовок ничего не делает
 export const kindRows = (L, row, hdr) => byKind(L).flatMap((g) => [[{ text: `${g.title}`, callback_data: hdr }], ...g.items.map((s) => row(s, L.indexOf(s)))]);
 export const statusText = (L) => '📊 <b>Мои счета</b>\n\n' + sections(L, (s) => `${s.pnl >= 0 ? '🟢' : '🔴'} <b>${esc(s.name)}</b>${s.kind === 'challenge' ? ' · ' + s.kindName : ''}\nБаланс ${money(s.bal)} · эквити ${money(s.eq)}\nОт старта ${money(s.pnl, true)} (${pct(s.pct)}) · сделок ${s.n}${goalLine(s)}\n${ageLine(s)}`, '\n\n');

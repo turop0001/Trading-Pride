@@ -2,6 +2,7 @@
 // Авторизация: заголовок x-pult-key (ключ Пульта). Если бот не привязан или тип уведомлений выключен — тихо ничего не делает.
 import { keyOk } from '../../../lib/auth';
 import { fanout } from '../../../lib/pbot';
+import { kindTail } from '../../../lib/me';
 import { loadCfg, tg, lotsBlock, esc, ownText, fundedOnly, boldFunded } from '../../../lib/me';
 export const config = { maxDuration: 30, api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -18,7 +19,8 @@ export default async function handler(req, res) {
     if (!cfg.chat) return res.status(200).json({ ok: false, skipped: 'not bound', stale: !!stale, fan: await fanP });   // 16.12.2026: ok:false, чтобы Python повторил и в логе была причина
     const kind = b.kind === 'report' ? 'reports' : 'signals';
     if (!cfg[kind]) return res.status(200).json({ ok: true, skipped: 'muted', fan: await fanP });
-    let text = String(b.text || '').slice(0, 3500); let mode = {};
+    const tail = b.own && !b.photo ? await kindTail(b.own, b.blocksHead) : '';   // 30.12.2026: итог месяца по типам своих счетов (b не меняем: рядом идёт рассылка участникам со своими итогами)
+    let text = (String(b.text || '') + tail).slice(0, 3500); let mode = {};
     if (b.sig && !b.photo && cfg.lots !== false) {
       try { const lb = await Promise.race([lotsBlock(b.sig, cfg, null, { full: true }), new Promise((r) => setTimeout(() => r(''), 7000))]); if (lb) { text = boldFunded(esc(ownText(text))) + lb; mode = { parse_mode: 'HTML' }; } } catch (e) { /* без лотов */ }   // не ждём расчёт дольше 7 с, чтобы вход не потерялся
     }

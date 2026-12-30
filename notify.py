@@ -265,8 +265,49 @@ def build_daily_summary(date, sections, total_pct, extra=None):
 # --- Недельный отчёт (утверждён пользователем 06.10.2026): пятница 22:00 Рига, риск 1% на сделку, отдельно Тип A и C ---
 import re as _re
 
+SW_RISK = {'S': 0.3, 'W': 0.5, 'J': 0.2}
+# 30.12.2026: риск на сделку по типам счетов, % депозита (как RISK в web/lib/me.js; для GOLD5 — множитель к базовому риску модели)
+KIND_RISK = {
+    'challenge': {'A': 1.5, 'C': 0.75, 'R': 0.7875, 'G': 0.375, 'O': 0.2, 'F': 2},
+    'funded': {'A': 1.575, 'C': 0.7875, 'R': 0.590625, 'G': 0.375, 'O': 0.2, 'F': 1, 'S': 0.3, 'W': 0.5, 'J': 0.2},
+    'personal': {'A': 7.875, 'C': 7.875, 'R': 2.95312, 'G': 1.875, 'F': 4.5, 'S': 1.5, 'W': 2.5, 'J': 1.5},
+}
+KIND_HEAD = {'challenge': '🏁 Челлендж', 'funded': '💎 Live · Funded', 'personal': '🏦 Личный депозит'}
+_EXTRA_NM = {'C': 'Тип C', 'S': 'SMT', 'W': 'WAVE', 'J': 'JPY'}
+
+
+def kind_blocks(items, d0, d1, cut_ts, weekly=False, own=False):
+    """Итог периода по типам счетов: {тип: текст}. На челлендже участников тип C не считаем; own=True (владелец торгует советником) — считаем.
+    SMT, WAVE и JPY только на Funded и личном. Риск у каждого типа свой."""
+    out = {}
+    for kind, rk in KIND_RISK.items():
+        n = tp = sl = 0; pc = 0.0; ex = {}
+        for it in items:
+            t = it.get('type')
+            if t not in rk or (t == 'C' and kind == 'challenge' and not own): continue
+            if not (str(d0) <= rep_date(it, weekly) <= str(d1)) or not _rg_closed_by(it, cut_ts): continue
+            p = _weekly_parse(it)
+            if not p: continue
+            v = p[1] * rk[t] / {'O': 0.2, **SW_RISK}.get(t, 1)
+            n += 1; tp += p[0] == 'TP'; sl += p[0] == 'SL'; pc += v
+            if t in _EXTRA_NM:
+                e = ex.setdefault(t, [0, 0.0]); e[0] += 1; e[1] += v
+        be = n - tp - sl
+        s = f"{KIND_HEAD[kind]}: " + (f"{_fmt2(pc)}% депозита\n{n} {'сделка' if n % 10 == 1 and n % 100 != 11 else 'сделки' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'сделок'} · {E_ENTRY} {tp} · {E_STOP} {sl}" + (f" · {E_BE} {be}" if be else '') + f" · WR {round(tp / n * 100)}%" if n else 'сделок не было')
+        if ex: s += '\nВ том числе: ' + ' · '.join(f"{_EXTRA_NM[t]} {_fmt2(ex[t][1])}% ({ex[t][0]})" for t in 'CSWJ' if t in ex)
+        out[kind] = s
+    return out
+
+
+def _fmt2(x):
+    return ('+' if x > 0.004 else '\u2212' if x < -0.004 else '') + f"{abs(x):.2f}"
+
+
 def _weekly_parse(item):
     """Закрытая сделка из state/history.json → (out, r) или None. out: TP / SL / BE; r — результат в R (1R = 1% депозита)."""
+    if item.get('type') in SW_RISK:             # 30.12.2026: SMT, WAVE, JPY: r в R, в отчёте % депозита с риском Funded
+        v = float(item.get('r') or 0) * SW_RISK[item['type']]
+        return ('TP' if v > 0.01 else 'SL' if v < -0.01 else 'BE'), v
     if item.get('type') in ('R', 'G'):          # RNG / GOLD из журнала ветки rg: r уже в R
         v = float(item.get('r') or 0)
         return ('TP' if v > 0.05 else 'SL' if v < -0.05 else 'BE'), v
@@ -294,14 +335,14 @@ def _weekly_parse(item):
 
 def _rg_closed_by(it, cut_ts):
     """RNG/GOLD: в отчёт идут только сделки, закрытые к моменту отсечки (пятница 22:00 Рига)."""
-    return not (it.get('type') in ('R', 'G', 'F', 'O') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
+    return not (it.get('type') in ('R', 'G', 'F', 'O', 'S', 'W', 'J') and it.get('t_exit') and int(it['t_exit']) > cut_ts)
 
 
 def rep_date(it, weekly=False):
     """30.12.2026: к какому дню отчёта относится сделка. RNG, GOLD, GOLD5, ORB — по дню закрытия (раньше по дню входа: сделка,
     закрытая на следующей неделе или в следующем месяце, не попадала ни в один отчёт). В недельном закрытые в пятницу после 22:00 — в понедельник."""
     d = it.get('date') or ''
-    if it.get('type') not in ('R', 'G', 'F', 'O') or not it.get('t_exit'):
+    if it.get('type') not in ('R', 'G', 'F', 'O', 'S', 'W', 'J') or not it.get('t_exit'):
         return d
     import zoneinfo, datetime as __dt
     x = __dt.datetime.fromtimestamp(int(it['t_exit']), zoneinfo.ZoneInfo('Europe/Riga'))
@@ -403,7 +444,10 @@ def _sig_from_text(text):
     return {'sys': sys_, 'model': model, 'sym': my.group(1), 'side': side, 'entry': float(me.group(1)), 'sl': float(ms.group(1))}
 
 
-def _mirror(text, photo_path=None):
+BLOCKS_HEAD = '\n\n📊 По типам счетов\nРиск каждого типа, без учёта защиты (снижения риска в просадке)\n\n'
+
+
+def _mirror(text, photo_path=None, blocks=None, own=None):
     """Личная копия сообщения в Telegram владельца через Vercel (/api/me/push). Нужен секрет PULT_KEY; без него или без привязки бота — тихо ничего."""
     key = os.environ.get('PULT_KEY', '').strip()
     if not key:
@@ -412,6 +456,8 @@ def _mirror(text, photo_path=None):
         import base64
         kind = 'report' if any(w in text for w in ('Недельный отчёт', 'Месячный отчёт', 'Отчёт дня', 'Итоги недели', 'Итоги месяца')) else 'signal'
         body = {'text': text, 'kind': kind}
+        if blocks:      # 30.12.2026: итог по типам счетов: сайт добавляет только те типы, которые есть у человека
+            body.update(blocks=blocks, own=own or blocks, blocksHead=BLOCKS_HEAD)
         try:
             sg = None if photo_path else _sig_from_text(text)
             if sg:
@@ -476,10 +522,10 @@ def _basic_copy(tok, text='', photo=None):
         return False
 
 
-def _mirror_bg(text, photo_path=None):
+def _mirror_bg(text, photo_path=None, blocks=None, own=None):
     """16.12.2026: личная копия уходит в фоне и после группы, чтобы повторы не задерживали сообщение в группу."""
     import threading
-    t = threading.Thread(target=_mirror, args=(text, photo_path), daemon=False)
+    t = threading.Thread(target=_mirror, args=(text, photo_path, blocks, own), daemon=False)
     t.start()
 
 
@@ -515,8 +561,11 @@ def send_groups_html(text: str) -> bool:
     return ok
 
 
-def send_telegram(text: str) -> bool:
-    _mirror_bg(text)
+def send_telegram(text: str, blocks=None, own=None) -> bool:
+    """blocks / own: итог по типам счетов для участников / для владельца. В группу уходят все типы, в личный бот только свои."""
+    _mirror_bg(text, None, blocks, own)
+    if blocks:
+        text += BLOCKS_HEAD + '\n\n'.join(blocks.values())
     tok = os.environ.get('TG_BOT_TOKEN', '')
     chat = os.environ.get('TG_CHAT_ID', '')
     thread_id = os.environ.get('TG_THREAD_ID') or None
