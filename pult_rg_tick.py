@@ -23,7 +23,7 @@ ST_FILE = os.path.join(ST_DIR, 'rg_state.json')
 WT = os.path.join(ROOT, '_rg')
 NEAR_USD = 40.0
 GAP_SILENT_S = 20 * 60
-EXIT_S = 36 * 3600                # 30.12.2026: результат сделки шлём, если она закрылась не раньше 36 часов назад (считаем от выхода, а не от входа)
+EXIT_MIN_S = 36 * 3600            # 30.12.2026: результат сделки шлём, если она закрылась не раньше 36 часов назад (считаем от выхода, а не от входа)
 KEEP_SEEN = 300
 
 
@@ -107,6 +107,9 @@ def events(res, prev_seen, silent, gord=None, since=None):
     """Список (ключ, текст). Ключи уже отправленных событий хранятся в seen — повторов нет.
     since: время последнего удачного расчёта. После простоя входы и статусы не шлём (поздно), а результаты сделок, закрытых за это время, шлём."""
     ev = []; xt = {}               # xt: ключ результата → время выхода
+    # 02.01.2027: MT5 может молчать несколько дней (праздники, Mac выключен): окно результатов растягиваем на весь простой, но не больше 7 суток
+    _n0 = int(res.get('upd') or time.time())
+    EXIT_S = max(EXIT_MIN_S, min(7 * 86400, _n0 - since)) if since else EXIT_MIN_S
     g = res.get('gold') or {}
     if g.get('ok'):
         lots = g.get('lots') or {}
@@ -352,7 +355,12 @@ def tick(send=True, feed=None, now=None, do_push=True, prev=None):
     gord = prev.get('gord')          # какие ордера GOLD уже объявлены: сторона -> уровень и неделя
     g_ = res.get('gold') or {}
     last_ok = int((prev.get('mt5') or {}).get('ok_at') or prev.get('upd') or 0)
-    evs = events(res, set(seen), silent, gord, None if first or not last_ok else max(last_ok - 900, now - EXIT_S))
+    # окно результатов после простоя держим 2 часа: история свечей из MT5 может прийти позже первого расчёта
+    gw = {'since': max(last_ok - 900, now - 7 * 86400), 'until': now + 7200} if gap and last_ok else prev.get('gap') or {}
+    if now > int(gw.get('until') or 0):
+        gw = {}
+    st['gap'] = gw
+    evs = events(res, set(seen), silent, gord, None if first else gw.get('since'))
     if gord is None:                 # первый тик после обновления: ордера, о которых уже писали старым форматом
         gord = {}
         for side in ('buy', 'sell'):
