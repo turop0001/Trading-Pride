@@ -1,0 +1,223 @@
+[
+ {
+  "collection": "pult",
+  "doc_id": "US500_C",
+  "data": {
+   "date": "2027-01-01",
+   "sym": "US500",
+   "window": "C",
+   "status": "skip",
+   "direction": "▲ LONG",
+   "note": "СКИП (слот без входов 17:00–17:30)",
+   "reasons": [
+    "касание 50% в слоте без входов 17:00–17:30"
+   ],
+   "price": 7368.2,
+   "boxH": 7411.1,
+   "boxL": 7391.6,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "лонг",
+    "ratio": 1.56,
+    "pct": 1.04
+   },
+   "trendD1": {
+    "tr": "лонг",
+    "ratio": 4.86,
+    "pct": 6.98
+   },
+   "checked": "17:50"
+  }
+ },
+ {
+  "collection": "pult",
+  "doc_id": "UK100_C",
+  "data": {
+   "date": "2027-01-01",
+   "sym": "UK100",
+   "window": "C",
+   "status": "skip",
+   "direction": "▲ LONG",
+   "note": "СКИП (стоп меньше спреда+комиссии)",
+   "reasons": [
+    "стоп 1.5 меньше 3× спреда+комиссии (3.0) — не окупится",
+    "к закрытию M10 цена уже за уровнем отката 50% — ордер не ставится, вход упущен"
+   ],
+   "price": 10946.8,
+   "boxH": 10982.8,
+   "boxL": 10944.6,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "лонг",
+    "ratio": 1.71,
+    "pct": 1.11
+   },
+   "trendD1": {
+    "tr": "лонг",
+    "ratio": 4.27,
+    "pct": 3.9
+   },
+   "checked": "17:50"
+  }
+ },
+ {
+  "collection": "pult",
+  "doc_id": "GER40_C",
+  "data": {
+   "date": "2027-01-01",
+   "sym": "GER40",
+   "window": "C",
+   "status": "skip",
+   "direction": "🔻 SHORT",
+   "note": "СКИП (против D1-тренда, SMA D50)",
+   "reasons": [],
+   "price": 26635.8,
+   "boxH": 26646.3,
+   "boxL": 26522.3,
+   "prevH": null,
+   "prevL": null,
+   "signal": null,
+   "trendH1": {
+    "tr": "лонг",
+    "ratio": 1.96,
+    "pct": 1.17
+   },
+   "trendD1": {
+    "tr": "лонг",
+    "ratio": 5.86,
+    "pct": 6.52
+   },
+   "checked": "17:50"
+  }
+ },
+ {
+  "collection": "pult_meta",
+  "doc_id": "last",
+  "data": {
+   "date": "2027-01-01",
+   "window": "C",
+   "time": "23:09",
+   "text": "недельный отчёт отправлен",
+   "changed": [],
+   "log": [
+    {
+     "date": "2026-12-31",
+     "time": "10:00",
+     "window": "A",
+     "text": "отчёт открытия окна отправлен",
+     "lines": [
+      "🟡 AUDUSD (—)\n     НАБЛЮДАЕМ",
+      "🟡 UK100 (—)\n     НАБЛЮДАЕМ",
+      "🟡 NAS100 (—)\n     НАБЛЮДАЕМ",
+      "🟡 US30 (—)\n     НАБЛЮДАЕМ",
+      "🟡 USDJPY (—)\n     НАБЛЮДАЕМ"
+     ]
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:05",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:05",
+     "window": "A",
+     "text": "изменилось: UK100, USDJPY",
+     "lines": [
+      "⚪ UK100 (🔻 SHORT)\n     СКИП",
+      "⚠️ USDJPY (🔻 SHORT)\n     ВЫНОС"
+     ]
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:10",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:10",
+     "window": "A",
+     "text": "изменилось: NAS100",
+     "lines": [
+      "⚠️ NAS100 (▲ LONG)\n     ВЫНОС"
+     ]
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:15",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:15",
+     "window": "A",
+     "text": "изменилось: US30",
+     "lines": [
+      "⚠️ US30 (▲ LONG)\n     ВЫНОС"
+     ]
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:45",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:45",
+     "window": "A",
+     "text": "изменилось: USDJPY",
+     "lines": [
+      "⚪ USDJPY (🔻 SHORT)\n     СКИП"
+     ]
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:53",
+     "window": "A",
+     "text": "без изменений",
+     "lines": []
+    },
+    {
+     "date": "2026-12-31",
+     "time": "10:53",
+     "window": "A",
+     "text": "MT5 не отвечает с 10:48 — анализ приостановлен",
+     "lines": []
+    },
+    {
+     "date": "2026-12-31",
+     "time": "22:05",
+     "window": "—",
+     "text": "окно A закрыто, отчёт отправлен",
+     "lines": []
+    },
+    {
+     "date": "2027-01-01",
+     "time": "10:00",
+     "window": "A",
+     "text": "MT5 не отвечает с 10:48 — анализ приостановлен",
+     "lines": []
+    },
+    {
+     "date": "2027-01-01",
+     "time": "23:09",
+     "window": "—",
+     "text": "недельный отчёт отправлен",
+     "lines": []
+    }
+   ]
+  }
+ }
+]

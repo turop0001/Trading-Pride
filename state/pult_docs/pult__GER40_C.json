@@ -1,0 +1,1 @@
+{"date": "2027-01-01", "sym": "GER40", "window": "C", "status": "skip", "direction": "🔻 SHORT", "note": "СКИП (против D1-тренда, SMA D50)", "reasons": [], "price": 26635.8, "boxH": 26646.3, "boxL": 26522.3, "prevH": null, "prevL": null, "signal": null, "trendH1": {"tr": "лонг", "ratio": 1.96, "pct": 1.17}, "trendD1": {"tr": "лонг", "ratio": 5.86, "pct": 6.52}, "checked": "17:50"}
